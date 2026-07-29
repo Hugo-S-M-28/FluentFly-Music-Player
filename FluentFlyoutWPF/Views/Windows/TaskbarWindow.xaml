@@ -1,0 +1,66 @@
+<Window
+    x:Name="TaskbarWindowRoot"
+    x:Class="FluentFlyout.Windows.TaskbarWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="clr-namespace:FluentFlyout.Controls"
+    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Classes.Behaviors"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.WindowsViewsModels"
+    xmlns:local="clr-namespace:FluentFlyout.Windows"
+    mc:Ignorable="d"
+    Title="TaskbarWindow"
+    Height="40"
+    Width="120"
+    WindowStyle="None"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    AllowsTransparency="True"
+    Background="Transparent"
+    TextOptions.TextRenderingMode="ClearType"
+    TextOptions.TextFormattingMode="Ideal"
+    FontFamily="{Binding Settings.FontFamily}"
+    FlowDirection="{Binding Settings.FlowDirection}"
+    Loaded="Window_Loaded"
+    Visibility="Collapsed"
+    d:Visibility="Visible"
+    d:DataContext="{d:DesignInstance viewModels:TaskbarWindowViewModel}">
+
+    <Grid ClipToBounds="True">
+        <Canvas
+            Name="WidgetCanvas"
+            Background="Transparent">
+            <!--
+                TaskbarWindow spans the native taskbar, but its widget and
+                visualizer form one visible media surface. The runtime sizes
+                this host to their combined bounds so every preset is rendered
+                once at the actual group size.
+            -->
+            <Border
+                x:Name="TaskbarBackgroundHost"
+                CornerRadius="6"
+                ClipToBounds="True"
+                IsHitTestVisible="False">
+                <Image
+                    x:Name="TaskbarBackgroundImage"
+                    Stretch="Fill"
+                    IsHitTestVisible="False"
+                    behaviors:MediaBackdropBehavior.Source="{Binding BackdropImage}"
+                    behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
+                    behaviors:MediaBackdropBehavior.Surface="Taskbar"
+                    behaviors:MediaBackdropBehavior.AdditionalBlurEnabled="{Binding Settings.TaskbarWidgetBackgroundBlur}"
+                    behaviors:MediaBackdropBehavior.AdditionalBlurRadius="12"/>
+            </Border>
+
+            <controls:TaskbarVisualizerControl
+                x:Name="TaskbarVisualizer"
+                ViewModel="{Binding Visualizer}"
+                Margin="0,1,0,0"/>
+            <controls:TaskbarWidgetControl
+                x:Name="Widget"
+                DataContext="{Binding Widget}"/>
+        </Canvas>
+    </Grid>
+</Window>

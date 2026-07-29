@@ -1,7 +1,8 @@
-using System.Reflection;
-using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
+using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using Wpf.Ui.Controls;
 using Xunit;
 
 namespace FluentFlyout.Tests;
@@ -22,16 +23,49 @@ public class EqualizerServiceTests
         Assert.Equal("Custom", settings.ActiveEqPresetName);
     }
 
-    [Fact]
-    public void ApplyPreset_PersistsPresetNameAndGains()
+    [Theory]
+    [InlineData(0.2f, 0f)]
+    [InlineData(0.3f, 0.5f)]
+    [InlineData(1.7f, 1.5f)]
+    [InlineData(-0.3f, -0.5f)]
+    [InlineData(12.8f, 12f)]
+    public void BandGainChange_UsesHalfDecibelSteps(float requestedGain, float expectedGain)
     {
         UserSettings settings = CreateIsolatedSettings();
+        EqualizerService service = CreateFreshService(settings);
+
+        service.Bands[0].Gain = requestedGain;
+        service.PersistCurrentGains();
+
+        Assert.Equal(expectedGain, service.Bands[0].Gain);
+        Assert.Equal(expectedGain, settings.EqualizerGains[0]);
+    }
+
+    [Fact]
+    public void Presets_UseValidAndDistinctIcons()
+    {
+        EqualizerService service = CreateFreshService(CreateIsolatedSettings());
+
+        EqualizerPreset customPreset = Assert.Single(service.Presets, preset => preset.Name == "Custom");
+        Assert.True(Enum.TryParse<SymbolRegular>(customPreset.IconSymbol, out SymbolRegular customSymbol));
+        Assert.Equal(SymbolRegular.SoundWaveCircle24, customSymbol);
+        Assert.Equal(SymbolRegular.SoundWaveCircle24, new EqualizerPresetViewModel(customPreset).IconSymbol);
+    }
+
+    [Fact]
+    public void ApplyPreset_PersistsPresetNameWithoutOverwritingCustomGains()
+    {
+        UserSettings settings = CreateIsolatedSettings();
+        settings.EqualizerGains = [2, 1, 0, -1, -2, 2, 1, 0, -1, -2];
         EqualizerService service = CreateFreshService(settings);
 
         service.ApplyPreset("Rock");
 
         Assert.Equal("Rock", settings.ActiveEqPresetName);
-        Assert.Equal(new float[] { 5, 4, 3, 1, -1, -1, 1, 3, 4, 5 }, settings.EqualizerGains);
+        Assert.Equal(new float[] { 2, 1, 0, -1, -2, 2, 1, 0, -1, -2 }, settings.EqualizerGains);
+        Assert.Equal(
+            new float[] { 5, 4, 3, 1, -1, -1, 1, 3, 4, 5 },
+            service.Bands.Select(band => band.Gain));
     }
 
     [Fact]
@@ -47,6 +81,32 @@ public class EqualizerServiceTests
         Assert.All(settings.EqualizerGains, gain => Assert.Equal(0f, gain));
     }
 
+    [Fact]
+    public void CustomPreset_SurvivesSwitchingToOtherPresets()
+    {
+        UserSettings settings = CreateIsolatedSettings();
+        settings.EqualizerGains = [5, 4, 3, 2, 1, 0, -1, -2, -3, -4];
+        EqualizerService service = CreateFreshService(settings);
+
+        service.ApplyPreset("Pop");
+        service.ApplyPreset("Custom");
+
+        Assert.Equal("Custom", service.ActivePresetName);
+        Assert.Equal(settings.EqualizerGains, service.Bands.Select(band => band.Gain));
+    }
+
+    [Theory]
+    [InlineData(0, "0")]
+    [InlineData(0.01, "0")]
+    [InlineData(-0.01, "0")]
+    [InlineData(3, "+3")]
+    [InlineData(-3, "-3")]
+    [InlineData(2.5, "+2.5")]
+    public void GainLabel_FormatsZeroAndSignsCorrectly(double gain, string expected)
+    {
+        Assert.Equal(expected, EqualizerBandViewModel.FormatGain(gain));
+    }
+
     private static UserSettings CreateIsolatedSettings()
     {
         var settings = new UserSettings
@@ -56,17 +116,17 @@ public class EqualizerServiceTests
             EqualizerGains = new float[10]
         };
         settings.CompleteInitialization();
-        SettingsManager.Current = settings;
         return settings;
     }
 
     private static EqualizerService CreateFreshService(UserSettings settings)
     {
-        SettingsManager.Current = settings;
-        typeof(EqualizerService)
-            .GetField("_instance", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, null);
+        return new EqualizerService(new TestSettingsService(settings));
+    }
 
-        return EqualizerService.Instance;
+    private sealed class TestSettingsService(UserSettings settings) : ISettingsService
+    {
+        public UserSettings Current { get; } = settings;
+        public void Save() { }
     }
 }

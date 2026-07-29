@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
-using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes.Coordinators;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using Xunit;
 
@@ -12,9 +12,11 @@ public class TrayIconCoordinatorTests
     [Fact]
     public async Task RecreateTrayIconAsync_HideSettingUnregistersAndClearsIcon()
     {
-        SettingsManager.Current = new UserSettings { NIconHide = true };
+        var settings = new UserSettings { NIconHide = true };
         var icon = new FakeTrayNotifyIcon { IsRegistered = true, Icon = CreateImage() };
-        var coordinator = new TrayIconCoordinator(_ => CreateImage());
+        var coordinator = new TrayIconCoordinator(
+            new TestSettingsService(settings),
+            _ => CreateImage());
 
         await coordinator.RecreateTrayIconAsync(icon);
 
@@ -27,7 +29,7 @@ public class TrayIconCoordinatorTests
     [Fact]
     public async Task RecreateTrayIconAsync_RetriesWithDefaultIconWhenSymbolRegistrationFails()
     {
-        SettingsManager.Current = new UserSettings
+        var settings = new UserSettings
         {
             NIconHide = false,
             NIconSymbol = true
@@ -41,7 +43,7 @@ public class TrayIconCoordinatorTests
                 fake.IsRegistered = fake.RegisterCalls >= 2;
             }
         };
-        var coordinator = new TrayIconCoordinator(resource =>
+        var coordinator = new TrayIconCoordinator(new TestSettingsService(settings), resource =>
         {
             usedResources.Add(resource);
             return CreateImage();
@@ -59,9 +61,11 @@ public class TrayIconCoordinatorTests
     [Fact]
     public async Task RecreateTrayIconAsync_AlreadyRegisteredIconIsUnregisteredBeforeRegistering()
     {
-        SettingsManager.Current = new UserSettings { NIconHide = false };
+        var settings = new UserSettings { NIconHide = false };
         var icon = new FakeTrayNotifyIcon { IsRegistered = true };
-        var coordinator = new TrayIconCoordinator(_ => CreateImage());
+        var coordinator = new TrayIconCoordinator(
+            new TestSettingsService(settings),
+            _ => CreateImage());
 
         await coordinator.RecreateTrayIconAsync(icon, maxAttempts: 1, delayMs: 0);
 
@@ -77,6 +81,12 @@ public class TrayIconCoordinatorTests
         var image = new DrawingImage();
         image.Freeze();
         return image;
+    }
+
+    private sealed class TestSettingsService(UserSettings settings) : ISettingsService
+    {
+        public UserSettings Current { get; } = settings;
+        public void Save() { }
     }
 
     private sealed class FakeTrayNotifyIcon : ITrayNotifyIcon

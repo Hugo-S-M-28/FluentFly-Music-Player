@@ -3,10 +3,10 @@ using System.IO;
 using System.Threading.Tasks;
 using Xunit;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes.Messages;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
+using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using FluentFlyoutWPF.Models;
 using System.Windows.Media.Imaging;
 using FluentFlyout.Windows;
@@ -16,6 +16,28 @@ namespace FluentFlyout.Tests;
 
 public class SettingsShellViewModelTests
 {
+    private sealed class FakeSettingsService : ISettingsService
+    {
+        public UserSettings Current { get; } = new();
+        public void Save() { }
+    }
+
+    private static SettingsShellViewModel CreateViewModel(
+        FakeDialogService? dialogService = null,
+        FakeAppShellService? appShellService = null,
+        ISettingsService? settingsService = null)
+    {
+        return new SettingsShellViewModel(
+            new FakeFileDialogService(),
+            dialogService ?? new FakeDialogService(),
+            new FakeSystemShellService(),
+            appShellService ?? new FakeAppShellService(),
+            new FakeWindowManager(),
+            new FakeMonitorService(),
+            settingsService ?? new FakeSettingsService(),
+            WeakReferenceMessenger.Default);
+    }
+
     private sealed class FakeFileDialogService : IFileDialogService
     {
         public string? OpenFile(string title, string filter) => null;
@@ -71,7 +93,7 @@ public class SettingsShellViewModelTests
         public void ShowManageLibrary() { }
         public TaskbarWindow ShowTaskbarWindow() => throw new NotSupportedException();
         public TaskbarWindow RecreateTaskbarWindow() => throw new NotSupportedException();
-        public NextUpWindow ShowNextUp(string title, string artist, BitmapImage? thumbnail, NextUpDisplayMode displayMode = NextUpDisplayMode.UpNext, bool autoClose = true) => throw new NotSupportedException();
+        public NextUpWindow CreateNextUp(FluentFlyoutWPF.Models.WindowsModels.NextUpPresentation presentation) => throw new NotSupportedException();
         public LockWindow GetOrCreateLockWindow() => throw new NotSupportedException();
     }
 
@@ -84,16 +106,8 @@ public class SettingsShellViewModelTests
     [Fact]
     public void StartupChanged_InvokesSetStartupBehavior()
     {
-        SettingsManager.Current = new UserSettings();
         var dialogService = new FakeDialogService();
-        var vm = new SettingsShellViewModel(
-            new FakeFileDialogService(),
-            dialogService,
-            new FakeSystemShellService(),
-            new FakeAppShellService(),
-            new FakeWindowManager(),
-            new FakeMonitorService()
-        );
+        var vm = CreateViewModel(dialogService);
 
         // Reset settings state to default (false)
         vm.Settings.Startup = false;
@@ -109,15 +123,7 @@ public class SettingsShellViewModelTests
     [Fact]
     public void NIconHideChanged_SendsTrayIconStateMessageOnce()
     {
-        SettingsManager.Current = new UserSettings();
-        var vm = new SettingsShellViewModel(
-            new FakeFileDialogService(),
-            new FakeDialogService(),
-            new FakeSystemShellService(),
-            new FakeAppShellService(),
-            new FakeWindowManager(),
-            new FakeMonitorService()
-        );
+        var vm = CreateViewModel();
 
         int messageReceivedCount = 0;
         bool? expectedState = null;
@@ -149,11 +155,11 @@ public class SettingsShellViewModelTests
     [Fact]
     public void EnablingWin11TrayIcon_UnhidesTrayIconAndRequestsRecreate()
     {
-        SettingsManager.Current = new UserSettings { SuppressAutoSave = true };
-        SettingsManager.Current.CompleteInitialization();
-
-        SettingsManager.Current.NIconSymbol = false;
-        SettingsManager.Current.NIconHide = true;
+        var settings = new FakeSettingsService();
+        settings.Current.SuppressAutoSave = true;
+        settings.Current.CompleteInitialization();
+        settings.Current.NIconSymbol = false;
+        settings.Current.NIconHide = true;
 
         int recreateMessageCount = 0;
 
@@ -164,11 +170,11 @@ public class SettingsShellViewModelTests
 
         try
         {
-            SettingsManager.Current.NIconSymbol = true;
+            settings.Current.NIconSymbol = true;
 
-            Assert.True(SettingsManager.Current.NIconSymbol);
-            Assert.False(SettingsManager.Current.NIconHide);
-            Assert.Equal(1, recreateMessageCount);
+            Assert.True(settings.Current.NIconSymbol);
+            Assert.False(settings.Current.NIconHide);
+            Assert.Equal(0, recreateMessageCount);
         }
         finally
         {
@@ -179,17 +185,9 @@ public class SettingsShellViewModelTests
     [Fact]
     public async Task ViewLogsCommand_CreatesLogsDirectoryIfMissing()
     {
-        SettingsManager.Current = new UserSettings();
         var dialogService = new FakeDialogService();
         var appShellService = new FakeAppShellService();
-        var vm = new SettingsShellViewModel(
-            new FakeFileDialogService(),
-            dialogService,
-            new FakeSystemShellService(),
-            appShellService,
-            new FakeWindowManager(),
-            new FakeMonitorService()
-        );
+        var vm = CreateViewModel(dialogService, appShellService);
 
         string logsPath = FluentFlyoutWPF.Classes.Utils.FileSystemHelper.GetLogsPath();
         

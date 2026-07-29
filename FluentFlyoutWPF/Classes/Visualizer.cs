@@ -1,4 +1,3 @@
-using FluentFlyout.Classes.Settings;
 using FluentFlyout.Classes.Utils;
 using FluentFlyoutWPF.Classes.Utils;
 using CommunityToolkit.Mvvm.Messaging;
@@ -17,8 +16,10 @@ namespace FluentFlyoutWPF.Classes
     {
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
-        private static Visualizer? _instance;
-        public static Visualizer Instance => _instance ??= new Visualizer();
+        private readonly ISettingsService _settingsService;
+        private readonly IPlaybackService _playbackService;
+        private readonly AudioDeviceMonitor _deviceMonitor;
+        private readonly IMessenger _messenger;
 
         public int BarCount { get; private set; } = 10;
         private readonly int ImageWidth = 76 * 3;
@@ -69,7 +70,7 @@ namespace FluentFlyoutWPF.Classes
             if (!ShouldBeRunning) Stop();
         }
 
-        public bool ShouldBeRunning => SettingsManager.Current.TaskbarVisualizerEnabled || _clientCount > 0;
+        public bool ShouldBeRunning => _settingsService.Current.TaskbarVisualizerEnabled || _clientCount > 0;
 
         private readonly int _fftLength = 1024;
         private int _fftPosL = 0;
@@ -119,8 +120,16 @@ namespace FluentFlyoutWPF.Classes
             }
         }
 
-        public Visualizer()
+        public Visualizer(
+            ISettingsService settingsService,
+            IPlaybackService playbackService,
+            AudioDeviceMonitor deviceMonitor,
+            IMessenger messenger)
         {
+            _settingsService = settingsService;
+            _playbackService = playbackService;
+            _deviceMonitor = deviceMonitor;
+            _messenger = messenger;
             InitializeBitmap();
 
             _fftBufferL = new Complex[_fftLength];
@@ -131,11 +140,11 @@ namespace FluentFlyoutWPF.Classes
                 _hammingWindow[i] = (float)FastFourierTransform.HammingWindow(i, _fftLength);
             }
 
-            SetBarCountInternal(SettingsManager.Current.TaskbarVisualizerBarCount);
-            AudioDeviceMonitor.Instance.DefaultDeviceChanged += OnDefaultDeviceChanged;
+            SetBarCountInternal(_settingsService.Current.TaskbarVisualizerBarCount);
+            _deviceMonitor.DefaultDeviceChanged += OnDefaultDeviceChanged;
             TryRegisterSystemEvents();
 
-            WeakReferenceMessenger.Default.Register<UpdateAccentColorMessage>(this, (r, m) =>
+            _messenger.Register<UpdateAccentColorMessage>(this, (r, m) =>
             {
                 _cachedAccentBrush = null;
             });
@@ -251,9 +260,9 @@ namespace FluentFlyoutWPF.Classes
             });
         }
 
-        public static void ResizeBarList(int newBarCount)
+        public void ResizeBarList(int newBarCount)
         {
-            Instance.SetBarCountInternal(newBarCount);
+                SetBarCountInternal(newBarCount);
         }
 
         private void SetBarCountInternal(int newBarCount)
@@ -277,7 +286,7 @@ namespace FluentFlyoutWPF.Classes
                 // Using the parameterless capture can throw transient COM errors when the default endpoint is
                 // reconfiguring (e.g. Bluetooth earbuds disconnect/reconnect around lock/unlock).
                 _renderDevice?.Dispose();
-                _renderDevice = AudioDeviceMonitor.Instance.GetDefaultRenderDevice();
+                _renderDevice = _deviceMonitor.GetDefaultRenderDevice();
 
                 if (_renderDevice == null)
                 {
@@ -296,7 +305,7 @@ namespace FluentFlyoutWPF.Classes
                 // FFT frame with actual audio content.
                 Application.Current.Dispatcher.BeginInvoke(() =>
                 {
-                    SettingsManager.Current.TaskbarVisualizerHasContent = true;
+                    _settingsService.Current.TaskbarVisualizerHasContent = true;
                     UpdateBitmap();
                 });
 
@@ -308,38 +317,38 @@ namespace FluentFlyoutWPF.Classes
                 {
                     AutoReset = false
                 };
-                _captureWatchdog.Elapsed += (_, _) =>
-                {
-                    if (_isRunning)
-                    {
-                        lock (_barValuesLock)
-                        {
-                            if (_barValues != null)
-                            {
-                                for (int i = 0; i < _barValues.Length; i++)
-                                {
-                                    _barValues[i] = 0;
-                                }
-                            }
-                        }
-                        UpdateBitmap();
-
-                        if (!SettingsManager.Current.TaskbarVisualizerBaseline) // if baseline is enabled, don't switch the setting
-                            SettingsManager.Current.TaskbarVisualizerHasContent = false;
-
-                        // If we stop receiving loopback callbacks entirely (common after lock/unlock + device changes),
-                        // the timer fires once and then never again. Use it as a recovery trigger.
-                        var silenceFor = DateTime.UtcNow - _lastDataAvailableUtc;
-                        if (silenceFor > TimeSpan.FromSeconds(2))
-                        {
-                            RequestRestart($"no audio callbacks for {silenceFor.TotalSeconds:0.0}s");
-                        }
-                    }
-                };
+                _captureWatchdog.Elapsed += OnCaptureWatchdogElapsed;
             }
             catch (Exception ex)
             {
                 Logger.Error(ex, "Failed to start visualizer");
+            }
+        }
+
+        private void OnCaptureWatchdogElapsed(object? sender, System.Timers.ElapsedEventArgs e)
+        {
+            if (_isRunning)
+            {
+                lock (_barValuesLock)
+                {
+                    if (_barValues != null)
+                    {
+                        for (int i = 0; i < _barValues.Length; i++)
+                        {
+                            _barValues[i] = 0;
+                        }
+                    }
+                }
+                UpdateBitmap();
+
+                if (!_settingsService.Current.TaskbarVisualizerBaseline)
+                    _settingsService.Current.TaskbarVisualizerHasContent = false;
+
+                var silenceFor = DateTime.UtcNow - _lastDataAvailableUtc;
+                if (silenceFor > TimeSpan.FromSeconds(2))
+                {
+                    RequestRestart($"no audio callbacks for {silenceFor.TotalSeconds:0.0}s");
+                }
             }
         }
 
@@ -360,13 +369,17 @@ namespace FluentFlyoutWPF.Classes
             _renderDevice = null;
 
             _captureWatchdog?.Stop();
-            _captureWatchdog?.Dispose();
+            if (_captureWatchdog is not null)
+            {
+                _captureWatchdog.Elapsed -= OnCaptureWatchdogElapsed;
+                _captureWatchdog.Dispose();
+            }
             _captureWatchdog = null;
 
             // Reset HasContent so the visualizer container collapses when stopped.
             Application.Current?.Dispatcher.BeginInvoke(() =>
             {
-                SettingsManager.Current.TaskbarVisualizerHasContent = false;
+                _settingsService.Current.TaskbarVisualizerHasContent = false;
             });
         }
 
@@ -383,7 +396,7 @@ namespace FluentFlyoutWPF.Classes
             int bytesPerSample = _capture!.WaveFormat.BitsPerSample / 8;
             int channels = _capture.WaveFormat.Channels;
             int frameCount = e.BytesRecorded / (bytesPerSample * channels);
-            bool ignoreAudio = !SettingsManager.Current.SystemMediaControlEnabled && !MusicPlayerService.Instance.IsPlaying;
+            bool ignoreAudio = !_settingsService.Current.SystemMediaControlEnabled && !_playbackService.IsPlaying;
 
             for (int frame = 0; frame < frameCount; frame++)
             {
@@ -430,9 +443,9 @@ namespace FluentFlyoutWPF.Classes
                     continue;
 
                 _lastUpdateTime = now;
-                SettingsManager.Current.TaskbarVisualizerHasContent = true;
+                _settingsService.Current.TaskbarVisualizerHasContent = true;
 
-                if (SettingsManager.Current.TaskbarVisualizerBaseline)
+                if (_settingsService.Current.TaskbarVisualizerBaseline)
                 {
                     // if baseline is enabled, we want to keep showing the bars even when they are all zero
                     UpdateBitmap();
@@ -454,7 +467,7 @@ namespace FluentFlyoutWPF.Classes
                 if (!allZero)
                     UpdateBitmap();
                 else
-                    SettingsManager.Current.TaskbarVisualizerHasContent = false;
+                    _settingsService.Current.TaskbarVisualizerHasContent = false;
             }
         }
 
@@ -466,7 +479,7 @@ namespace FluentFlyoutWPF.Classes
         {
             int sampleRate = _capture?.WaveFormat.SampleRate ?? 44100;
             int barCount = BarCount;
-            int stereoMode = SettingsManager.Current.TaskbarVisualizerStereoMode;
+            int stereoMode = _settingsService.Current.TaskbarVisualizerStereoMode;
 
             // Skip if nothing changed
             if (_frequencyBands != null && _cachedSampleRate == sampleRate && _cachedBarCount == barCount && _cachedStereoMode == stereoMode)
@@ -525,14 +538,14 @@ namespace FluentFlyoutWPF.Classes
 
             var bands = _frequencyBands!;
 
-            float minDb = -20f - (SettingsManager.Current.TaskbarVisualizerAudioSensitivity * 8f);
-            float maxDb = -45f + (SettingsManager.Current.TaskbarVisualizerAudioPeakLevel * 5f);
+            float minDb = -20f - (_settingsService.Current.TaskbarVisualizerAudioSensitivity * 8f);
+            float maxDb = -45f + (_settingsService.Current.TaskbarVisualizerAudioPeakLevel * 5f);
 
             if (minDb >= maxDb) minDb = maxDb - 10f;
             
             float dbRangeInv = 1f / (maxDb - minDb);
 
-            bool stereoMirror = SettingsManager.Current.TaskbarVisualizerStereoMode == 1;
+            bool stereoMirror = _settingsService.Current.TaskbarVisualizerStereoMode == 1;
             float[] currentBars = new float[BarCount];
             float maxDbDetected = -100f;
 
@@ -609,11 +622,11 @@ namespace FluentFlyoutWPF.Classes
 
             // Update UI absolute level meter (Map -100dB..10dB to 0..100)
             float level = (maxDbDetected + 100f) / 110f * 100f;
-            SettingsManager.Current.TaskbarVisualizerCurrentLevel = Math.Clamp(level, 0, 100);
+            _settingsService.Current.TaskbarVisualizerCurrentLevel = Math.Clamp(level, 0, 100);
 
             // Update calibrated level meter based on user sensitivity and peak settings
             float calibratedLevel = (maxDbDetected - minDb) / (maxDb - minDb) * 100f;
-            SettingsManager.Current.TaskbarVisualizerCalibratedLevel = Math.Clamp(calibratedLevel, 0, 100);
+            _settingsService.Current.TaskbarVisualizerCalibratedLevel = Math.Clamp(calibratedLevel, 0, 100);
 
             DateTime now = DateTime.UtcNow;
             float elapsed = (float)(now - _lastFftTime).TotalSeconds;
@@ -710,7 +723,10 @@ namespace FluentFlyoutWPF.Classes
             DateTime now = DateTime.UtcNow;
             if (_cachedAccentBrush == null || (now - _lastBrushUpdate).TotalSeconds > 1)
             {
-                _cachedAccentBrush = AccentColorResolver.ResolveAccentBrush(null);
+                var palette = AccentColorResolver.ResolvePalette(_settingsService.Current);
+                _cachedAccentBrush = palette.IsAccentActive
+                    ? palette.AccentBrush
+                    : palette.NeutralSecondaryBrush;
                 _lastBrushUpdate = now;
             }
             
@@ -718,7 +734,7 @@ namespace FluentFlyoutWPF.Classes
             byte g = _cachedAccentBrush.Color.G;
             byte r = _cachedAccentBrush.Color.R;
 
-            var settings = SettingsManager.Current;
+            var settings = _settingsService.Current;
             bool centeredBars = settings.TaskbarVisualizerCenteredBars;
             int barBaseline = settings.TaskbarVisualizerBaseline ? 4 : 0;
 
@@ -806,9 +822,9 @@ namespace FluentFlyoutWPF.Classes
         {
             return Math.Max((int)(Math.Clamp(value, 0f, 1f) * ImageHeight), baseline);
         }
-        private static float GetCornerRadius()
+        private float GetCornerRadius()
         {
-            return 6f / MathF.Max(1f, SettingsManager.Current.TaskbarVisualizerBarCount / 10f);
+            return 6f / MathF.Max(1f, _settingsService.Current.TaskbarVisualizerBarCount / 10f);
         }
 
         private static float ClampRadius(float r, int width, int height)
@@ -913,8 +929,8 @@ namespace FluentFlyoutWPF.Classes
         {
             Stop();
 
-            WeakReferenceMessenger.Default.Unregister<UpdateAccentColorMessage>(this);
-            AudioDeviceMonitor.Instance.DefaultDeviceChanged -= OnDefaultDeviceChanged;
+            _messenger.Unregister<UpdateAccentColorMessage>(this);
+            _deviceMonitor.DefaultDeviceChanged -= OnDefaultDeviceChanged;
             TryUnregisterSystemEvents();
 
             if (_capture != null)

@@ -321,7 +321,7 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animacije widgeta</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Automatski sakrij widget kada su mediji pauzirani</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Automatski sakrij widget</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Dodaj efekt zamućenja pozadine za Taskbar widget</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Dodaje dodatno zamućenje standardnoj vizualnoj pozadini bez njezina mijenjanja ili skrivanja.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Zamućenje pozadine</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Prikaži gumbe za medijsku kontrolu na widgetu</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Odaberite gdje će se prikazivati gumbi za medijsku kontrolu</system:String>
@@ -391,15 +391,15 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="ManageLibrary_DeleteFolder">Ukloni mapu</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Ukloni isključenje</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Vizualni stil pozadine</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Odaberi kako će se obraditi omot trenutne glazbe (ili njegov zamjenski gradijent) za stvaranje vizualne pozadine. Ova postavka utječe na glavni prikaz Flyouta, HomePage i TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Odaberite kako se trenutna naslovnica medija (ili zamjenski gradijent) obrađuje za standardnu vizualnu pozadinu prozora MainWindow, HomePage, ExternalHomePage i TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Bez zamućenja pozadine. Prikazuje se osnovna boja reproduktora.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radijalni sjaj koji imitira pozadinsko svjetlo omota.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Blagi svjetlosni gradijent koji se diže odozdo.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Ujednačeno zamućenje preko cijele površine prozora.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Prepoznatljiva naslovnica s umjerenim zamućenjem preko cijele površine.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Akrilni prozor</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Postavlja nativnu prozirnost spremnika Flyouta. Ova postavka utječe samo na stvarne prozore poput plutajućeg reproduktora, Next Up i Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Proziran spremnik Flyouta</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Kada je uključeno, Windows primjenjuje Acrylic na stvarni okvir prozora. Kada je isključeno, spremnik se vraća na Mica. HomePage i TaskbarVisualizerControl ne mijenjaju se s ovom postavkom.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Kad je omogućeno, Windows primjenjuje Acrylic na stvarni spremnik flyouta i spaja njegovu prozirnost s odabranim vizualnim stilom pozadine. Neprozirnost određuje jačinu sloja Acrylic. Kad je onemogućeno, spremnik se vraća na Mica; HomePage, ExternalHomePage i TaskbarWindow zadržavaju i osvježavaju standardnu vizualnu pozadinu.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Učitavanje biblioteke...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Odabrana boja</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Brze boje</system:String>
@@ -458,4 +458,17 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} pjesama - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0} h {1} min</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Medijske aplikacije</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Automatsko upravljanje</system:String>
+    <system:String x:Key="ExternalHome_Description">Odaberite medijsku aplikaciju kojom će FluentFlyout upravljati.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Za početak otvorite Spotify, preglednik ili drugu podržanu aplikaciju.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Nema aktivnih medijskih aplikacija</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Medijske sesije nije moguće učitati. Pokušajte ponovno.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Preporučene aplikacije</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Osvježi</system:String>
+    <system:String x:Key="ExternalHome_Title">Vanjski mediji</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Nijedan album ne počinje slovom „{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Nijedan izvođač ne počinje slovom „{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Nijedna pjesma ne počinje slovom „{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Trenutno se reproducira:</system:String>
 </ResourceDictionary>

@@ -2,15 +2,13 @@ using System;
 using System.Diagnostics;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
-using FluentFlyout.Classes.Settings;
 
 namespace FluentFlyoutWPF.Classes;
 
 public class AppVolumeService : IAudioSessionEventsHandler, IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static AppVolumeService? _instance;
-    private static readonly object _instanceLock = new();
+    private readonly AudioDeviceMonitor _deviceMonitor;
 
     private MMDevice? _defaultDevice;
     private AudioSessionControl? _sessionControl;
@@ -18,26 +16,15 @@ public class AppVolumeService : IAudioSessionEventsHandler, IDisposable
 
     public event EventHandler<float>? VolumeChanged;
 
-    public static AppVolumeService Instance
+    public AppVolumeService(AudioDeviceMonitor deviceMonitor)
     {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_instanceLock)
-                {
-                    _instance ??= new AppVolumeService();
-                }
-            }
-            return _instance;
-        }
+        _deviceMonitor = deviceMonitor;
+        InitializeDevice();
+        _deviceMonitor.DefaultDeviceChanged += OnDefaultDeviceChanged;
     }
 
-    private AppVolumeService()
-    {
+    private void OnDefaultDeviceChanged(object? sender, DefaultDeviceChangedEventArgs e) =>
         InitializeDevice();
-        AudioDeviceMonitor.Instance.DefaultDeviceChanged += (s, e) => InitializeDevice();
-    }
 
     private void InitializeDevice()
     {
@@ -187,6 +174,7 @@ public class AppVolumeService : IAudioSessionEventsHandler, IDisposable
     {
         if (_isDisposed) return;
         _isDisposed = true;
+        _deviceMonitor.DefaultDeviceChanged -= OnDefaultDeviceChanged;
 
         if (_sessionControl != null)
         {

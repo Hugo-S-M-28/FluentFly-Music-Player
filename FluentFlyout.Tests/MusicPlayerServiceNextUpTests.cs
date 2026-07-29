@@ -1,6 +1,8 @@
 using System.Reflection;
 using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Services;
+using FluentFlyoutWPF.ViewModels;
 using NAudio.Wave;
 using Xunit;
 
@@ -12,8 +14,9 @@ public sealed class MusicPlayerServiceNextUpCollectionDefinition
 }
 
 [Collection("MusicPlayerServiceNextUp")]
-public class MusicPlayerServiceNextUpTests
+public class MusicPlayerServiceNextUpTests : IDisposable
 {
+    private readonly List<IDisposable> _resources = [];
     private sealed class FakeWaveStream : WaveStream
     {
         private readonly WaveFormat _waveFormat = WaveFormat.CreateIeeeFloatWaveFormat(44100, 2);
@@ -40,7 +43,7 @@ public class MusicPlayerServiceNextUpTests
     [Fact]
     public void GetNextTrackPreview_ReturnsNextTrackInQueue()
     {
-        var service = MusicPlayerService.Instance;
+        var service = CreateService();
         var first = Track("First", "A", "first.mp3");
         var second = Track("Second", "A", "second.mp3");
         ConfigureQueue(service, [first, second], [], currentIndex: 0, shuffle: false, repeatMode: RepeatMode.None);
@@ -51,7 +54,7 @@ public class MusicPlayerServiceNextUpTests
     [Fact]
     public void GetNextTrackPreview_UsesShuffledQueueWhenShuffleIsEnabled()
     {
-        var service = MusicPlayerService.Instance;
+        var service = CreateService();
         var first = Track("First", "A", "first.mp3");
         var second = Track("Second", "A", "second.mp3");
         var third = Track("Third", "A", "third.mp3");
@@ -61,9 +64,49 @@ public class MusicPlayerServiceNextUpTests
     }
 
     [Fact]
+    public void ExplicitQueueModes_SelectShuffledAndOriginalQueuesWithoutToggling()
+    {
+        var service = CreateService();
+        var first = Track("First", "A", "first.mp3");
+        var current = Track("Current", "A", "current.mp3");
+        var third = Track("Third", "A", "third.mp3");
+        ConfigureQueue(
+            service,
+            [first, current, third],
+            [],
+            currentIndex: 1,
+            shuffle: false,
+            repeatMode: RepeatMode.None);
+        SetPrivateField(service, "_currentTrack", current);
+
+        int queueChangedCount = 0;
+        service.QueueChanged += (_, _) => queueChangedCount++;
+
+        service.IsShuffleEnabled = true;
+
+        Assert.True(service.IsShuffleEnabled);
+        Assert.Same(current, service.CurrentQueue[0]);
+        Assert.Equal(0, service.CurrentQueueIndex);
+        Assert.Equal(1, queueChangedCount);
+        TrackModel[] shuffledOrder = service.CurrentQueue.ToArray();
+
+        service.IsShuffleEnabled = true;
+
+        Assert.Equal(1, queueChangedCount);
+        Assert.Equal(shuffledOrder, service.CurrentQueue);
+
+        service.IsShuffleEnabled = false;
+
+        Assert.False(service.IsShuffleEnabled);
+        Assert.Equal([first, current, third], service.CurrentQueue);
+        Assert.Equal(1, service.CurrentQueueIndex);
+        Assert.Equal(2, queueChangedCount);
+    }
+
+    [Fact]
     public void GetNextTrackPreview_RepeatAllWrapsToFirstTrack()
     {
-        var service = MusicPlayerService.Instance;
+        var service = CreateService();
         var first = Track("First", "A", "first.mp3");
         var second = Track("Second", "A", "second.mp3");
         ConfigureQueue(service, [first, second], [], currentIndex: 1, shuffle: false, repeatMode: RepeatMode.All);
@@ -74,7 +117,7 @@ public class MusicPlayerServiceNextUpTests
     [Fact]
     public void GetNextTrackPreview_RepeatNoneAtQueueEndReturnsNull()
     {
-        var service = MusicPlayerService.Instance;
+        var service = CreateService();
         var first = Track("First", "A", "first.mp3");
         ConfigureQueue(service, [first], [], currentIndex: 0, shuffle: false, repeatMode: RepeatMode.None);
 
@@ -84,7 +127,7 @@ public class MusicPlayerServiceNextUpTests
     [Fact]
     public void GetNextTrackPreview_RepeatOneReturnsNull()
     {
-        var service = MusicPlayerService.Instance;
+        var service = CreateService();
         var first = Track("First", "A", "first.mp3");
         var second = Track("Second", "A", "second.mp3");
         ConfigureQueue(service, [first, second], [], currentIndex: 0, shuffle: false, repeatMode: RepeatMode.One);
@@ -95,7 +138,7 @@ public class MusicPlayerServiceNextUpTests
     [Fact]
     public void UpcomingTrackDue_FiresOnceInsideThreeSecondWindow()
     {
-        var service = MusicPlayerService.Instance;
+        var service = CreateService();
         var first = Track("First", "A", "first.mp3");
         var second = Track("Second", "A", "second.mp3");
         ConfigureQueue(service, [first, second], [], currentIndex: 0, shuffle: false, repeatMode: RepeatMode.None);
@@ -137,6 +180,45 @@ public class MusicPlayerServiceNextUpTests
             Artist = artist,
             FilePath = Path.Combine(Path.GetTempPath(), fileName)
         };
+
+    private MusicPlayerService CreateService()
+    {
+        var settings = new TestSettingsService();
+        var monitor = new AudioDeviceMonitor();
+        var volume = new AppVolumeService(monitor);
+        var equalizer = new EqualizerService(settings);
+        var library = new LibraryManager(
+            settings,
+            new Lazy<IPlaybackService>(() =>
+                throw new InvalidOperationException("Playback is not required by this test.")));
+        var player = new MusicPlayerService(
+            settings,
+            library,
+            volume,
+            equalizer,
+            new SmtcService());
+        _resources.Add(player);
+        _resources.Add(library);
+        _resources.Add(equalizer);
+        _resources.Add(volume);
+        _resources.Add(monitor);
+        return player;
+    }
+
+    public void Dispose()
+    {
+        foreach (IDisposable resource in _resources)
+        {
+            resource.Dispose();
+        }
+        _resources.Clear();
+    }
+
+    private sealed class TestSettingsService : ISettingsService
+    {
+        public UserSettings Current { get; } = new();
+        public void Save() { }
+    }
 
     private static void ConfigureQueue(
         MusicPlayerService service,

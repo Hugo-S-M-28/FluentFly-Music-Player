@@ -317,7 +317,7 @@ Microsoft Storeでレビューを書いてください！</system:String>
     <system:String x:Key="TaskbarWidgetAnimatedTitle">ウィジェットアニメーション</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">メディアが一時停止したときにウィジェットを自動的に隠します</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">ウィジェットを自動的に隠す</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">タスクバーウィジェットに背景のぼかし効果を追加します</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">標準ビジュアル背景を変更または非表示にせず、追加のぼかしを適用します。</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">背景のぼかし</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">ウィジェット上にメディアコントロールボタンを表示します</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">メディアコントロールボタンの表示場所を選択してください</system:String>
@@ -387,15 +387,15 @@ Microsoft Storeでレビューを書いてください！</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">フォルダーを削除</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">除外項目を削除</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">背景ビジュアルスタイル</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">現在の楽曲のアートワーク（または代替グラデーション）をどのように処理して視覚背景を生成するかを選択します。この設定はメイン Flyout、HomePage、TaskbarVisualizerControl に影響します。</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">現在のメディア表紙（または代替グラデーション）を処理して、MainWindow、HomePage、ExternalHomePage、TaskbarWindow の標準ビジュアル背景を生成する方法を選択します。</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">背景ぼかしなし。プレーヤーの基本色を表示します。</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">アートワークの背面光を再現する放射状の輝き。</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">下から上へ立ち上がる柔らかな光のグラデーション。</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">ウィンドウ全体に均一なぼかし。</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">表紙を認識できる程度のぼかしを画面全体に適用します。</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">アクリルウィンドウ</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Flyout コンテナーのネイティブ透明効果を設定します。この設定はフローティングプレーヤー、Next Up、Lock Keys などの実ウィンドウにのみ影響します。</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">半透明の Flyout コンテナー</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">有効にすると、Windows は実際のウィンドウ枠に Acrylic を適用します。無効にすると、コンテナーは Mica に戻ります。この設定は HomePage と TaskbarVisualizerControl には影響しません。</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">有効にすると、Windows は実際のフライアウト コンテナーに Acrylic を適用し、その透明度を選択したビジュアル背景スタイルと組み合わせます。不透明度で Acrylic レイヤーの強さを調整します。無効にするとコンテナーは Mica に戻り、HomePage、ExternalHomePage、TaskbarWindow は標準のビジュアル背景を維持して更新します。</system:String>
     <system:String x:Key="Lib_LoadingLibrary">ライブラリを読み込み中...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">選択した色</system:String>
     <system:String x:Key="ColorPicker_QuickColors">クイックカラー</system:String>
@@ -454,4 +454,17 @@ Microsoft Storeでレビューを書いてください！</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} 曲 - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}時間 {1}分</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} 分</system:String>
+    <system:String x:Key="ExternalHome_Applications">メディア アプリ</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">自動制御</system:String>
+    <system:String x:Key="ExternalHome_Description">FluentFlyout で操作するメディア アプリを選択してください。</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">開始するには、Spotify、ブラウザー、またはその他の対応アプリを開いてください。</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">アクティブなメディア アプリはありません</system:String>
+    <system:String x:Key="ExternalHome_LoadError">メディア セッションを読み込めませんでした。もう一度お試しください。</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">おすすめのアプリ</system:String>
+    <system:String x:Key="ExternalHome_Refresh">更新</system:String>
+    <system:String x:Key="ExternalHome_Title">外部メディア</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">「{0}」で始まるアルバムはありません。</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">「{0}」で始まるアーティストはいません。</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">「{0}」で始まる曲はありません。</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">再生中:</system:String>
 </ResourceDictionary>

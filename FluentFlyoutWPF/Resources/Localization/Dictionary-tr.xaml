@@ -321,7 +321,7 @@ Not: Açık kaynaklı bir proje olarak, bu özellikler GitHub'daki manuel yükle
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Widget Animasyonları</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Medya duraklatıldığında widget'ı otomatik olarak gizle</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Widget'ı Otomatik Gizle</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Görev çubuğu widget'ı için arka plan bulanıklığı efekti ekler</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Standart görsel arka planı değiştirmeden veya gizlemeden ek bulanıklık uygular.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Arka Plan Bulanıklığı</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Widget üzerinde medya kontrol düğmelerini göster</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Medya kontrol düğmelerinin nerede gösterileceğini seçin</system:String>
@@ -391,15 +391,15 @@ Not: Açık kaynaklı bir proje olarak, bu özellikler GitHub'daki manuel yükle
     <system:String x:Key="ManageLibrary_DeleteFolder">Klasörü kaldır</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Hariç tutulanı kaldır</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Arka plan görsel stili</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Görsel arka planı oluşturmak için geçerli parçanın kapağının (veya yedek gradyanının) nasıl işleneceğini seçin. Bu ayar ana Flyout görünümünü, HomePage'i ve TaskbarVisualizerControl'ü etkiler.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">MainWindow, HomePage, ExternalHomePage ve TaskbarWindow için standart görsel arka planı oluşturmak üzere geçerli medya kapağının (veya yedek gradyanın) nasıl işleneceğini seçin.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Arka plan bulanıklığı yok. Oynatıcının temel rengi gösterilir.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Kapak görselinin arka ışığını taklit eden radyal parlama.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Alttan yukarı yükselen yumuşak ışık gradyanı.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Pencerenin tüm yüzeyinde eşit bulanıklık.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Tüm yüzeyde orta düzey bulanıklıkla tanınabilir kapak resmi.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Akrilik pencere</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Flyout kapsayıcısının yerel saydamlığını yapılandırır. Bu ayar yalnızca yüzen oynatıcı, Next Up ve Lock Keys gibi gerçek pencereleri etkiler.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Yarı saydam flyout kapsayıcısı</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Etkinleştirildiğinde Windows gerçek pencere çerçevesine Acrylic uygular. Devre dışı bırakıldığında kapsayıcı Mica'ya döner. HomePage ve TaskbarVisualizerControl bu ayardan etkilenmez.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Etkinleştirildiğinde Windows gerçek açılır pencere kapsayıcısına Acrylic uygular ve saydamlığını seçilen görsel arka plan stiliyle harmanlar. Opaklık, Acrylic katmanının gücünü denetler. Devre dışı bırakıldığında kapsayıcı Mica&apos;ya döner; HomePage, ExternalHomePage ve TaskbarWindow standart görsel arka planı korur ve yeniler.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Kitaplık yükleniyor...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Seçilen renk</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Hızlı renkler</system:String>
@@ -458,4 +458,17 @@ Not: Açık kaynaklı bir proje olarak, bu özellikler GitHub'daki manuel yükle
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} parça - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}s {1}d</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} dk</system:String>
+    <system:String x:Key="ExternalHome_Applications">Medya uygulamaları</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Otomatik denetim</system:String>
+    <system:String x:Key="ExternalHome_Description">FluentFlyout&apos;un denetleyeceği medya uygulamasını seçin.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Başlamak için Spotify&apos;ı, bir tarayıcıyı veya desteklenen başka bir uygulamayı açın.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Etkin medya uygulaması yok</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Medya oturumları yüklenemedi. Yeniden deneyin.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Önerilen uygulamalar</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Yenile</system:String>
+    <system:String x:Key="ExternalHome_Title">Harici medya</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">“{0}” ile başlayan albüm yok.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">“{0}” ile başlayan sanatçı yok.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">“{0}” ile başlayan şarkı yok.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Şimdi çalıyor:</system:String>
 </ResourceDictionary>

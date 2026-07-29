@@ -20,31 +20,13 @@ public class HotKeyEventArgs : EventArgs
 public class HotKeyService : IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static HotKeyService? _instance;
-    private static readonly object _instanceLock = new();
-
     private IntPtr _hookId = IntPtr.Zero;
     private NativeMethods.LowLevelKeyboardProc? _hookProc;
     private bool _isDisposed;
 
     public event EventHandler<HotKeyEventArgs>? HotKeyPressed;
 
-    public static HotKeyService Instance
-    {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_instanceLock)
-                {
-                    _instance ??= new HotKeyService();
-                }
-            }
-            return _instance;
-        }
-    }
-
-    private HotKeyService()
+    public HotKeyService()
     {
         _hookProc = HookCallback;
         _hookId = SetHook(_hookProc);

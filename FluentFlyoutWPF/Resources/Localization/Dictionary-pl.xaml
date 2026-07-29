@@ -319,7 +319,7 @@ Uwaga: Jako projekt open source, funkcje te są również dostępne bezpłatnie 
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animacje widżetu</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Automatycznie ukrywaj widżet, gdy media są wstrzymane</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Automatycznie ukrywaj widżet</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Dodaj efekt rozmycia tła dla widżetu paska zadań</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Dodaje rozmycie do standardowego tła wizualnego bez jego zmiany ani ukrywania.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Rozmycie tła</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Pokaż przyciski sterowania mediami na widżecie</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Wybierz, gdzie będą wyświetlane przyciski sterowania mediami</system:String>
@@ -389,15 +389,15 @@ Uwaga: Jako projekt open source, funkcje te są również dostępne bezpłatnie 
     <system:String x:Key="ManageLibrary_DeleteFolder">Usuń folder</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Usuń wykluczenie</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Wizualny styl tła</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Wybierz, jak okładka aktualnie odtwarzanego utworu (lub jej zapasowy gradient) ma zostać przetworzona, aby utworzyć wizualne tło. To ustawienie wpływa na główny widok Flyout, HomePage i TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Wybierz sposób przetwarzania bieżącej okładki (lub gradientu zastępczego) w celu utworzenia standardowego tła wizualnego dla MainWindow, HomePage, ExternalHomePage i TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Brak rozmycia tła. Wyświetlany jest podstawowy kolor odtwarzacza.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Promienisty blask imitujący światło z okładki.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Łagodny gradient światła unoszący się od dołu.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Równomierne rozmycie na całej powierzchni okna.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Rozpoznawalna okładka z umiarkowanym rozmyciem na całej powierzchni.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Akrylowe okno</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Konfiguruje natywną przezroczystość kontenera Flyout. To ustawienie wpływa tylko na prawdziwe okna, takie jak pływający odtwarzacz, Next Up i Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Półprzezroczysty kontener Flyout</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Po włączeniu system Windows stosuje Acrylic do prawdziwej ramki okna. Po wyłączeniu kontener wraca do Mica. HomePage i TaskbarVisualizerControl nie zmieniają się przez to ustawienie.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Po włączeniu Windows stosuje Acrylic do rzeczywistego kontenera wysuwanego okna i łączy jego przezroczystość z wybranym stylem tła. Krycie steruje intensywnością warstwy Acrylic. Po wyłączeniu kontener wraca do Mica; HomePage, ExternalHomePage i TaskbarWindow zachowują i odświeżają standardowe tło wizualne.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Ładowanie biblioteki...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Wybrany kolor</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Szybkie kolory</system:String>
@@ -456,4 +456,17 @@ Uwaga: Jako projekt open source, funkcje te są również dostępne bezpłatnie 
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} utworów - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0} godz. {1} min</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Aplikacje multimedialne</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Sterowanie automatyczne</system:String>
+    <system:String x:Key="ExternalHome_Description">Wybierz aplikację multimedialną, którą ma sterować FluentFlyout.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Aby rozpocząć, otwórz Spotify, przeglądarkę lub inną obsługiwaną aplikację.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Brak aktywnych aplikacji multimedialnych</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Nie można załadować sesji multimedialnych. Spróbuj ponownie.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Polecane aplikacje</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Odśwież</system:String>
+    <system:String x:Key="ExternalHome_Title">Media zewnętrzne</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Brak albumów rozpoczynających się od „{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Brak wykonawców rozpoczynających się od „{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Brak utworów rozpoczynających się od „{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Teraz odtwarzane:</system:String>
 </ResourceDictionary>

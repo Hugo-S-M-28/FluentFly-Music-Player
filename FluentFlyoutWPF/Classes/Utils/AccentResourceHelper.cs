@@ -1,44 +1,73 @@
 using System.Windows;
 using System.Windows.Media;
+using FluentFlyoutWPF.Models.ColorModels;
+using FluentFlyoutWPF.ViewModels;
 
 namespace FluentFlyoutWPF.Classes.Utils;
 
 internal static class AccentResourceHelper
 {
-    public static void RefreshAccentResources()
+    public static void RefreshAccentResources(UserSettings settings)
     {
         if (Application.Current == null)
             return;
 
-        ApplyResolvedAccentResources(Application.Current.Resources);
-
-        foreach (Window window in Application.Current.Windows)
-        {
-            ApplyResolvedAccentResources(window.Resources);
-        }
+        var palette = AccentColorResolver.ResolvePalette(settings);
+        ApplyPaletteResources(Application.Current.Resources, palette);
     }
 
-    public static void ApplyResolvedAccentResources(ResourceDictionary resources)
+    internal static void ApplyAccentResources(
+        ResourceDictionary resources,
+        SolidColorBrush accentBrush,
+        bool useAccent)
     {
-        var accentBrush = AccentColorResolver.ResolveAccentBrush();
-        bool useAccent = AccentColorResolver.ShouldUseAccent();
-        var secondaryAccentBrush = CreateBrushVariant(accentBrush.Color, useAccent ? 0.32 : 0.18);
-        var tertiaryAccentBrush = CreateBrushVariant(accentBrush.Color, useAccent ? 0.18 : 0.10);
-        var disabledAccentBrush = CreateBrushVariant(accentBrush.Color, useAccent ? 0.45 : 0.35);
+        var palette = AccentColorResolver.ResolvePalette(
+            useAlbumArtAsAccentColor: useAccent,
+            useCustomAccentColor: false,
+            customAccentColorHex: null,
+            hasAlbumArt: useAccent,
+            albumArtBrush: accentBrush,
+            isDarkTheme: ThemeResourceHelper.IsDarkTheme(),
+            neutralPrimaryBrush: ThemeResourceHelper.GetPrimaryTextSolidBrush(),
+            neutralSecondaryBrush: accentBrush);
+        ApplyPaletteResources(resources, palette);
+    }
 
-        Set(resources, "AccentFillColorDefaultBrush", accentBrush);
-        Set(resources, "AccentFillColorSecondaryBrush", secondaryAccentBrush);
-        Set(resources, "AccentFillColorTertiaryBrush", tertiaryAccentBrush);
-        Set(resources, "AccentFillColorDisabledBrush", disabledAccentBrush);
-        Set(resources, "AccentFillColorSelectedTextBackgroundBrush", secondaryAccentBrush);
-        Set(resources, "AccentTextFillColorPrimaryBrush", accentBrush);
-        Set(resources, "AccentTextFillColorSecondaryBrush", accentBrush);
-        Set(resources, "SystemAccentColorPrimaryBrush", accentBrush);
-        Set(resources, "SystemAccentColorSecondaryBrush", secondaryAccentBrush);
-        Set(resources, "SystemAccentColorTertiaryBrush", tertiaryAccentBrush);
-        Set(resources, "SystemAccentColor", accentBrush.Color);
-        Set(resources, "NavigationViewSelectionIndicatorForeground", accentBrush);
-        Set(resources, "NavigationViewItemBackgroundSelectedLeftFluent", tertiaryAccentBrush);
+    internal static void ApplyPaletteResources(
+        ResourceDictionary resources,
+        AccentColorPalette palette)
+    {
+        Set(resources, "AccentFillColorDefaultBrush", palette.AccentBrush);
+        Set(resources, "AccentFillColorSecondaryBrush", palette.SecondaryAccentBrush);
+        Set(resources, "AccentFillColorTertiaryBrush", palette.TertiaryAccentBrush);
+        Set(resources, "AccentFillColorDisabledBrush", palette.DisabledAccentBrush);
+        Set(
+            resources,
+            "AccentFillColorSelectedTextBackgroundBrush",
+            palette.SecondaryAccentBrush);
+        Set(resources, "AccentTextFillColorPrimaryBrush", palette.ReadableAccentBrush);
+        Set(resources, "AccentTextFillColorSecondaryBrush", palette.ReadableAccentBrush);
+        Set(resources, "TextOnAccentFillColorPrimaryBrush", palette.OnAccentBrush);
+        Set(
+            resources,
+            "TextOnAccentFillColorSecondaryBrush",
+            palette.OnAccentSecondaryBrush);
+        Set(
+            resources,
+            "TextOnAccentFillColorDisabledBrush",
+            palette.OnAccentDisabledBrush);
+        Set(resources, "SystemAccentColorPrimaryBrush", palette.AccentBrush);
+        Set(resources, "SystemAccentColorSecondaryBrush", palette.SecondaryAccentBrush);
+        Set(resources, "SystemAccentColorTertiaryBrush", palette.TertiaryAccentBrush);
+        Set(resources, "SystemAccentColor", palette.AccentBrush.Color);
+        Set(
+            resources,
+            "NavigationViewSelectionIndicatorForeground",
+            palette.ReadableAccentBrush);
+        Set(
+            resources,
+            "NavigationViewItemBackgroundSelectedLeftFluent",
+            palette.TertiaryAccentBrush);
     }
 
     private static void Set(ResourceDictionary resources, object key, object value)
@@ -46,13 +75,4 @@ internal static class AccentResourceHelper
         resources[key] = value;
     }
 
-    internal static SolidColorBrush CreateBrushVariant(Color color, double opacity)
-    {
-        var variant = new SolidColorBrush(color)
-        {
-            Opacity = opacity
-        };
-        variant.Freeze();
-        return variant;
-    }
 }

@@ -321,7 +321,7 @@
     <system:String x:Key="TaskbarWidgetAnimatedTitle">विजेट एनिमेशन</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">मीडिया रुकने पर विजेट को स्वचालित रूप से छुपाता है</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">विजेट स्वतः छुपाएं</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">टास्कबार विजेट में बैकग्राउंड ब्लर प्रभाव जोड़ें</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">मानक दृश्य पृष्ठभूमि को बदले या छिपाए बिना अतिरिक्त धुंधलापन जोड़ता है।</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">बैकग्राउंड ब्लर</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">विजेट पर मीडिया कंट्रोल बटन दिखाएं</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">चुनें कि मीडिया कंट्रोल बटन कहाँ प्रदर्शित करने हैं</system:String>
@@ -391,15 +391,15 @@
     <system:String x:Key="ManageLibrary_DeleteFolder">फ़ोल्डर हटाएँ</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">बहिष्करण हटाएँ</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">पृष्ठभूमि दृश्य शैली</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">चुनें कि वर्तमान ट्रैक की कलाकृति (या उसका फ़ॉलबैक ग्रेडिएंट) को दृश्य पृष्ठभूमि बनाने के लिए कैसे संसाधित किया जाए। यह सेटिंग मुख्य Flyout दृश्य, HomePage और TaskbarVisualizerControl को प्रभावित करती है।</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">चुनें कि वर्तमान मीडिया कवर (या वैकल्पिक ग्रेडिएंट) को MainWindow, HomePage, ExternalHomePage और TaskbarWindow की मानक दृश्य पृष्ठभूमि बनाने के लिए कैसे संसाधित किया जाए।</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">पृष्ठभूमि धुंधलापन नहीं। प्लेयर का आधार रंग दिखाया जाता है।</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">कलाकृति की बैकलाइट जैसा रेडियल ग्लो।</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">नीचे से ऊपर उठता मुलायम प्रकाश ग्रेडिएंट।</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">पूरी विंडो पर समान धुंधलापन।</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">पूरी सतह पर मध्यम धुंधलापन वाली पहचानने योग्य कवर कला।</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Acrylic विंडो</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Flyout कंटेनर की मूल पारदर्शिता कॉन्फ़िगर करें। यह सेटिंग केवल फ़्लोटिंग प्लेयर, Next Up और Lock Keys जैसी वास्तविक विंडो को प्रभावित करती है।</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">अर्धपारदर्शी Flyout कंटेनर</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">सक्षम होने पर Windows वास्तविक विंडो फ़्रेम पर Acrylic लागू करता है। अक्षम होने पर कंटेनर Mica पर लौट आता है। यह सेटिंग HomePage और TaskbarVisualizerControl को प्रभावित नहीं करती।</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">सक्षम होने पर Windows वास्तविक फ़्लायआउट कंटेनर पर Acrylic लागू करता है और उसकी पारदर्शिता को चुनी गई दृश्य पृष्ठभूमि शैली के साथ मिलाता है। अपारदर्शिता Acrylic परत की तीव्रता नियंत्रित करती है। अक्षम होने पर कंटेनर Mica पर लौटता है; HomePage, ExternalHomePage और TaskbarWindow मानक दृश्य पृष्ठभूमि को बनाए रखते और रीफ़्रेश करते हैं।</system:String>
     <system:String x:Key="Lib_LoadingLibrary">लाइब्रेरी लोड हो रही है...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">चयनित रंग</system:String>
     <system:String x:Key="ColorPicker_QuickColors">त्वरित रंग</system:String>
@@ -458,4 +458,17 @@
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} गीत - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}घं {1}मि</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} मि</system:String>
+    <system:String x:Key="ExternalHome_Applications">मीडिया ऐप्स</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">स्वचालित नियंत्रण</system:String>
+    <system:String x:Key="ExternalHome_Description">वह मीडिया ऐप चुनें जिसे FluentFlyout नियंत्रित करेगा।</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">शुरू करने के लिए Spotify, कोई ब्राउज़र या अन्य समर्थित ऐप खोलें।</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">कोई सक्रिय मीडिया ऐप नहीं</system:String>
+    <system:String x:Key="ExternalHome_LoadError">मीडिया सत्र लोड नहीं हो सके। फिर से प्रयास करें।</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">अनुशंसित ऐप्स</system:String>
+    <system:String x:Key="ExternalHome_Refresh">रीफ़्रेश करें</system:String>
+    <system:String x:Key="ExternalHome_Title">बाहरी मीडिया</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">“{0}” से शुरू होने वाला कोई एल्बम नहीं है।</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">“{0}” से शुरू होने वाला कोई कलाकार नहीं है।</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">“{0}” से शुरू होने वाला कोई गाना नहीं है।</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">अभी चल रहा है:</system:String>
 </ResourceDictionary>

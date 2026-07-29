@@ -1,40 +1,27 @@
 using System;
 using NAudio.CoreAudioApi;
-using FluentFlyout.Classes.Settings;
 
 namespace FluentFlyoutWPF.Classes;
 
 public class SystemVolumeService : IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static SystemVolumeService? _instance;
-    private static readonly object _instanceLock = new();
+    private readonly AudioDeviceMonitor _deviceMonitor;
 
     private MMDevice? _defaultDevice;
     private bool _isDisposed;
 
     public event EventHandler<float>? VolumeChanged;
 
-    public static SystemVolumeService Instance
+    public SystemVolumeService(AudioDeviceMonitor deviceMonitor)
     {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_instanceLock)
-                {
-                    _instance ??= new SystemVolumeService();
-                }
-            }
-            return _instance;
-        }
+        _deviceMonitor = deviceMonitor;
+        InitializeDevice();
+        _deviceMonitor.DefaultDeviceChanged += OnDefaultDeviceChanged;
     }
 
-    private SystemVolumeService()
-    {
+    private void OnDefaultDeviceChanged(object? sender, DefaultDeviceChangedEventArgs e) =>
         InitializeDevice();
-        AudioDeviceMonitor.Instance.DefaultDeviceChanged += (s, e) => InitializeDevice();
-    }
 
     private void InitializeDevice()
     {
@@ -97,6 +84,7 @@ public class SystemVolumeService : IDisposable
     {
         if (_isDisposed) return;
         _isDisposed = true;
+        _deviceMonitor.DefaultDeviceChanged -= OnDefaultDeviceChanged;
 
         if (_defaultDevice != null)
         {

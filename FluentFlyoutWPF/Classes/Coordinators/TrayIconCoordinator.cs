@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.Services;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Tray.Controls;
 
@@ -14,14 +14,18 @@ public class TrayIconCoordinator
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private const string DefaultIconUri = "pack://application:,,,/Resources/FluentFlyout2.ico";
     private readonly Func<string, ImageSource> _buildIcon;
+    private readonly ISettingsService _settingsService;
 
-    public TrayIconCoordinator()
-        : this(BuildIconBitmap)
+    public TrayIconCoordinator(ISettingsService settingsService)
+        : this(settingsService, BuildIconBitmap)
     {
     }
 
-    internal TrayIconCoordinator(Func<string, ImageSource> buildIcon)
+    internal TrayIconCoordinator(
+        ISettingsService settingsService,
+        Func<string, ImageSource> buildIcon)
     {
+        _settingsService = settingsService;
         _buildIcon = buildIcon;
     }
 
@@ -38,7 +42,7 @@ public class TrayIconCoordinator
         maxAttempts = Math.Max(1, maxAttempts);
         delayMs = Math.Max(0, delayMs);
 
-        if (SettingsManager.Current.NIconHide)
+        if (_settingsService.Current.NIconHide)
         {
             if (nIcon.IsRegistered)
             {
@@ -50,7 +54,7 @@ public class TrayIconCoordinator
             return;
         }
 
-        bool preferSymbolIcon = SettingsManager.Current.NIconSymbol;
+        bool preferSymbolIcon = _settingsService.Current.NIconSymbol;
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
             bool allowSymbolIcon = preferSymbolIcon && attempt < maxAttempts;
@@ -59,7 +63,7 @@ public class TrayIconCoordinator
             try
             {
                 Logger.Info(
-                    $"Tray icon registration attempt {attempt}/{maxAttempts}: NIconHide={SettingsManager.Current.NIconHide}, NIconSymbol={SettingsManager.Current.NIconSymbol}, Resource={iconUri}, PreviouslyRegistered={nIcon.IsRegistered}");
+                    $"Tray icon registration attempt {attempt}/{maxAttempts}: NIconHide={_settingsService.Current.NIconHide}, NIconSymbol={_settingsService.Current.NIconSymbol}, Resource={iconUri}, PreviouslyRegistered={nIcon.IsRegistered}");
 
                 if (nIcon.IsRegistered)
                 {
@@ -120,13 +124,6 @@ public class TrayIconCoordinator
         return image;
     }
 
-    public void OpenSettings() => TrayIconService.Instance.OpenSettings();
-
-    public void OpenRepository() => TrayIconService.Instance.OpenRepository();
-
-    public void OpenLogsFolder() => TrayIconService.Instance.OpenLogsFolder();
-
-    public void ReportBug() => TrayIconService.Instance.ReportBug();
 }
 
 internal interface ITrayNotifyIcon

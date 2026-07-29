@@ -1,11 +1,14 @@
 using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using FluentFlyout.Classes;
-using FluentFlyout.Classes.Settings;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyout.Classes.Utils;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.Windows;
 using Windows.Media.Control;
 
@@ -18,10 +21,15 @@ public sealed class NextUpCoordinator : IDisposable
     private readonly IWindowManager _windowManager;
     private readonly ILibraryService _libraryService;
     private readonly ISettingsService _settingsService;
-    private readonly Dispatcher _dispatcher;
-    private readonly Func<bool> _isMediaFlyoutVisible;
+    private readonly IUiDispatcher _dispatcher;
+    private Func<bool> _isMediaFlyoutVisible = static () => false;
+    private readonly TimeProvider _timeProvider;
+    private readonly IFlyoutAnimationService _animationService;
 
     private NextUpWindow? _window;
+    private CancellationTokenSource? _closeCts;
+    private long _openedTimestamp;
+    private bool _isClosing;
     private string _currentKey = string.Empty;
     private string _pendingKey = string.Empty;
     private string _pendingTitle = string.Empty;
@@ -32,13 +40,20 @@ public sealed class NextUpCoordinator : IDisposable
         IWindowManager windowManager,
         ILibraryService libraryService,
         ISettingsService settingsService,
-        Dispatcher dispatcher,
-        Func<bool> isMediaFlyoutVisible)
+        IUiDispatcher dispatcher,
+        TimeProvider timeProvider,
+        IFlyoutAnimationService animationService)
     {
         _windowManager = windowManager;
         _libraryService = libraryService;
         _settingsService = settingsService;
         _dispatcher = dispatcher;
+        _timeProvider = timeProvider;
+        _animationService = animationService;
+    }
+
+    public void AttachMediaFlyoutVisibility(Func<bool> isMediaFlyoutVisible)
+    {
         _isMediaFlyoutVisible = isMediaFlyoutVisible;
     }
 
@@ -51,7 +66,7 @@ public sealed class NextUpCoordinator : IDisposable
 
         try
         {
-            _ = _window.CloseWithAnimationAsync(ignoreSafeguard);
+            _ = CloseWindowAsync(ignoreSafeguard);
         }
         catch (Exception ex)
         {
@@ -146,7 +161,8 @@ public sealed class NextUpCoordinator : IDisposable
     private bool CanShow()
     {
         return _settingsService.Current.NextUpEnabled &&
-               !FullscreenDetector.IsFullscreenApplicationRunning() &&
+               !FullscreenDetector.IsFullscreenApplicationRunning(
+                   _settingsService.Current.DisableIfFullscreen) &&
                !_isMediaFlyoutVisible();
     }
 
@@ -162,21 +178,144 @@ public sealed class NextUpCoordinator : IDisposable
 
         if (_window == null && isDifferentTrack)
         {
-            _window = _windowManager.ShowNextUp(title, artist, thumbnail, displayMode, autoClose);
+            _window = CreateAndOpenWindow(title, artist, thumbnail, displayMode, autoClose);
             _currentKey = key;
-            _window.Closed += (_, _) => _window = null;
         }
         else if (_window != null && isDifferentTrack)
         {
+            _closeCts?.Cancel();
             WindowHelper.SetVisibility(_window, false);
             _window.Close();
-            _window = _windowManager.ShowNextUp(title, artist, thumbnail, displayMode, autoClose);
+            _window = CreateAndOpenWindow(title, artist, thumbnail, displayMode, autoClose);
             _currentKey = key;
-            _window.Closed += (_, _) => _window = null;
         }
         else if (_window != null)
         {
-            _window.UpdateThumbnail(thumbnail);
+            _window.ViewModel.UpdateThumbnail(thumbnail);
+        }
+    }
+
+    private NextUpWindow CreateAndOpenWindow(
+        string title,
+        string artist,
+        BitmapImage? thumbnail,
+        NextUpDisplayMode displayMode,
+        bool autoClose)
+    {
+        string resourceKey = displayMode == NextUpDisplayMode.NowPlaying
+            ? "NextUpWindow_NowPlayingText"
+            : "NextUpWindow_UpNextText";
+        string fallback = displayMode == NextUpDisplayMode.NowPlaying ? "Now playing:" : "Up next:";
+        string header = Application.Current.TryFindResource(resourceKey)?.ToString() ?? fallback;
+        var presentation = new NextUpPresentation(
+            title,
+            artist,
+            thumbnail,
+            displayMode,
+            header,
+            AccentColorState.AlbumArtAccentBrush);
+        var window = _windowManager.CreateNextUp(presentation);
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_window, window))
+            {
+                _window = null;
+            }
+        };
+
+        WindowBlurHelper.ApplyWindowBackdrop(window, _settingsService.Current);
+        window.Show();
+        _animationService.Open(window);
+        _openedTimestamp = _timeProvider.GetTimestamp();
+        _isClosing = false;
+
+        _closeCts?.Cancel();
+        _closeCts?.Dispose();
+        _closeCts = new CancellationTokenSource();
+        if (autoClose)
+        {
+            _ = AutoCloseAsync(_closeCts.Token);
+        }
+
+        return window;
+    }
+
+    private async Task AutoCloseAsync(CancellationToken token)
+    {
+        if (!await WaitForDelayAsync(
+                TimeSpan.FromMilliseconds(_settingsService.Current.NextUpDuration),
+                token))
+        {
+            return;
+        }
+
+        await CloseWindowAsync(ignoreSafeguard: true, token);
+    }
+
+    private async Task<bool> WaitForDelayAsync(TimeSpan delay, CancellationToken token)
+    {
+        if (!token.CanBeCanceled)
+        {
+            await Task.Delay(delay, _timeProvider);
+            return true;
+        }
+
+        if (token.IsCancellationRequested)
+        {
+            return false;
+        }
+
+        TaskCompletionSource<object?> cancellationCompletion = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using CancellationTokenRegistration registration = token.Register(
+            static state => ((TaskCompletionSource<object?>)state!).TrySetResult(null),
+            cancellationCompletion);
+
+        Task delayTask = Task.Delay(delay, _timeProvider);
+        Task completedTask = await Task.WhenAny(delayTask, cancellationCompletion.Task);
+        return ReferenceEquals(completedTask, delayTask) && !token.IsCancellationRequested;
+    }
+
+    private async Task CloseWindowAsync(bool ignoreSafeguard, CancellationToken token = default)
+    {
+        var window = _window;
+        if (window == null || _isClosing)
+        {
+            return;
+        }
+
+        _isClosing = true;
+        try
+        {
+            if (!ignoreSafeguard)
+            {
+                TimeSpan elapsed = _timeProvider.GetElapsedTime(_openedTimestamp);
+                TimeSpan minimum = TimeSpan.FromMilliseconds(_settingsService.Current.NextUpDuration);
+                if (elapsed < minimum)
+                {
+                    if (!await WaitForDelayAsync(minimum - elapsed, token))
+                    {
+                        _isClosing = false;
+                        return;
+                    }
+                }
+            }
+
+            await _dispatcher.InvokeAsync(() => _animationService.Close(window));
+            if (!await WaitForDelayAsync(
+                    TimeSpan.FromMilliseconds(_animationService.GetDuration()),
+                    token))
+            {
+                _isClosing = false;
+                return;
+            }
+
+            await _dispatcher.InvokeAsync(window.Close);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Error while closing NextUpWindow");
+            await _dispatcher.InvokeAsync(window.Close);
         }
     }
 
@@ -193,6 +332,8 @@ public sealed class NextUpCoordinator : IDisposable
 
     public void Dispose()
     {
+        _closeCts?.Cancel();
+        _closeCts?.Dispose();
         CloseIfOpen(ignoreSafeguard: true);
         ClearPending();
     }

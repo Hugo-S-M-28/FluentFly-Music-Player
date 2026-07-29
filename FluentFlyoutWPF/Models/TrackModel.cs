@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FluentFlyout.Classes;
@@ -129,6 +130,10 @@ public partial class LibraryArtist : ObservableObject
 
     public System.Collections.Generic.List<TrackModel> Songs { get; set; } = new();
 
+    public TimeSpan Duration => TimeSpan.FromTicks(Songs.Sum(song => song.Duration.Ticks));
+
+    public int PlayCount => Songs.Sum(song => song.PlayCount);
+
     [ObservableProperty]
     private BitmapImage? image;
 
@@ -180,6 +185,10 @@ public partial class LibraryAlbum : ObservableObject
     private string artist;
 
     public System.Collections.Generic.List<TrackModel> Songs { get; set; } = new();
+
+    public TimeSpan Duration => TimeSpan.FromTicks(Songs.Sum(song => song.Duration.Ticks));
+
+    public int PlayCount => Songs.Sum(song => song.PlayCount);
 
     [ObservableProperty]
     private BitmapImage? coverArt;

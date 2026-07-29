@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FluentFlyout.Classes;
-using FluentFlyout.Classes.Settings;
 using FluentFlyout.Classes.Utils;
 using FluentFlyout.Controls;
 using FluentFlyoutWPF.Classes;
@@ -10,8 +9,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Xml.Serialization;
-using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Classes.Messages;
 using System.ComponentModel;
 using PlaybackMode = FluentFlyoutWPF.Models.PlaybackSourceMode;
 
@@ -86,7 +83,6 @@ public partial class UserSettings : ObservableObject
                 return;
             }
 
-            ApplyPlaybackSourceModeChange(value);
         }
     }
 
@@ -168,12 +164,6 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     public partial bool CompactLayout { get; set; }
 
-    partial void OnCompactLayoutChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WeakReferenceMessenger.Default.Send(new UpdateUILayoutMessage());
-    }
-
     /// <summary>
     /// Flyout Target Display
     /// </summary>
@@ -222,12 +212,6 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDurationEditable))]
     public partial bool MediaFlyoutAlwaysDisplay { get; set; }
-
-    partial void OnMediaFlyoutAlwaysDisplayChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WeakReferenceMessenger.Default.Send(new UpdateUILayoutMessage());
-    }
 
     [XmlIgnore] public bool IsDurationEditable => !MediaFlyoutAlwaysDisplay;
 
@@ -311,12 +295,6 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool CenterTitleArtist { get; set; }
-
-    partial void OnCenterTitleArtistChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WeakReferenceMessenger.Default.Send(new UpdateUILayoutMessage());
-    }
 
     /// <summary>
     /// Animation easing style index
@@ -440,12 +418,6 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool SeekbarEnabled { get; set; }
-
-    partial void OnSeekbarEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WeakReferenceMessenger.Default.Send(new UpdateUILayoutMessage());
-    }
 
     /// <summary>
     /// Pause other media sessions when focusing a new one
@@ -683,11 +655,10 @@ public partial class UserSettings : ObservableObject
     public partial double TaskbarVisualizerCalibratedLevel { get; set; }
 
     /// <summary>
-    /// Gets whether premium features are unlocked (runtime only, not persisted)
+    /// Always true — the app is free software, all features are unlocked.
     /// </summary>
     [XmlIgnore]
-    [ObservableProperty]
-    public partial bool IsPremiumUnlocked { get; set; }
+    public bool IsPremiumUnlocked => true;
 
     /// <summary>
     /// Gets or sets the opacity level of the acrylic blur effect.
@@ -722,15 +693,7 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     public partial bool TurntableModeEnabled { get; set; }
 
-    /// <summary>
-    /// Gets whether this is a Store version. Once false, always false (only if last known version was not null).
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsStoreVersion { get; set; }
-
-    [XmlIgnore]
-    [ObservableProperty]
-    public partial string PremiumPrice { get; set; }
+    // IsStoreVersion and PremiumPrice removed — app is free software.
 
     /// <summary>
     /// Last time the program has sent an update notification in Unix seconds.
@@ -993,10 +956,36 @@ public partial class UserSettings : ObservableObject
             return;
         }
 
-        string defaultMusicFolder = global::System.Environment.GetFolderPath(global::System.Environment.SpecialFolder.MyMusic);
-        if (!string.IsNullOrWhiteSpace(defaultMusicFolder))
+        // Preserve known-folder redirection (for example, Music on another
+        // drive). For the standard location, store a portable environment
+        // variable instead of an account-specific absolute path.
+        string myMusicFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
+        bool usesStandardUserMusicFolder =
+            !string.IsNullOrWhiteSpace(myMusicFolder) &&
+            EnvironmentPathResolver.RefersToSamePath(
+                myMusicFolder,
+                EnvironmentPathResolver.UserMusicPath);
+
+        if (!string.IsNullOrWhiteSpace(myMusicFolder) &&
+            !usesStandardUserMusicFolder &&
+            System.IO.Directory.Exists(myMusicFolder))
         {
-            MusicLibraryFolders.Add(defaultMusicFolder);
+            MusicLibraryFolders.Add(myMusicFolder);
+        }
+        else
+        {
+            MusicLibraryFolders.Add(EnvironmentPathResolver.UserMusicPath);
+        }
+
+        // Keep the optional shared library portable as well.
+        if (EnvironmentPathResolver.TryResolve(
+                EnvironmentPathResolver.PublicMusicPath,
+                out string publicMusic) &&
+            System.IO.Directory.Exists(publicMusic) &&
+            !MusicLibraryFolders.Any(path =>
+                EnvironmentPathResolver.RefersToSamePath(path, publicMusic)))
+        {
+            MusicLibraryFolders.Add(EnvironmentPathResolver.PublicMusicPath);
         }
     }
 
@@ -1010,13 +999,15 @@ public partial class UserSettings : ObservableObject
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        for (int i = paths.Count - 1; i >= 0; i--)
+        for (int i = 0; i < paths.Count; i++)
         {
             string? path = paths[i]?.Trim();
 
-            if (string.IsNullOrWhiteSpace(path) || !seen.Add(path))
+            if (string.IsNullOrWhiteSpace(path) ||
+                !seen.Add(EnvironmentPathResolver.GetComparisonKey(path)))
             {
                 paths.RemoveAt(i);
+                i--;
                 continue;
             }
 
@@ -1025,19 +1016,6 @@ public partial class UserSettings : ObservableObject
                 paths[i] = path;
             }
         }
-    }
-
-    private void ApplyPlaybackSourceModeChange(PlaybackMode mode)
-    {
-        if (mode == PlaybackMode.ExternalMediaControl)
-        {
-            MusicPlayerService.Instance.Stop();
-        }
-
-        Application.Current.Dispatcher.Invoke(() =>
-        {
-            ExternalMediaService.Instance.UpdateStateFromSettings();
-        });
     }
 
     partial void OnAppLanguageChanged(string oldValue, string newValue)
@@ -1050,16 +1028,6 @@ public partial class UserSettings : ObservableObject
     {
         if (oldValue == newValue || _initializing) return;
         AppLanguage = newValue.Tag;
-        LocalizationManager.ApplyLocalization();
-    }
-
-    /// <summary>
-    /// Changes the application theme when the selection is changed. 0 for default, 1 for light, 2 for dark.
-    /// </summary>
-    partial void OnAppThemeChanged(int oldValue, int newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        ThemeManager.ApplyAndSaveTheme(newValue);
     }
 
     partial void OnNIconSymbolChanged(bool oldValue, bool newValue)
@@ -1071,7 +1039,6 @@ public partial class UserSettings : ObservableObject
             NIconHide = false;
         }
 
-        ThemeManager.UpdateTrayIcon();
     }
 
     partial void OnAcrylicBlurOpacityChanged(uint oldValue, uint newValue)
@@ -1083,126 +1050,6 @@ public partial class UserSettings : ObservableObject
             AcrylicBlurOpacity = clamped;
             return;
         }
-        if (oldValue == clamped) return;
-
-        if (IsPremiumUnlocked)
-        {
-            WindowBlurHelper.AdjustBlurOpacityForAllWindows(clamped);
-        }
-    }
-
-    partial void OnMediaFlyoutAcrylicWindowEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WindowBlurHelper.RefreshAllWindowBackdrops();
-    }
-
-    partial void OnNextUpAcrylicWindowEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WindowBlurHelper.RefreshAllWindowBackdrops();
-    }
-
-    partial void OnLockKeysAcrylicWindowEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WindowBlurHelper.RefreshAllWindowBackdrops();
-    }
-
-    partial void OnMediaFlyoutBackgroundBlurChanged(int oldValue, int newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        WindowBlurHelper.RefreshAllWindowBackdrops();
-    }
-
-    partial void OnTaskbarWidgetEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-
-        // Check premium status before allowing widget to be enabled
-        if (newValue && !SettingsManager.Current.IsPremiumUnlocked)
-        {
-            // Revert the change if premium is not unlocked
-            TaskbarWidgetEnabled = false;
-            return;
-        }
-
-        ExternalMediaService.Instance.UpdateStateFromSettings();
-        UpdateTaskbar();
-    }
-
-    // Update taskbar when relevant settings change
-    partial void OnTaskbarWidgetPositionChanged(int oldValue, int newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    partial void OnTaskbarWidgetPaddingChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    partial void OnTaskbarWidgetManualPaddingChanged(int oldValue, int newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    partial void OnTaskbarWidgetBackgroundBlurChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    partial void OnTaskbarWidgetHideCompletelyChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    partial void OnTaskbarWidgetControlsEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    partial void OnTaskbarWidgetControlsPositionChanged(int oldValue, int newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        
-        WeakReferenceMessenger.Default.Send(new ReorderTaskbarWidgetControlsMessage());
-    }
-
-    partial void OnTaskbarVisualizerPositionChanged(int oldValue, int newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    partial void OnLegacyTaskbarWidthEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        UpdateTaskbar();
-    }
-
-    private void UpdateTaskbar()
-    {
-        WeakReferenceMessenger.Default.Send(new UpdateTaskbarMessage());
-    }
-
-    partial void OnTaskbarVisualizerEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        TaskbarVisualizerControl.OnTaskbarVisualizerEnabledChanged(newValue);
-        UpdateTaskbar();
-    }
-
-    partial void OnTaskbarVisualizerBarCountChanged(int oldValue, int newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        Visualizer.ResizeBarList(newValue);
     }
 
     partial void OnTaskbarVisualizerBaselineChanged(bool oldValue, bool newValue)
@@ -1245,53 +1092,12 @@ public partial class UserSettings : ObservableObject
     }
 
 
-    partial void OnUseAlbumArtAsAccentColorChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-        var albumArtBrush = BitmapHelper.GetDominantColors(1).FirstOrDefault();
-        var oldSource = AccentColorResolver.ResolveAccentSource(
-            oldValue,
-            UseCustomAccentColor,
-            CustomAccentColorHex,
-            BitmapHelper.HasAlbumArt,
-            albumArtBrush);
-        var newSource = AccentColorResolver.ResolveAccentSource(
-            newValue,
-            UseCustomAccentColor,
-            CustomAccentColorHex,
-            BitmapHelper.HasAlbumArt,
-            albumArtBrush);
-
-        if (oldSource != newSource)
-        {
-            WeakReferenceMessenger.Default.Send(new UpdateAccentColorMessage());
-        }
-    }
-
     partial void OnUseCustomAccentColorChanged(bool oldValue, bool newValue)
     {
         if (oldValue == newValue || _initializing) return;
         OnPropertyChanged(nameof(HasCustomAccentColorHexError));
         OnPropertyChanged(nameof(CustomAccentColorHexValidationMessage));
 
-        var albumArtBrush = BitmapHelper.SavedDominantColors.FirstOrDefault();
-        var oldSource = AccentColorResolver.ResolveAccentSource(
-            UseAlbumArtAsAccentColor,
-            oldValue,
-            CustomAccentColorHex,
-            BitmapHelper.HasAlbumArt,
-            albumArtBrush);
-        var newSource = AccentColorResolver.ResolveAccentSource(
-            UseAlbumArtAsAccentColor,
-            newValue,
-            CustomAccentColorHex,
-            BitmapHelper.HasAlbumArt,
-            albumArtBrush);
-
-        if (oldSource != newSource)
-        {
-            WeakReferenceMessenger.Default.Send(new UpdateAccentColorMessage());
-        }
     }
 
     partial void OnCustomAccentColorHexChanged(string oldValue, string newValue)
@@ -1301,53 +1107,6 @@ public partial class UserSettings : ObservableObject
         OnPropertyChanged(nameof(HasCustomAccentColorHexError));
         OnPropertyChanged(nameof(CustomAccentColorHexValidationMessage));
 
-        var albumArtBrush = BitmapHelper.SavedDominantColors.FirstOrDefault();
-        var oldSource = AccentColorResolver.ResolveAccentSource(
-            UseAlbumArtAsAccentColor,
-            UseCustomAccentColor,
-            oldValue,
-            BitmapHelper.HasAlbumArt,
-            albumArtBrush);
-        var newSource = AccentColorResolver.ResolveAccentSource(
-            UseAlbumArtAsAccentColor,
-            UseCustomAccentColor,
-            newValue,
-            BitmapHelper.HasAlbumArt,
-            albumArtBrush);
-
-        if (oldSource != newSource)
-        {
-            WeakReferenceMessenger.Default.Send(new UpdateAccentColorMessage());
-            return;
-        }
-
-        if (newSource != AccentColorSource.Custom)
-            return;
-
-        bool hadOldBrush = AccentColorResolver.TryParseCustomAccent(oldValue, out var oldBrush);
-        bool hasNewBrush = AccentColorResolver.TryParseCustomAccent(newValue, out var newBrush);
-
-        if (hadOldBrush != hasNewBrush)
-        {
-            WeakReferenceMessenger.Default.Send(new UpdateAccentColorMessage());
-            return;
-        }
-
-        if (hadOldBrush && hasNewBrush && oldBrush!.Color != newBrush!.Color)
-        {
-            WeakReferenceMessenger.Default.Send(new UpdateAccentColorMessage());
-        }
-    }
-
-    partial void OnMediaFlyoutEnabledChanged(bool oldValue, bool newValue)
-    {
-        if (oldValue == newValue || _initializing) return;
-
-        // If the flyout is being disabled and is currently visible, close it immediately
-        if (!newValue)
-        {
-            WeakReferenceMessenger.Default.Send(new ShowMediaFlyoutMessage(toggleMode: true));
-        }
     }
 
     /// <summary>
@@ -1357,18 +1116,6 @@ public partial class UserSettings : ObservableObject
     {
         base.OnPropertyChanged(e);
 
-        // Don't save during initialization or for ignored properties
-        if (!_initializing && 
-            !SuppressAutoSave &&
-            e.PropertyName != nameof(IsPremiumUnlocked) && 
-            e.PropertyName != nameof(IsDurationEditable) &&
-            e.PropertyName != nameof(Volume) && // Saved separately with debounce by MusicPlayerService
-            e.PropertyName != nameof(LibrarySearchText) && // Avoid persisting every search keystroke
-            e.PropertyName != nameof(LastPlaybackPosition) && // Avoid excessive writes during playback
-            !string.IsNullOrEmpty(e.PropertyName))
-        {
-            SettingsManager.SaveSettings();
-        }
     }
 
     /// <summary>

@@ -320,7 +320,7 @@ Nota: Como um projeto de código aberto, estas funcionalidades também estão di
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animações do Widget</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Ocultar automaticamente o widget quando os media estiverem pausados</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Ocultar Automaticamente o Widget</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Adicionar um hiệu ứng làm mờ nền cho tiện ích thanh tác vụ</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Adiciona desfocagem extra ao fundo visual padrão sem o alterar nem ocultar.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Desfoque de Fundo</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Hiển thị các nút điều khiển phương tiện trên tiện ích</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Escolha onde serão exibidos os botões de controlo de media</system:String>
@@ -390,15 +390,15 @@ Nota: Como um projeto de código aberto, estas funcionalidades também estão di
     <system:String x:Key="ManageLibrary_DeleteFolder">Remover pasta</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Remover exclusão</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Estilo visual do fundo</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Escolha como a capa da música atual (ou o degradê alternativo) será processada para gerar o fundo visual. Esta definição afeta a vista do flyout principal, a HomePage e o TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Escolha como a capa multimédia atual (ou o degradado alternativo) é processada para gerar o fundo visual padrão de MainWindow, HomePage, ExternalHomePage e TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Sem desfoque de fundo. É mostrada a cor base do leitor.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Brilho radial que simula a luz emitida pela capa.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Gradiente de luz suave ascendente a partir da parte inferior.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Desfoque uniforme em toda a superfície da janela.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Capa reconhecível com desfocagem moderada em toda a superfície.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Janela acrílica</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Configura a transparência nativa do contentor do flyout. Esta definição afeta apenas janelas reais, como o leitor flutuante, Next Up e Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Contentor translúcido do flyout</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quando ativado, o Windows aplica Acrylic à moldura real da janela. Quando desativado, o contentor volta a Mica. A HomePage e o TaskbarVisualizerControl não mudam com esta definição.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quando ativado, o Windows aplica Acrylic ao contentor real do flyout e combina a sua transparência com o estilo visual de fundo selecionado. A opacidade controla a intensidade da camada Acrylic. Quando desativado, o contentor volta a Mica; HomePage, ExternalHomePage e TaskbarWindow mantêm e atualizam o fundo visual padrão.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">A carregar biblioteca...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Cor selecionada</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Cores rápidas</system:String>
@@ -457,4 +457,17 @@ Nota: Como um projeto de código aberto, estas funcionalidades também estão di
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} faixas - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Aplicações multimédia</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Controlo automático</system:String>
+    <system:String x:Key="ExternalHome_Description">Escolha a aplicação multimédia que o FluentFlyout irá controlar.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Abra o Spotify, um navegador ou outra aplicação compatível para começar.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Nenhuma aplicação multimédia ativa</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Não foi possível carregar as sessões multimédia. Tente novamente.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Aplicações recomendadas</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Atualizar</system:String>
+    <system:String x:Key="ExternalHome_Title">Multimédia externa</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Nenhum álbum começa por “{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Nenhum artista começa por “{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Nenhuma canção começa por “{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">A reproduzir agora:</system:String>
 </ResourceDictionary>

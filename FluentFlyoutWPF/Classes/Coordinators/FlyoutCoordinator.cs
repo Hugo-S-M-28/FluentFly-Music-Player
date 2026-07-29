@@ -1,135 +1,235 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
+using FluentFlyout.Classes;
+using FluentFlyout.Classes.Utils;
+using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Services;
+using FluentFlyoutWPF.ViewModels;
+using MicaWPF.Core.Extensions;
 using System.Windows;
 using Windows.Media.Control;
-using FluentFlyout.Classes;
-using FluentFlyout.Classes.Settings;
-using FluentFlyoutWPF.Classes;
-using MicaWPF.Core.Extensions;
 
 namespace FluentFlyoutWPF.Classes.Coordinators;
 
-public class FlyoutCoordinator : IDisposable
+public sealed class MediaFlyoutCoordinator : IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    private readonly IPlaybackSourceResolver _playbackSourceResolver;
+    private readonly IPlaybackService _playbackService;
+    private readonly ISettingsService _settingsService;
+    private readonly NextUpCoordinator _nextUpCoordinator;
+    private readonly TimeProvider _timeProvider;
+    private readonly IFlyoutAnimationService _animationService;
+    private CancellationTokenSource? _lifetimeCts;
+    private MainWindow? _window;
+    private MainWindowViewModel? _viewModel;
+    private Func<Task>? _refreshMediaState;
+    private Action<GlobalSystemMediaTransportControlsSessionPlaybackStatus?>? _setPlaybackState;
+    private long _lastShowTimestamp;
+    private bool _isHiding = true;
 
-    public void CancelLoop(MainWindow window)
+    public MediaFlyoutCoordinator(
+        IPlaybackSourceResolver playbackSourceResolver,
+        IPlaybackService playbackService,
+        ISettingsService settingsService,
+        NextUpCoordinator nextUpCoordinator,
+        TimeProvider timeProvider,
+        IFlyoutAnimationService animationService)
     {
-        window.cts.Cancel();
-        window.cts = new CancellationTokenSource();
+        _playbackSourceResolver = playbackSourceResolver;
+        _playbackService = playbackService;
+        _settingsService = settingsService;
+        _nextUpCoordinator = nextUpCoordinator;
+        _timeProvider = timeProvider;
+        _animationService = animationService;
     }
 
-    public bool TryShowMediaFlyoutDebounced(MainWindow window)
+    public void Attach(
+        MainWindow window,
+        MainWindowViewModel viewModel,
+        Func<Task> refreshMediaState,
+        Action<GlobalSystemMediaTransportControlsSessionPlaybackStatus?> setPlaybackState)
     {
-        long currentTime = Environment.TickCount64;
-        if ((currentTime - window._lastFlyoutTime) < 200)
+        _window = window;
+        _viewModel = viewModel;
+        _refreshMediaState = refreshMediaState;
+        _setPlaybackState = setPlaybackState;
+    }
+
+    public bool TryShowDebounced()
+    {
+        long current = _timeProvider.GetTimestamp();
+        if (_lastShowTimestamp != 0 &&
+            _timeProvider.GetElapsedTime(_lastShowTimestamp, current) < TimeSpan.FromMilliseconds(200))
         {
             return false;
         }
-        window._lastFlyoutTime = currentTime;
-        _ = ShowMediaFlyoutAsync(window);
+
+        _lastShowTimestamp = current;
+        _ = ShowAsync();
         return true;
     }
 
-    public async Task ShowMediaFlyoutAsync(MainWindow window, bool toggleMode = false, bool forceShow = false)
+    public async Task ShowAsync(bool toggleMode = false, bool forceShow = false)
     {
-        // If in toggle mode and flyout is visible, close it
-        if (toggleMode && window.Visibility == Visibility.Visible && !window._isHiding)
+        if (_window is null || _viewModel is null || _refreshMediaState is null)
         {
-            window._isHiding = true;
-            FlyoutAnimationService.CloseAnimation(window);
-            window.cts.Cancel();
-            await Task.Delay(FlyoutAnimationService.GetDuration());
-            if (window._isHiding)
+            return;
+        }
+
+        if (toggleMode && _window.Visibility == Visibility.Visible && !_isHiding)
+        {
+            _isHiding = true;
+            _animationService.Close(_window);
+            CancelLifetime();
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(_animationService.GetDuration()),
+                _timeProvider);
+            if (_isHiding)
             {
-                window.Hide();
-                if (SettingsManager.Current.SeekbarEnabled)
-                    window.UpdatePlaybackStateTimer(GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused);
-                window._isHiding = false;
+                _window.Hide();
+                if (_settingsService.Current.SeekbarEnabled)
+                {
+                    _setPlaybackState?.Invoke(
+                        GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused);
+                }
+                _isHiding = false;
             }
             return;
         }
 
-        var focusedSession = ExternalMediaService.Instance.GetPreferredSession();
-        bool hasInternalTrack = SettingsManager.Current.InternalPlayerEnabled && MusicPlayerService.Instance.CurrentTrack != null;
-
-        if (focusedSession == null && !hasInternalTrack)
-            return;
-
-        if (!forceShow && !SettingsManager.Current.MediaFlyoutEnabled)
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.None)
         {
-            Logger.Debug("ShowMediaFlyout: Suppressed because MediaFlyoutEnabled is false.");
             return;
         }
 
-        if (FullscreenDetector.IsFullscreenApplicationRunning())
+        if (!forceShow && !_settingsService.Current.MediaFlyoutEnabled)
         {
-            Logger.Debug("ShowMediaFlyout: Suppressed because a fullscreen application is running.");
+            Logger.Debug("Media flyout suppressed because it is disabled.");
             return;
         }
 
-        window.UpdateUI();
-
-        if (SettingsManager.Current.SeekbarEnabled)
+        if (FullscreenDetector.IsFullscreenApplicationRunning(
+                _settingsService.Current.DisableIfFullscreen))
         {
-            if (focusedSession != null)
-                window.UpdatePlaybackStateTimer(focusedSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
-            else if (hasInternalTrack)
-                window.UpdatePlaybackStateTimer(MusicPlayerService.Instance.IsPlaying ? 
-                    GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing : 
-                    GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused);
+            Logger.Debug("Media flyout suppressed because a fullscreen application is running.");
+            return;
         }
 
-        window.CloseNextUpWindowIfOpen();
+        await _refreshMediaState();
 
-        bool needsAnimation = window.Visibility != Visibility.Visible || window._isHiding;
-        window.Visibility = Visibility.Visible;
+        if (_settingsService.Current.SeekbarEnabled)
+        {
+            var status = resolved.Kind == PlaybackSourceKind.External
+                ? resolved.ExternalSession?.ControlSession.GetPlaybackInfo().PlaybackStatus
+                : _playbackService.IsPlaying
+                    ? GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing
+                    : GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused;
+            _setPlaybackState?.Invoke(status);
+        }
+
+        _nextUpCoordinator.CloseIfOpen(ignoreSafeguard: true);
+
+        bool needsAnimation = _window.Visibility != Visibility.Visible || _isHiding;
+        _window.Visibility = Visibility.Visible;
         if (needsAnimation)
         {
-            window._isHiding = false;
-            FlyoutAnimationService.OpenAnimation(window);
+            _isHiding = false;
+            _animationService.Open(_window);
         }
-        window.cts.Cancel();
-        window.cts = new CancellationTokenSource();
-        var token = window.cts.Token;
-        WindowHelper.SetTopmost(window);
-        window.EnableBackdrop();
 
-        _ = RunFlyoutLoop(window, token);
+        CancelLifetime();
+        _lifetimeCts = new CancellationTokenSource();
+        WindowHelper.SetTopmost(_window);
+        _window.EnableBackdrop();
+        _ = RunAutoCloseLoopAsync(_lifetimeCts.Token);
     }
 
-    private async Task RunFlyoutLoop(MainWindow window, CancellationToken token)
+    private async Task RunAutoCloseLoopAsync(CancellationToken token)
     {
-        try
+        if (_window is null)
         {
-            while (!token.IsCancellationRequested)
+            return;
+        }
+
+        while (!token.IsCancellationRequested)
+        {
+            if (!await WaitForDelayAsync(TimeSpan.FromMilliseconds(100), token))
             {
-                await Task.Delay(100, token);
-                if (!window.IsMouseOver && !SettingsManager.Current.MediaFlyoutAlwaysDisplay)
-                {
-                    await Task.Delay(SettingsManager.Current.Duration, token);
-                    if (!window.IsMouseOver)
-                    {
-                        window._isHiding = true;
-                        FlyoutAnimationService.CloseAnimation(window);
-                        await Task.Delay(FlyoutAnimationService.GetDuration());
-                        if (window._isHiding == false) return;
-                        window.Hide();
-                        if (SettingsManager.Current.SeekbarEnabled)
-                            window.UpdatePlaybackStateTimer(GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused);
-                        break;
-                    }
-                }
+                return;
             }
+
+            if (_window.IsMouseOver || _settingsService.Current.MediaFlyoutAlwaysDisplay)
+            {
+                continue;
+            }
+
+            if (!await WaitForDelayAsync(
+                    TimeSpan.FromMilliseconds(_settingsService.Current.Duration),
+                    token))
+            {
+                return;
+            }
+
+            if (_window.IsMouseOver)
+            {
+                continue;
+            }
+
+            _isHiding = true;
+            _animationService.Close(_window);
+            if (!await WaitForDelayAsync(
+                    TimeSpan.FromMilliseconds(_animationService.GetDuration()),
+                    token))
+            {
+                return;
+            }
+
+            if (!_isHiding)
+            {
+                return;
+            }
+
+            _window.Hide();
+            if (_settingsService.Current.SeekbarEnabled)
+            {
+                _setPlaybackState?.Invoke(
+                    GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused);
+            }
+            return;
         }
-        catch (TaskCanceledException)
+    }
+
+    private async Task<bool> WaitForDelayAsync(TimeSpan delay, CancellationToken token)
+    {
+        if (token.IsCancellationRequested)
         {
-            // Task canceled, ignore
+            return false;
         }
+
+        TaskCompletionSource<object?> cancellationCompletion = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using CancellationTokenRegistration registration = token.Register(
+            static state => ((TaskCompletionSource<object?>)state!).TrySetResult(null),
+            cancellationCompletion);
+
+        Task delayTask = Task.Delay(delay, _timeProvider);
+        Task completedTask = await Task.WhenAny(delayTask, cancellationCompletion.Task);
+        return ReferenceEquals(completedTask, delayTask) && !token.IsCancellationRequested;
+    }
+
+    private void CancelLifetime()
+    {
+        _lifetimeCts?.Cancel();
+        _lifetimeCts?.Dispose();
+        _lifetimeCts = null;
     }
 
     public void Dispose()
     {
+        CancelLifetime();
+        _window = null;
+        _viewModel = null;
+        _refreshMediaState = null;
+        _setPlaybackState = null;
     }
 }

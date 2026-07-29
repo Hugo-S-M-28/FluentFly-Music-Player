@@ -322,7 +322,7 @@ Hinweis: Als Open-Source-Projekt sind diese Funktionen auch kostenlos über den 
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Widget-Animationen</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Blendet das Widget automatisch aus, wenn die Medienwiedergabe pausiert wird</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Widget automatisch ausblenden</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Hintergrundunschärfe-Effekt zum Taskleisten-Widget hinzufügen</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Fügt dem visuellen Standardhintergrund zusätzliche Unschärfe hinzu, ohne ihn zu verändern oder auszublenden.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Hintergrundunschärfe</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Mediensteuerungstasten auf dem Widget anzeigen</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Wählen Sie aus, wo die Mediensteuerungstasten angezeigt werden sollen</system:String>
@@ -392,15 +392,15 @@ Hinweis: Als Open-Source-Projekt sind diese Funktionen auch kostenlos über den 
     <system:String x:Key="ManageLibrary_DeleteFolder">Ordner entfernen</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Ausschluss entfernen</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Visueller Hintergrundstil</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Wählen Sie, wie das Cover des aktuellen Titels (oder sein Ersatzverlauf) verarbeitet wird, um den visuellen Hintergrund zu erzeugen. Diese Einstellung betrifft die Ansicht des Haupt-Flyouts, die HomePage und das TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Wähle, wie das aktuelle Mediencover (oder der Ersatzverlauf) verarbeitet wird, um den visuellen Standardhintergrund für MainWindow, HomePage, ExternalHomePage und TaskbarWindow zu erzeugen.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Keine Hintergrundunschärfe. Die Grundfarbe des Players wird angezeigt.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radialer Schein, der das rückseitige Leuchten des Covers nachahmt.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Sanfter Lichtverlauf, der von unten aufsteigt.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Gleichmäßige Unschärfe über die gesamte Fensterfläche.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Erkennbares Cover mit moderater Unschärfe über die gesamte Fläche.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Acrylfenster</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Konfiguriert die native Transparenz des Flyout-Containers. Diese Einstellung betrifft nur echte Fenster wie den schwebenden Player, Next Up und Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Transluzenter Flyout-Container</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Wenn aktiviert, wendet Windows Acrylic auf den echten Fensterrahmen an. Wenn deaktiviert, wechselt der Container zurück zu Mica. HomePage und TaskbarVisualizerControl ändern sich mit dieser Einstellung nicht.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Wenn aktiviert, wendet Windows Acrylic auf den echten Flyout-Container an und verbindet dessen Transparenz mit dem gewählten visuellen Hintergrundstil. Die Deckkraft bestimmt die Stärke der Acrylic-Ebene. Wenn deaktiviert, verwendet der Container wieder Mica; HomePage, ExternalHomePage und TaskbarWindow behalten und aktualisieren den visuellen Standardhintergrund.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Bibliothek wird geladen...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Ausgewählte Farbe</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Schnellfarben</system:String>
@@ -459,4 +459,17 @@ Hinweis: Als Open-Source-Projekt sind diese Funktionen auch kostenlos über den 
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} Titel - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} Min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Medien-Apps</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Automatische Steuerung</system:String>
+    <system:String x:Key="ExternalHome_Description">Wähle die Medien-App aus, die FluentFlyout steuern soll.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Öffne Spotify, einen Browser oder eine andere unterstützte App, um zu beginnen.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Keine aktiven Medien-Apps</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Die Mediensitzungen konnten nicht geladen werden. Versuche es erneut.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Empfohlene Apps</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Aktualisieren</system:String>
+    <system:String x:Key="ExternalHome_Title">Externe Medien</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Keine Alben beginnen mit „{0}“.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Keine Interpreten beginnen mit „{0}“.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Keine Titel beginnen mit „{0}“.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Aktuelle Wiedergabe:</system:String>
 </ResourceDictionary>

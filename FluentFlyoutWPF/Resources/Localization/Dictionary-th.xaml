@@ -320,7 +320,7 @@
     <system:String x:Key="TaskbarWidgetAnimatedTitle">แอนิเมชันวิดเจ็ต</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">ซ่อนวิดเจ็ตโดยอัตโนมัติเมื่อสื่อหยุดชั่วคราว</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">ซ่อนวิดเจ็ตอัตโนมัติ</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">เพิ่มเอฟเฟกต์เบลอพื้นหลังให้กับวิดเจ็ตแถบงาน</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">เพิ่มการเบลอให้พื้นหลังภาพมาตรฐานโดยไม่เปลี่ยนหรือซ่อนพื้นหลัง</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">เบลอพื้นหลัง</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">แสดงปุ่มควบคุมสื่อบนวิดเจ็ต</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">เลือกตำแหน่งที่จะแสดงปุ่มควบคุมสื่อ</system:String>
@@ -390,15 +390,15 @@
     <system:String x:Key="ManageLibrary_DeleteFolder">ลบโฟลเดอร์</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">ลบข้อยกเว้น</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">รูปแบบภาพพื้นหลัง</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">เลือกวิธีประมวลผลภาพปกของเพลงปัจจุบัน (หรือไล่ระดับสำรอง) เพื่อสร้างพื้นหลังแบบภาพ การตั้งค่านี้มีผลต่อมุมมอง Flyout หลัก, HomePage และ TaskbarVisualizerControl</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">เลือกวิธีประมวลผลภาพปกสื่อปัจจุบัน (หรือไล่ระดับสีสำรอง) เพื่อสร้างพื้นหลังภาพมาตรฐานสำหรับ MainWindow, HomePage, ExternalHomePage และ TaskbarWindow</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">ไม่มีการเบลอพื้นหลัง แสดงสีพื้นฐานของตัวเล่น</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">แสงเรืองแบบรัศมีที่เลียนแบบแสงด้านหลังของภาพปก</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">ไล่ระดับแสงนุ่มนวลที่ลอยขึ้นจากด้านล่าง</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">เบลออย่างสม่ำเสมอทั่วทั้งพื้นผิวหน้าต่าง</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">ภาพปกที่ยังมองเห็นได้พร้อมการเบลอระดับปานกลางทั่วทั้งพื้นผิว</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">หน้าต่างอะคริลิก</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">กำหนดค่าความโปร่งใสแบบเนทีฟของคอนเทนเนอร์ Flyout การตั้งค่านี้มีผลเฉพาะกับหน้าต่างจริง เช่น ตัวเล่นลอย, Next Up และ Lock Keys</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">คอนเทนเนอร์ Flyout โปร่งแสง</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">เมื่อเปิดใช้งาน Windows จะใช้ Acrylic กับกรอบหน้าต่างจริง เมื่อปิดใช้งาน คอนเทนเนอร์จะกลับไปใช้ Mica การตั้งค่านี้ไม่ส่งผลต่อ HomePage และ TaskbarVisualizerControl</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">เมื่อเปิดใช้งาน Windows จะใช้ Acrylic กับคอนเทนเนอร์ flyout จริงและผสานความโปร่งใสเข้ากับรูปแบบพื้นหลังภาพที่เลือก ความทึบจะควบคุมความเข้มของชั้น Acrylic เมื่อปิดใช้งาน คอนเทนเนอร์จะกลับไปใช้ Mica ส่วน HomePage, ExternalHomePage และ TaskbarWindow จะคงไว้และรีเฟรชพื้นหลังภาพมาตรฐาน</system:String>
     <system:String x:Key="Lib_LoadingLibrary">กำลังโหลดคลังเพลง...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">สีที่เลือก</system:String>
     <system:String x:Key="ColorPicker_QuickColors">สีด่วน</system:String>
@@ -457,4 +457,17 @@
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} เพลง - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}ชม. {1}น.</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} น.</system:String>
+    <system:String x:Key="ExternalHome_Applications">แอปสื่อ</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">การควบคุมอัตโนมัติ</system:String>
+    <system:String x:Key="ExternalHome_Description">เลือกแอปสื่อที่ FluentFlyout จะควบคุม</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">เปิด Spotify เบราว์เซอร์ หรือแอปอื่นที่รองรับเพื่อเริ่มต้น</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">ไม่มีแอปสื่อที่กำลังใช้งาน</system:String>
+    <system:String x:Key="ExternalHome_LoadError">ไม่สามารถโหลดเซสชันสื่อได้ โปรดลองอีกครั้ง</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">แอปที่แนะนำ</system:String>
+    <system:String x:Key="ExternalHome_Refresh">รีเฟรช</system:String>
+    <system:String x:Key="ExternalHome_Title">สื่อภายนอก</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">ไม่มีอัลบั้มที่ขึ้นต้นด้วย “{0}”</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">ไม่มีศิลปินที่ขึ้นต้นด้วย “{0}”</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">ไม่มีเพลงที่ขึ้นต้นด้วย “{0}”</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">กำลังเล่น:</system:String>
 </ResourceDictionary>

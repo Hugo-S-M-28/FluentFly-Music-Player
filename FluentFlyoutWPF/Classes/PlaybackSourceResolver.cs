@@ -1,5 +1,4 @@
 using WindowsMediaController;
-using FluentFlyout.Classes.Settings;
 using static WindowsMediaController.MediaManager;
 
 namespace FluentFlyoutWPF.Classes;
@@ -25,28 +24,6 @@ public sealed class ResolvedPlaybackSource
 
 public static class PlaybackSourceResolver
 {
-    public static ResolvedPlaybackSource Resolve()
-    {
-        bool internalEnabled = SettingsManager.Current.InternalPlayerEnabled;
-        bool internalIsPlaying = internalEnabled && MusicPlayerService.Instance.IsPlaying;
-        bool internalHasTrack = internalEnabled && MusicPlayerService.Instance.CurrentTrack != null;
-
-        MediaSession? externalSession = ExternalMediaService.Instance.GetPreferredSession();
-        bool externalExists = externalSession != null;
-        bool externalIsPlaying = ExternalMediaService.Instance.IsSessionPlaying(externalSession);
-
-        PlaybackSourceKind kind = ResolveKind(
-            internalEnabled,
-            internalIsPlaying,
-            internalHasTrack,
-            externalExists,
-            externalIsPlaying);
-
-        return kind == PlaybackSourceKind.External
-            ? new ResolvedPlaybackSource(kind, externalSession)
-            : new ResolvedPlaybackSource(kind);
-    }
-
     internal static PlaybackSourceKind ResolveKind(
         bool internalEnabled,
         bool internalIsPlaying,

@@ -4,16 +4,17 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using FluentFlyout.Classes.Settings;
+using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyout.Classes.Utils;
 using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyoutWPF.ViewModels;
 using Xunit;
 
 namespace FluentFlyout.Tests;
 
+[Collection("AccentColorResolver")]
 public class PlaybackAccentColorServiceTests
 {
     private void RunInStaThread(Action action)
@@ -80,35 +81,32 @@ public class PlaybackAccentColorServiceTests
     {
         RunInStaThread(() =>
         {
-            var darkColor = (Color)ColorConverter.ConvertFromString("#020202");
+            var darkColor = (Color)ColorConverter.ConvertFromString("#120509");
             var brush = new SolidColorBrush(darkColor);
             brush.Freeze();
 
-            var settings = SettingsManager.Current;
-            var previousSettings = SettingsManager.Current;
             try
             {
-                SettingsManager.Current = new UserSettings
+                var accentSettings = new UserSettings
                 {
                     UseAlbumArtAsAccentColor = true,
                     UseCustomAccentColor = false
                 };
 
                 // Inject active album art brush
-                BitmapHelper.SetHasAlbumArt(true);
-                BitmapHelper.SetSavedDominantColors([brush]);
+                AccentColorState.SetAlbumArtAccent(brush, isReliable: true);
 
                 // Act - dark theme
-                var resolved = AccentColorResolver.ResolveReadableAccentBrush(brush, isDarkTheme: true);
+                var resolved = AccentColorResolver.ResolveReadableAccentBrush(accentSettings, brush, isDarkTheme: true);
 
-                // Assert: Very dark color should fall back to White
-                Assert.Equal(Colors.White, resolved.Color);
+                // El tono se aclara para el tema oscuro sin convertirse en blanco.
+                Assert.NotEqual(Colors.White, resolved.Color);
+                Assert.True(resolved.Color.R > resolved.Color.B);
+                Assert.True(resolved.Color.B > resolved.Color.G);
             }
             finally
             {
-                BitmapHelper.SetHasAlbumArt(false);
-                BitmapHelper.SetSavedDominantColors([]);
-                SettingsManager.Current = previousSettings;
+                AccentColorState.Clear();
             }
         });
     }
@@ -118,33 +116,31 @@ public class PlaybackAccentColorServiceTests
     {
         RunInStaThread(() =>
         {
-            var lightColor = (Color)ColorConverter.ConvertFromString("#FDFDFD");
+            var lightColor = (Color)ColorConverter.ConvertFromString("#D97732");
             var brush = new SolidColorBrush(lightColor);
             brush.Freeze();
 
-            var previousSettings = SettingsManager.Current;
             try
             {
-                SettingsManager.Current = new UserSettings
+                var accentSettings = new UserSettings
                 {
                     UseAlbumArtAsAccentColor = true,
                     UseCustomAccentColor = false
                 };
 
-                BitmapHelper.SetHasAlbumArt(true);
-                BitmapHelper.SetSavedDominantColors([brush]);
+                AccentColorState.SetAlbumArtAccent(brush, isReliable: true);
 
                 // Act - light theme
-                var resolved = AccentColorResolver.ResolveReadableAccentBrush(brush, isDarkTheme: false);
+                var resolved = AccentColorResolver.ResolveReadableAccentBrush(accentSettings, brush, isDarkTheme: false);
 
-                // Assert: Very light color should fall back to Dark (18, 18, 18)
-                Assert.Equal(Color.FromRgb(18, 18, 18), resolved.Color);
+                // El tono se oscurece para el tema claro sin convertirse en negro.
+                Assert.NotEqual(Color.FromRgb(18, 18, 18), resolved.Color);
+                Assert.True(resolved.Color.R > resolved.Color.G);
+                Assert.True(resolved.Color.G > resolved.Color.B);
             }
             finally
             {
-                BitmapHelper.SetHasAlbumArt(false);
-                BitmapHelper.SetSavedDominantColors([]);
-                SettingsManager.Current = previousSettings;
+                AccentColorState.Clear();
             }
         });
     }
@@ -152,7 +148,7 @@ public class PlaybackAccentColorServiceTests
     [Fact]
     public async Task ProcessPlaybackAccentColorAsync_CancelsObsoleteRequest()
     {
-        var service = PlaybackAccentColorService.Instance;
+        var service = new PlaybackAccentColorService(new WeakReferenceMessenger());
         BitmapImage obsoleteImage = null!;
         BitmapImage currentImage = null!;
 
@@ -197,11 +193,10 @@ public class PlaybackAccentColorServiceTests
     [Fact]
     public async Task ProcessPlaybackAccentColorAsync_NullExternalThumbnailClearsOldAlbumArtAccent()
     {
-        var service = PlaybackAccentColorService.Instance;
+        var service = new PlaybackAccentColorService(new WeakReferenceMessenger());
         var staleBrush = new SolidColorBrush(Colors.Magenta);
         staleBrush.Freeze();
-        BitmapHelper.SetSavedDominantColors([staleBrush]);
-        BitmapHelper.SetHasAlbumArt(true);
+        AccentColorState.SetAlbumArtAccent(staleBrush, isReliable: true);
 
         var result = await service.ProcessPlaybackAccentColorAsync(
             PlaybackSourceKind.External,
@@ -214,8 +209,45 @@ public class PlaybackAccentColorServiceTests
         Assert.True(result.IsCurrent);
         Assert.False(result.HasReliableAlbumArtAccent);
         Assert.Null(result.AccentBrush);
-        Assert.False(BitmapHelper.HasAlbumArt);
-        Assert.Empty(BitmapHelper.SavedDominantColors);
+        Assert.False(AccentColorState.HasReliableAlbumArtAccent);
+        Assert.Null(AccentColorState.AlbumArtAccentBrush);
+    }
+
+    [Fact]
+    public async Task ProcessPlaybackAccentColorAsync_FlatCoverRejectsAlbumArtAccent()
+    {
+        var service = new PlaybackAccentColorService(new WeakReferenceMessenger());
+        BitmapImage flatCover = null!;
+
+        RunInStaThread(() =>
+        {
+            flatCover = CreateTestBitmapImage(Colors.DarkSlateGray, Colors.DarkSlateGray);
+        });
+
+        var staleBrush = new SolidColorBrush(Colors.Magenta);
+        staleBrush.Freeze();
+        AccentColorState.SetAlbumArtAccent(staleBrush, isReliable: true);
+
+        try
+        {
+            var result = await service.ProcessPlaybackAccentColorAsync(
+                PlaybackSourceKind.Internal,
+                "InternalPlayer",
+                "Flat Cover",
+                "Artist",
+                null,
+                flatCover);
+
+            Assert.True(result.IsCurrent);
+            Assert.False(result.HasReliableAlbumArtAccent);
+            Assert.Null(result.AccentBrush);
+            Assert.False(AccentColorState.HasReliableAlbumArtAccent);
+            Assert.Null(AccentColorState.AlbumArtAccentBrush);
+        }
+        finally
+        {
+            AccentColorState.Clear();
+        }
     }
 
     [Fact]

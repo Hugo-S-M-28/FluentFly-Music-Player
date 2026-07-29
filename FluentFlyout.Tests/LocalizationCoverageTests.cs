@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using System.Text.RegularExpressions;
 using FluentFlyout.Classes;
 using Xunit;
 
@@ -50,16 +51,61 @@ public class LocalizationCoverageTests
             "Track_UnknownArtist",
             "NowPlaying_NoTrack",
             "NowPlaying_SelectTrack",
+            "ExternalHome_Title",
+            "ExternalHome_Description",
+            "ExternalHome_Applications",
+            "ExternalHome_AutomaticControl",
+            "ExternalHome_RecommendedApps",
+            "ExternalHome_Refresh",
+            "ExternalHome_EmptyTitle",
+            "ExternalHome_EmptyDescription",
+            "ExternalHome_LoadError",
             "Playlist_SummarySingleFormat",
             "Playlist_SummaryPluralFormat",
             "Playlist_DurationHoursMinutesFormat",
             "Playlist_DurationMinutesSecondsFormat",
+            "Lib_NoSongsForLetterFormat",
+            "Lib_NoAlbumsForLetterFormat",
+            "Lib_NoArtistsForLetterFormat",
         ];
 
         foreach (var key in requiredKeys)
         {
             Assert.True(spanish.ContainsKey(key), $"Missing Spanish localization key: {key}");
             Assert.True(english.ContainsKey(key), $"Missing English localization key: {key}");
+        }
+    }
+
+    [Fact]
+    public void EveryLocalizationDictionary_MatchesEnglishKeysAndFormatPlaceholders()
+    {
+        var english = LoadDictionary("Dictionary-en-US.xaml");
+        string[] englishKeys = english.Keys
+            .OrderBy(key => key, StringComparer.Ordinal)
+            .ToArray();
+
+        foreach (string path in Directory.EnumerateFiles(
+                     GetLocalizationDirectory(),
+                     "Dictionary-*.xaml",
+                     SearchOption.TopDirectoryOnly))
+        {
+            string fileName = Path.GetFileName(path);
+            var localized = LoadDictionary(fileName);
+            string[] localizedKeys = localized.Keys
+                .OrderBy(key => key, StringComparer.Ordinal)
+                .ToArray();
+
+            Assert.Equal(englishKeys, localizedKeys);
+
+            foreach (string key in englishKeys)
+            {
+                Assert.False(
+                    string.IsNullOrWhiteSpace(localized[key]),
+                    $"{fileName} contains an empty value for {key}.");
+                Assert.Equal(
+                    GetFormatPlaceholders(english[key]),
+                    GetFormatPlaceholders(localized[key]));
+            }
         }
     }
 
@@ -117,6 +163,12 @@ public class LocalizationCoverageTests
             .ToDictionary(entry => entry.Key!, entry => entry.Value)
             ?? [];
     }
+
+    private static string[] GetFormatPlaceholders(string value)
+        => Regex.Matches(value, @"\{\d+(?::[^}]*)?\}")
+            .Select(match => match.Value)
+            .OrderBy(placeholder => placeholder, StringComparer.Ordinal)
+            .ToArray();
 
     private static string GetLocalizationDirectory()
     {

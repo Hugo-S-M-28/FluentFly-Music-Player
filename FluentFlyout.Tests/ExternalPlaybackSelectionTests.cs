@@ -18,6 +18,19 @@ public class ExternalPlaybackSelectionTests
         Assert.True(ExternalMediaService.IsOwnSessionId("FluentFlyoutAuthors.FluentFlyout!App"));
     }
 
+    [Theory]
+    [InlineData("Microsoft.ScreenSketch_8wekyb3d8bbwe!App", true)]
+    [InlineData("ScreenSketch.exe", true)]
+    [InlineData("SnippingTool.exe", true)]
+    [InlineData("XboxGamingOverlay.exe", true)]
+    [InlineData("FluentFlyout.exe", true)]
+    [InlineData("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", false)]
+    [InlineData("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic", false)]
+    public void IsIgnoredSessionId_IdentifiesNonMediaSystemSessions(string sessionId, bool expectedIgnored)
+    {
+        Assert.Equal(expectedIgnored, ExternalMediaService.IsIgnoredSessionId(sessionId));
+    }
+
     [Fact]
     public void SessionScore_PrefersPlayingSessionOverPausedFocusedSession()
     {

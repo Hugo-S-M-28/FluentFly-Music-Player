@@ -1,0 +1,129 @@
+<controls:MicaWindow
+    x:Class="FluentFlyoutWPF.Windows.NextUpWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:FluentFlyoutWPF"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
+    xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.WindowsViewsModels"
+    mc:Ignorable="d"
+    Height="{Binding Layout.MinimumHeight}"
+    MinWidth="{Binding WindowWidth}"
+    MaxWidth="{Binding Layout.MaximumWidth}"
+    SizeToContent="Width"
+    ResizeMode="NoResize"
+    WindowStyle="None"
+    ShowInTaskbar="False"
+    SystemBackdropType="Mica"
+    ChangeTitleColorWhenInactive="False"
+    TextOptions.TextRenderingMode="ClearType"
+    TextOptions.TextFormattingMode="Ideal"
+    FontFamily="{Binding Settings.FontFamily}"
+    FlowDirection="{Binding Settings.FlowDirection}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    d:DataContext="{d:DesignInstance viewModels:NextUpWindowViewModel, IsDesignTimeCreatable=False}">
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="Window.Loaded">
+            <EventTrigger.Actions>
+                <BeginStoryboard>
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetProperty="(Window.Top)">
+                            <DoubleAnimation.EasingFunction>
+                                <CubicEase EasingMode="EaseOut"/>
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetProperty="(Window.Opacity)">
+                            <DoubleAnimation.EasingFunction>
+                                <CubicEase EasingMode="EaseOut"/>
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="WindowScale"
+                                         Storyboard.TargetProperty="ScaleX"
+                                         Duration="0:0:0.3"
+                                         To="1.0">
+                            <DoubleAnimation.EasingFunction>
+                                <QuarticEase EasingMode="EaseOut"/>
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetName="WindowScale"
+                                         Storyboard.TargetProperty="ScaleY"
+                                         Duration="0:0:0.3"
+                                         To="1.0">
+                            <DoubleAnimation.EasingFunction>
+                                <QuarticEase EasingMode="EaseOut"/>
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                    </Storyboard>
+                </BeginStoryboard>
+            </EventTrigger.Actions>
+        </EventTrigger>
+    </Window.Triggers>
+
+    <Grid Margin="12,0,12,0"
+          ColumnDefinitions="Auto, Auto, *"
+          RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="WindowScale"
+                                ScaleX="0.95"
+                                ScaleY="0.95"/>
+            </TransformGroup>
+        </Grid.RenderTransform>
+        <StackPanel Orientation="Horizontal"
+                    VerticalAlignment="Center">
+            <ui:SymbolIcon x:Name="NextUpIcon"
+                           Symbol="MusicNote120"
+                           Filled="True"
+                           Width="14"
+                           Height="14"
+                           FontSize="14"
+                           VerticalAlignment="Center"
+                           Margin="0,0,2,0"/>
+            <TextBlock x:Name="UpNextTextBlock"
+                       Text="{Binding HeaderText}"
+                       Foreground="{Binding HeaderForeground}"
+                       FontSize="12"
+                       VerticalAlignment="Center"
+                       FontWeight="Medium"/>
+        </StackPanel>
+        <Border Grid.Column="1"
+                Name="SongImageBorder"
+                CornerRadius="6"
+                Margin="12,1,0,0"
+                ClipToBounds="True"
+                Width="38"
+                Height="38">
+            <ui:SymbolIcon Name="SongImagePlaceholder"
+                           Symbol="MusicNote220"
+                           FontSize="40"
+                           Filled="True"
+                           Foreground="{Binding PlaceholderForeground}"
+                           Visibility="{Binding PlaceholderVisibility}"/>
+            <Border.Background>
+                <ImageBrush x:Name="SongImage"
+                            ImageSource="{Binding Thumbnail}"
+                            Stretch="UniformToFill"/>
+            </Border.Background>
+        </Border>
+        <StackPanel Grid.Column="2"
+                    Name="SongInfoStackPanel"
+                    Margin="6,0,0,0"
+                    Orientation="Vertical"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Left">
+            <TextBlock Name="SongTitle"
+                       Text="{Binding Title}"
+                       FontSize="14"
+                       FontWeight="Medium"
+                       TextWrapping="NoWrap"/>
+            <TextBlock Name="SongArtist"
+                       Text="{Binding Artist}"
+                       FontSize="14"
+                       FontWeight="Medium"
+                       Opacity="0.5"
+                       TextWrapping="NoWrap"/>
+        </StackPanel>
+    </Grid>
+</controls:MicaWindow>

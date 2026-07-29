@@ -4,6 +4,7 @@
 
     <!-- XAML utility resources -->
     <utils:DoubleToCornerRadiusConverter x:Key="DoubleToCornerRadiusConverter"/>
+    <utils:DoubleToThicknessConverter x:Key="DoubleToThicknessConverter"/>
     <utils:BoolToVisibleCollapsedConverter x:Key="BoolToVisibleCollapsedConverter"/>
     <utils:BoolToVisibleCollapsedConverter x:Key="BoolToCollapsedVisibleConverter"
                                            TrueValue="Collapsed"

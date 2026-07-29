@@ -320,7 +320,7 @@ Huomautus: Avoimen lähdekoodin projektina nämä ominaisuudet ovat saatavilla m
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Widget-animaatiot</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Piilota widget automaattisesti, kun media on keskeytetty</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Piilota widget automaattisesti</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Lisää taustan sumennusefekti tehtäväpalkin widgetille</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Lisää visuaaliseen vakiotaustaan sumennusta muuttamatta tai piilottamatta sitä.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Taustan sumennus</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Näytä median ohjauspainikkeet widgetissä</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Valitse, missä median ohjauspainikkeet näytetään</system:String>
@@ -390,15 +390,15 @@ Huomautus: Avoimen lähdekoodin projektina nämä ominaisuudet ovat saatavilla m
     <system:String x:Key="ManageLibrary_DeleteFolder">Poista kansio</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Poista poikkeus</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Taustan visuaalinen tyyli</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Valitse, miten nykyisen kappaleen kansikuvaa (tai sen varaliukuväriä) käsitellään visuaalisen taustan luomiseksi. Tämä asetus vaikuttaa pääflyoutiin, HomePageen ja TaskbarVisualizerControliin.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Valitse, miten nykyinen kansikuva (tai varaliukuväri) käsitellään MainWindow-, HomePage-, ExternalHomePage- ja TaskbarWindow-näkymien visuaaliseksi vakiotaustaksi.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Ei taustan sumennusta. Soittimen perusväri näytetään.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Säteittäinen hehku, joka jäljittelee kansikuvan takahehkua.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Pehmeä valogradientti, joka nousee alhaalta ylöspäin.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Tasainen sumennus koko ikkunan pinnalla.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Tunnistettava kansikuva ja kohtuullinen sumennus koko pinnalla.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Akryyli-ikkuna</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Määrittää flyoutin säiliön natiivin läpinäkyvyyden. Tämä asetus vaikuttaa vain oikeisiin ikkunoihin, kuten kelluvaan soittimeen, Next Upiin ja Lock Keysiin.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Läpikuultava flyoutin säiliö</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Kun tämä on käytössä, Windows käyttää Acrylicia ikkunan oikeaan kehykseen. Kun se poistetaan käytöstä, säiliö palaa Micaan. HomePage ja TaskbarVisualizerControl eivät muutu tämän asetuksen myötä.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Kun asetus on käytössä, Windows lisää Acrylic-tehosteen varsinaiseen flyout-säilöön ja yhdistää sen läpinäkyvyyden valittuun visuaaliseen taustatyyliin. Peittävyys määrittää Acrylic-tason voimakkuuden. Kun asetus poistetaan käytöstä, säilö palaa Micaan; HomePage, ExternalHomePage ja TaskbarWindow säilyttävät ja päivittävät visuaalisen vakiotaustan.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Ladataan kirjastoa...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Valittu väri</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Pikavärit</system:String>
@@ -457,4 +457,17 @@ Huomautus: Avoimen lähdekoodin projektina nämä ominaisuudet ovat saatavilla m
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} kappaletta - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Mediasovellukset</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Automaattinen ohjaus</system:String>
+    <system:String x:Key="ExternalHome_Description">Valitse mediasovellus, jota FluentFlyout ohjaa.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Aloita avaamalla Spotify, selain tai muu tuettu sovellus.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Ei aktiivisia mediasovelluksia</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Mediaistuntoja ei voitu ladata. Yritä uudelleen.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Suositellut sovellukset</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Päivitä</system:String>
+    <system:String x:Key="ExternalHome_Title">Ulkoinen media</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Yksikään albumi ei ala merkillä ”{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Yksikään esittäjä ei ala merkillä ”{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Yksikään kappale ei ala merkillä ”{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Nyt soi:</system:String>
 </ResourceDictionary>

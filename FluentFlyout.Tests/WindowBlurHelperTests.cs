@@ -1,7 +1,7 @@
 using System;
 using System.Windows;
 using FluentFlyout.Classes;
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.ViewModels;
 using Xunit;
 
 namespace FluentFlyout.Tests;
@@ -42,7 +42,7 @@ public class WindowBlurHelperTests
     [Fact]
     public void ApplyWindowBackdrop_WithNullWindow_DoesNotThrow()
     {
-        WindowBlurHelper.ApplyWindowBackdrop(null!);
+        WindowBlurHelper.ApplyWindowBackdrop(null!, new UserSettings());
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class WindowBlurHelperTests
             var window = new Window();
             // Since window type is "Window", ShouldHaveAcrylicBlur is false.
             // It will call DisableBlur, which returns early because Handle is Zero.
-            WindowBlurHelper.ApplyWindowBackdrop(window);
+            WindowBlurHelper.ApplyWindowBackdrop(window, new UserSettings());
         });
     }
 
@@ -63,13 +63,12 @@ public class WindowBlurHelperTests
         RunInSta(() =>
         {
             var window = new MainWindow();
-            SettingsManager.Current.MediaFlyoutAcrylicWindowEnabled = true;
-            SettingsManager.Current.IsPremiumUnlocked = false;
+            var settings = new UserSettings { MediaFlyoutAcrylicWindowEnabled = true };
 
-            // ShouldHaveAcrylicBlur evaluates to true.
+            // Premium features are always unlocked; ShouldHaveAcrylicBlur evaluates to true.
             // It resolves opacity, and calls EnableBlur.
             // Handle is Zero, so it returns safely.
-            WindowBlurHelper.ApplyWindowBackdrop(window);
+            WindowBlurHelper.ApplyWindowBackdrop(window, settings);
         });
     }
 
@@ -79,11 +78,13 @@ public class WindowBlurHelperTests
         RunInSta(() =>
         {
             var window = new NextUpWindow();
-            SettingsManager.Current.NextUpAcrylicWindowEnabled = true;
-            SettingsManager.Current.IsPremiumUnlocked = true;
-            SettingsManager.Current.AcrylicBlurOpacity = 150;
+            var settings = new UserSettings
+            {
+                NextUpAcrylicWindowEnabled = true,
+                AcrylicBlurOpacity = 150
+            };
 
-            WindowBlurHelper.ApplyWindowBackdrop(window);
+            WindowBlurHelper.ApplyWindowBackdrop(window, settings);
         });
     }
 
@@ -93,9 +94,9 @@ public class WindowBlurHelperTests
         RunInSta(() =>
         {
             var window = new LockWindow();
-            SettingsManager.Current.LockKeysAcrylicWindowEnabled = true;
+            var settings = new UserSettings { LockKeysAcrylicWindowEnabled = true };
 
-            WindowBlurHelper.ApplyWindowBackdrop(window);
+            WindowBlurHelper.ApplyWindowBackdrop(window, settings);
         });
     }
 }

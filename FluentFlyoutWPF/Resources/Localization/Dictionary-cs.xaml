@@ -320,7 +320,7 @@ Poznámka: Jako open source projekt jsou tyto funkce k dispozici také zdarma pr
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animace widgetu</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Automaticky skrývat widget, když jsou média pozastavena</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Automaticky skrývat widget</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Přidat efekt rozostření pozadí pro widget hlavního panelu</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Přidá další rozostření standardního vizuálního pozadí, aniž by je změnilo nebo skrylo.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Rozostření pozadí</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Zobrazit tlačítka ovládání médií na widgetu</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Vyberte, kde budou tlačítka ovládání médií zobrazena</system:String>
@@ -390,15 +390,15 @@ Poznámka: Jako open source projekt jsou tyto funkce k dispozici také zdarma pr
     <system:String x:Key="ManageLibrary_DeleteFolder">Odstranit složku</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Odstranit výjimku</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Vizuální styl pozadí</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Vyberte, jak se má zpracovat obal aktuální skladby (nebo náhradní přechod) pro vytvoření vizuálního pozadí. Toto nastavení ovlivňuje hlavní flyout, HomePage a TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Zvolte, jak se zpracuje aktuální obal média (nebo náhradní přechod) pro standardní vizuální pozadí MainWindow, HomePage, ExternalHomePage a TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Bez rozmazaného pozadí. Zobrazí se základní barva přehrávače.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radiální záře napodobující světlo vycházející z obalu.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Jemný světelný přechod stoupající od spodní části.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Rovnoměrné rozmazání po celé ploše okna.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Rozpoznatelný obal s mírným rozostřením po celé ploše.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Akrylové okno</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Nastaví nativní průhlednost kontejneru flyoutu. Toto nastavení ovlivňuje pouze skutečná okna, jako je plovoucí přehrávač, Next Up a Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Průsvitný kontejner flyoutu</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Když je zapnuto, Windows použije Acrylic na skutečný rám okna. Když je vypnuto, kontejner se vrátí k Mica. HomePage a TaskbarVisualizerControl se tímto nastavením nemění.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Když je tato možnost zapnutá, Windows použije Acrylic na skutečný kontejner flyoutu a spojí jeho průhlednost s vybraným vizuálním stylem pozadí. Neprůhlednost určuje intenzitu vrstvy Acrylic. Po vypnutí se kontejner vrátí k Mica; HomePage, ExternalHomePage a TaskbarWindow zachovají a obnovují standardní vizuální pozadí.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Načítání knihovny...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Vybraná barva</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Rychlé barvy</system:String>
@@ -457,4 +457,17 @@ Poznámka: Jako open source projekt jsou tyto funkce k dispozici také zdarma pr
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} skladeb - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Mediální aplikace</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Automatické ovládání</system:String>
+    <system:String x:Key="ExternalHome_Description">Vyberte mediální aplikaci, kterou bude FluentFlyout ovládat.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Začněte otevřením Spotify, prohlížeče nebo jiné podporované aplikace.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Žádné aktivní mediální aplikace</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Relace médií se nepodařilo načíst. Zkuste to znovu.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Doporučené aplikace</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Obnovit</system:String>
+    <system:String x:Key="ExternalHome_Title">Externí média</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Žádná alba nezačínají na „{0}“.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Žádní interpreti nezačínají na „{0}“.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Žádné skladby nezačínají na „{0}“.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Právě hraje:</system:String>
 </ResourceDictionary>

@@ -317,7 +317,7 @@ Nota: Essendo un progetto open-source, queste funzionalità sono disponibili gra
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animazioni Widget</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Nasconde il widget automaticamente quando i media sono in pausa</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Nascondi Widget Automaticamente</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Aggiungi l'effetto sfocatura sfondo al widget della barra delle applicazioni</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Aggiunge ulteriore sfocatura allo sfondo visivo standard senza modificarlo o nasconderlo.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Sfocatura Sfondo</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Mostra i pulsanti di controllo media sul widget</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Scegli dove visualizzare i pulsanti di controllo media</system:String>
@@ -387,15 +387,15 @@ Nota: Essendo un progetto open-source, queste funzionalità sono disponibili gra
     <system:String x:Key="ManageLibrary_DeleteFolder">Rimuovi cartella</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Rimuovi esclusione</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Stile visivo dello sfondo</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Scegli come la copertina del brano corrente (o il suo gradiente di fallback) verrà elaborata per generare lo sfondo visivo. Questa impostazione influisce sulla vista principale del flyout, sulla HomePage e sul TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Scegli come elaborare la copertina multimediale corrente (o il gradiente di riserva) per generare lo sfondo visivo standard di MainWindow, HomePage, ExternalHomePage e TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Nessuna sfocatura dello sfondo. Viene mostrato il colore base del lettore.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Bagliore radiale che emula la luce posteriore della copertina.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Sfumatura luminosa delicata che sale dal basso.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Sfocatura uniforme su tutta la superficie della finestra.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Copertina riconoscibile con sfocatura moderata su tutta la superficie.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Finestra acrilica</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Configura la trasparenza nativa del contenitore del flyout. Questa impostazione influisce solo sulle finestre reali come il lettore flottante, Next Up e Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Contenitore del flyout traslucido</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quando è attivo, Windows applica Acrylic al bordo reale della finestra. Quando è disattivo, il contenitore torna a Mica. HomePage e TaskbarVisualizerControl non cambiano con questa impostazione.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quando è attivo, Windows applica Acrylic al contenitore reale del flyout e ne combina la trasparenza con lo stile visivo dello sfondo selezionato. L&apos;opacità controlla l&apos;intensità del livello Acrylic. Se disattivato, il contenitore torna a Mica; HomePage, ExternalHomePage e TaskbarWindow mantengono e aggiornano lo sfondo visivo standard.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Caricamento libreria...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Colore selezionato</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Colori rapidi</system:String>
@@ -454,4 +454,17 @@ Nota: Essendo un progetto open-source, queste funzionalità sono disponibili gra
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} brani - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0} h {1} min</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Applicazioni multimediali</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Controllo automatico</system:String>
+    <system:String x:Key="ExternalHome_Description">Scegli l&apos;applicazione multimediale che FluentFlyout controllerà.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Apri Spotify, un browser o un&apos;altra applicazione supportata per iniziare.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Nessuna applicazione multimediale attiva</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Impossibile caricare le sessioni multimediali. Riprova.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Applicazioni consigliate</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Aggiorna</system:String>
+    <system:String x:Key="ExternalHome_Title">Contenuti multimediali esterni</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Nessun album inizia con “{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Nessun artista inizia con “{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Nessun brano inizia con “{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">In riproduzione:</system:String>
 </ResourceDictionary>

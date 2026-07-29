@@ -1,0 +1,16 @@
+global using System;
+global using System.Collections.Generic;
+global using System.ComponentModel;
+global using System.Threading.Tasks;
+global using System.Windows.Media;
+global using System.Windows.Media.Imaging;
+global using FluentFlyoutWPF.Classes;
+global using FluentFlyoutWPF.Classes.Utils;
+global using FluentFlyoutWPF.Contracts;
+global using FluentFlyoutWPF.Models;
+global using FluentFlyoutWPF.Services;
+global using FluentFlyoutWPF.ViewModels;
+global using FluentFlyoutWPF.Windows;
+global using Windows.Media.Control;
+global using WindowsMediaController;
+global using static WindowsMediaController.MediaManager;

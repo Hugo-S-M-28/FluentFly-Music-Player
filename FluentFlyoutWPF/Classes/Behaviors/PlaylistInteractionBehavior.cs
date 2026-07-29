@@ -1,12 +1,15 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using FluentFlyoutWPF.Classes.Services;
-using FluentFlyoutWPF.Controls;
+using System.Windows.Media;
 using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.ViewModels;
+using FluentFlyoutWPF.Services;
+using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
 namespace FluentFlyoutWPF.Classes.Behaviors;
 
@@ -22,7 +25,7 @@ public static class PlaylistInteractionBehavior
     public static readonly DependencyProperty ViewModelProperty =
         DependencyProperty.RegisterAttached(
             "ViewModel",
-            typeof(PlaylistViewModel),
+            typeof(PlaylistControlViewModel),
             typeof(PlaylistInteractionBehavior),
             new PropertyMetadata(null));
 
@@ -33,22 +36,16 @@ public static class PlaylistInteractionBehavior
             typeof(PlaylistInteractionBehavior),
             new PropertyMetadata(null));
 
-    private static readonly DependencyProperty ControllerProperty =
+    private static readonly DependencyProperty HandlerProperty =
         DependencyProperty.RegisterAttached(
-            "Controller",
-            typeof(PlaylistDragDropController),
-            typeof(PlaylistInteractionBehavior));
-
-    private static readonly DependencyProperty PlaybackHandlerProperty =
-        DependencyProperty.RegisterAttached(
-            "PlaybackHandler",
-            typeof(PlaybackSubscriptions),
+            "Handler",
+            typeof(PlaylistInteractionHandler),
             typeof(PlaylistInteractionBehavior));
 
     public static bool GetIsEnabled(DependencyObject obj) => (bool)obj.GetValue(IsEnabledProperty);
     public static void SetIsEnabled(DependencyObject obj, bool value) => obj.SetValue(IsEnabledProperty, value);
-    public static PlaylistViewModel? GetViewModel(DependencyObject obj) => (PlaylistViewModel?)obj.GetValue(ViewModelProperty);
-    public static void SetViewModel(DependencyObject obj, PlaylistViewModel? value) => obj.SetValue(ViewModelProperty, value);
+    public static PlaylistControlViewModel? GetViewModel(DependencyObject obj) => (PlaylistControlViewModel?)obj.GetValue(ViewModelProperty);
+    public static void SetViewModel(DependencyObject obj, PlaylistControlViewModel? value) => obj.SetValue(ViewModelProperty, value);
     public static Border? GetDropIndicator(DependencyObject obj) => (Border?)obj.GetValue(DropIndicatorProperty);
     public static void SetDropIndicator(DependencyObject obj, Border? value) => obj.SetValue(DropIndicatorProperty, value);
 
@@ -61,9 +58,32 @@ public static class PlaylistInteractionBehavior
 
         if ((bool)e.NewValue)
         {
-            Attach(listView);
+            listView.Loaded += ListViewOnLoaded;
+            listView.Unloaded += ListViewOnUnloaded;
+            if (listView.IsLoaded)
+            {
+                Attach(listView);
+            }
         }
         else
+        {
+            listView.Loaded -= ListViewOnLoaded;
+            listView.Unloaded -= ListViewOnUnloaded;
+            Detach(listView);
+        }
+    }
+
+    private static void ListViewOnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is ListView listView)
+        {
+            Attach(listView);
+        }
+    }
+
+    private static void ListViewOnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is ListView listView)
         {
             Detach(listView);
         }
@@ -71,176 +91,65 @@ public static class PlaylistInteractionBehavior
 
     private static void Attach(ListView listView)
     {
-        listView.Loaded -= OnLoaded;
-        listView.Unloaded -= OnUnloaded;
-        listView.MouseDoubleClick -= OnMouseDoubleClick;
-        listView.PreviewMouseLeftButtonDown -= OnPreviewMouseLeftButtonDown;
-        listView.PreviewMouseMove -= OnPreviewMouseMove;
-        listView.DragOver -= OnDragOver;
-        listView.DragLeave -= OnDragLeave;
-        listView.Drop -= OnDrop;
-        listView.PreviewKeyDown -= OnPreviewKeyDown;
+        var viewModel = GetViewModel(listView);
+        var dropIndicator = GetDropIndicator(listView);
+        if (viewModel == null || dropIndicator == null || listView.GetValue(HandlerProperty) != null)
+        {
+            return;
+        }
 
-        listView.Loaded += OnLoaded;
-        listView.Unloaded += OnUnloaded;
-        listView.MouseDoubleClick += OnMouseDoubleClick;
-        listView.PreviewMouseLeftButtonDown += OnPreviewMouseLeftButtonDown;
-        listView.PreviewMouseMove += OnPreviewMouseMove;
-        listView.DragOver += OnDragOver;
-        listView.DragLeave += OnDragLeave;
-        listView.Drop += OnDrop;
-        listView.PreviewKeyDown += OnPreviewKeyDown;
+        var handler = new PlaylistInteractionHandler(listView, dropIndicator, viewModel);
+        listView.SetValue(HandlerProperty, handler);
+
+        listView.PreviewMouseLeftButtonDown += handler.OnPreviewMouseLeftButtonDown;
+        listView.PreviewMouseMove += handler.OnPreviewMouseMove;
+        listView.DragOver += handler.OnDragOver;
+        listView.DragLeave += handler.OnDragLeave;
+        listView.Drop += handler.OnDrop;
+        listView.KeyDown += handler.OnKeyDown;
+
+        var playbackService = viewModel.Playback;
+        viewModel.SyncQueue(playbackService.CurrentQueue);
+        viewModel.UpdateUndoState();
+        handler.SelectTrack(playbackService.CurrentTrack);
     }
 
     private static void Detach(ListView listView)
     {
-        listView.Loaded -= OnLoaded;
-        listView.Unloaded -= OnUnloaded;
-        listView.MouseDoubleClick -= OnMouseDoubleClick;
-        listView.PreviewMouseLeftButtonDown -= OnPreviewMouseLeftButtonDown;
-        listView.PreviewMouseMove -= OnPreviewMouseMove;
-        listView.DragOver -= OnDragOver;
-        listView.DragLeave -= OnDragLeave;
-        listView.Drop -= OnDrop;
-        listView.PreviewKeyDown -= OnPreviewKeyDown;
-
-        if (listView.GetValue(PlaybackHandlerProperty) is PlaybackSubscriptions subscriptions)
+        if (listView.GetValue(HandlerProperty) is PlaylistInteractionHandler handler)
         {
-            subscriptions.Dispose();
-            listView.ClearValue(PlaybackHandlerProperty);
+            listView.PreviewMouseLeftButtonDown -= handler.OnPreviewMouseLeftButtonDown;
+            listView.PreviewMouseMove -= handler.OnPreviewMouseMove;
+            listView.DragOver -= handler.OnDragOver;
+            listView.DragLeave -= handler.OnDragLeave;
+            listView.Drop -= handler.OnDrop;
+            listView.KeyDown -= handler.OnKeyDown;
+
+            handler.Dispose();
+            listView.ClearValue(HandlerProperty);
         }
     }
 
-    private static void OnLoaded(object sender, RoutedEventArgs e)
+    private sealed class PlaylistInteractionHandler : IDisposable
     {
-        if (sender is not ListView listView)
-        {
-            return;
-        }
-
-        if (System.ComponentModel.DesignerProperties.GetIsInDesignMode(listView))
-        {
-            return;
-        }
-
-        var viewModel = GetViewModel(listView);
-        var indicator = GetDropIndicator(listView);
-        if (viewModel == null || indicator == null)
-        {
-            return;
-        }
-
-        var controller = new PlaylistDragDropController(listView, indicator, viewModel, viewModel.PlaylistItems);
-        listView.SetValue(ControllerProperty, controller);
-
-        var playbackService = App.GetRequiredService<IPlaybackService>();
-        var subscriptions = new PlaybackSubscriptions(listView, viewModel, controller, playbackService);
-        listView.SetValue(PlaybackHandlerProperty, subscriptions);
-        subscriptions.SyncFromPlayer();
-    }
-
-    private static void OnUnloaded(object sender, RoutedEventArgs e)
-    {
-        if (sender is ListView listView && listView.GetValue(PlaybackHandlerProperty) is PlaybackSubscriptions subscriptions)
-        {
-            subscriptions.Dispose();
-            listView.ClearValue(PlaybackHandlerProperty);
-            listView.ClearValue(ControllerProperty);
-        }
-    }
-
-    private static void OnMouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is ListView listView &&
-            GetViewModel(listView) is { } viewModel &&
-            listView.SelectedItem is TrackModel track &&
-            viewModel.PlayTrackCommand.CanExecute(track))
-        {
-            viewModel.PlayTrackCommand.Execute(track);
-        }
-    }
-
-    private static void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is ListView listView && listView.GetValue(ControllerProperty) is PlaylistDragDropController controller)
-        {
-            controller.OnPreviewMouseLeftButtonDown(e);
-        }
-    }
-
-    private static void OnPreviewMouseMove(object sender, MouseEventArgs e)
-    {
-        if (sender is ListView listView && listView.GetValue(ControllerProperty) is PlaylistDragDropController controller)
-        {
-            controller.OnPreviewMouseMove(e);
-        }
-    }
-
-    private static void OnDragOver(object sender, DragEventArgs e)
-    {
-        if (sender is ListView listView && listView.GetValue(ControllerProperty) is PlaylistDragDropController controller)
-        {
-            controller.OnDragOver(e);
-        }
-    }
-
-    private static void OnDragLeave(object sender, DragEventArgs e)
-    {
-        if (sender is ListView listView && listView.GetValue(ControllerProperty) is PlaylistDragDropController controller)
-        {
-            controller.OnDragLeave();
-        }
-    }
-
-    private static void OnDrop(object sender, DragEventArgs e)
-    {
-        if (sender is ListView listView && listView.GetValue(ControllerProperty) is PlaylistDragDropController controller)
-        {
-            controller.OnDrop(e);
-        }
-    }
-
-    private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (sender is not ListView listView || GetViewModel(listView) is not { } viewModel)
-        {
-            return;
-        }
-
-        if (e.Key == Key.Delete)
-        {
-            foreach (var track in listView.SelectedItems.OfType<TrackModel>().ToList())
-            {
-                if (viewModel.RemoveFromQueueCommand.CanExecute(track))
-                {
-                    viewModel.RemoveFromQueueCommand.Execute(track);
-                }
-            }
-
-            e.Handled = listView.SelectedItems.Count > 0;
-            return;
-        }
-
-        if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && viewModel.UndoCommand.CanExecute(null))
-        {
-            viewModel.UndoCommand.Execute(null);
-            e.Handled = true;
-        }
-    }
-
-    private sealed class PlaybackSubscriptions : IDisposable
-    {
+        private const double DragThreshold = 6;
         private readonly ListView _listView;
-        private readonly PlaylistViewModel _viewModel;
-        private readonly PlaylistDragDropController _controller;
+        private readonly Border _dropIndicator;
+        private readonly PlaylistControlViewModel _viewModel;
+        private readonly ObservableCollection<TrackModel> _playlistItems;
         private readonly IPlaybackService _playbackService;
+        private Point _dragStartPoint;
 
-        public PlaybackSubscriptions(ListView listView, PlaylistViewModel viewModel, PlaylistDragDropController controller, IPlaybackService playbackService)
+        public PlaylistInteractionHandler(
+            ListView listView,
+            Border dropIndicator,
+            PlaylistControlViewModel viewModel)
         {
             _listView = listView;
+            _dropIndicator = dropIndicator;
             _viewModel = viewModel;
-            _controller = controller;
-            _playbackService = playbackService;
+            _playlistItems = viewModel.PlaylistItems;
+            _playbackService = viewModel.Playback;
 
             _playbackService.QueueChanged += PlaybackServiceOnQueueChanged;
             _playbackService.TrackChanged += PlaybackServiceOnTrackChanged;
@@ -254,29 +163,255 @@ public static class PlaylistInteractionBehavior
             _playbackService.PropertyChanged -= PlaybackServiceOnPropertyChanged;
         }
 
-        public void SyncFromPlayer()
+        public void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            _viewModel.SyncQueue(_playbackService.CurrentQueue);
-            _viewModel.UpdateUndoState();
-            _controller.SelectTrack(_playbackService.CurrentTrack);
+            _dragStartPoint = e.GetPosition(_listView);
+        }
+
+        public void OnPreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                return;
+            }
+
+            var currentPosition = e.GetPosition(_listView);
+            var diff = currentPosition - _dragStartPoint;
+            if (Math.Abs(diff.X) < DragThreshold && Math.Abs(diff.Y) < DragThreshold)
+            {
+                return;
+            }
+
+            var sourceItem = FindAncestor<ListViewItem>((DependencyObject)e.OriginalSource);
+            if (sourceItem == null)
+            {
+                return;
+            }
+
+            int index = _listView.ItemContainerGenerator.IndexFromContainer(sourceItem);
+            if (index < 0)
+            {
+                return;
+            }
+
+            var selectedIndices = new List<int>();
+            if (_listView.SelectedItems.Contains(_playlistItems[index]))
+            {
+                foreach (var item in _listView.SelectedItems.OfType<TrackModel>())
+                {
+                    int idx = _playlistItems.IndexOf(item);
+                    if (idx >= 0)
+                    {
+                        selectedIndices.Add(idx);
+                    }
+                }
+            }
+            else
+            {
+                selectedIndices.Add(index);
+            }
+
+            var data = new DataObject("PlaylistTrackIndices", selectedIndices);
+            data.SetData("PlaylistTrackIndex", index);
+            DragDrop.DoDragDrop(_listView, data, DragDropEffects.Move);
+            HideDropIndicator();
+        }
+
+        public void OnDragOver(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+                return;
+            }
+
+            if (!e.Data.GetDataPresent("PlaylistTrackIndices") && !e.Data.GetDataPresent("PlaylistTrackIndex"))
+            {
+                e.Effects = DragDropEffects.None;
+                e.Handled = true;
+                return;
+            }
+
+            e.Effects = DragDropEffects.Move;
+            e.Handled = true;
+            ShowDropIndicator(GetDropTargetIndex(e));
+        }
+
+        public void OnDragLeave(object sender, DragEventArgs e)
+        {
+            HideDropIndicator();
+        }
+
+        public void OnDrop(object sender, DragEventArgs e)
+        {
+            HideDropIndicator();
+
+            var payload = new DropPayload { TargetIndex = GetDropTargetIndex(e) };
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                payload.Files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                payload.Operation = DropOperation.FileImport;
+                _viewModel.ProcessDropCommand.Execute(payload);
+                return;
+            }
+
+            if (e.Data.GetDataPresent("PlaylistTrackIndices"))
+            {
+                var oldIndices = (List<int>)e.Data.GetData("PlaylistTrackIndices");
+                var movedTracks = oldIndices.Select(idx => _playlistItems[idx]).ToList();
+                payload.MovedIndices = oldIndices;
+                payload.Operation = DropOperation.Reorder;
+                _viewModel.ProcessDropCommand.Execute(payload);
+
+                _listView.SelectedItems.Clear();
+                foreach (var track in movedTracks)
+                {
+                    _listView.SelectedItems.Add(track);
+                }
+
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Data.GetDataPresent("PlaylistTrackIndex"))
+            {
+                payload.MovedIndices = new List<int> { (int)e.Data.GetData("PlaylistTrackIndex") };
+                payload.Operation = DropOperation.Reorder;
+                _viewModel.ProcessDropCommand.Execute(payload);
+                e.Handled = true;
+            }
+        }
+
+        public void OnKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Delete)
+            {
+                var selected = _listView.SelectedItems.OfType<TrackModel>().ToList();
+                foreach (var item in selected)
+                {
+                    _viewModel.RemoveFromQueueCommand.Execute(item);
+                }
+
+                e.Handled = _listView.SelectedItems.Count > 0;
+                return;
+            }
+
+            if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && _viewModel.UndoCommand.CanExecute(null))
+            {
+                _viewModel.UndoCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
+
+        public void SelectTrack(TrackModel? track)
+        {
+            if (track == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _playlistItems.Count; i++)
+            {
+                if (_playlistItems[i].FilePath == track.FilePath)
+                {
+                    _listView.SelectedIndex = i;
+                    _listView.ScrollIntoView(_playlistItems[i]);
+                    break;
+                }
+            }
+        }
+
+        private void ShowDropIndicator(int targetIndex)
+        {
+            double yPosition = 0;
+            if (targetIndex >= 0 && _listView.Items.Count > 0)
+            {
+                int clampedIndex = Math.Min(targetIndex, _listView.Items.Count - 1);
+                if (_listView.ItemContainerGenerator.ContainerFromIndex(clampedIndex) is ListViewItem container)
+                {
+                    var transform = container.TransformToAncestor(_listView);
+                    var position = transform.Transform(new Point(0, 0));
+                    yPosition = targetIndex >= _listView.Items.Count
+                        ? position.Y + container.ActualHeight
+                        : position.Y;
+                }
+            }
+
+            Canvas.SetTop(_dropIndicator, yPosition);
+            _dropIndicator.Width = Math.Max(0, _listView.ActualWidth - 24);
+            _dropIndicator.Visibility = Visibility.Visible;
+        }
+
+        private void HideDropIndicator()
+        {
+            _dropIndicator.Visibility = Visibility.Collapsed;
+        }
+
+        private int GetDropTargetIndex(DragEventArgs e)
+        {
+            var targetItem = FindAncestor<ListViewItem>((DependencyObject)e.OriginalSource);
+            if (targetItem != null)
+            {
+                int targetIndex = _listView.ItemContainerGenerator.IndexFromContainer(targetItem);
+                var posInItem = e.GetPosition(targetItem);
+                if (posInItem.Y > targetItem.ActualHeight / 2)
+                {
+                    targetIndex++;
+                }
+
+                return targetIndex;
+            }
+
+            return _listView.Items.Count;
         }
 
         private void PlaybackServiceOnQueueChanged(object? sender, EventArgs e)
         {
-            _listView.Dispatcher.Invoke(SyncFromPlayer);
+            _listView.Dispatcher.InvokeAsync(() =>
+            {
+                _viewModel.SyncQueue(_playbackService.CurrentQueue);
+                _viewModel.UpdateUndoState();
+                SelectTrack(_playbackService.CurrentTrack);
+            });
         }
 
         private void PlaybackServiceOnTrackChanged(object? sender, EventArgs e)
         {
-            _listView.Dispatcher.Invoke(() => _controller.SelectTrack(_playbackService.CurrentTrack));
+            _listView.Dispatcher.InvokeAsync(() =>
+            {
+                SelectTrack(_playbackService.CurrentTrack);
+            });
         }
 
         private void PlaybackServiceOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(IPlaybackService.CanUndo))
+            if (e.PropertyName is nameof(IPlaybackService.CanUndo) or nameof(IPlaybackService.UndoActionKind))
             {
-                _listView.Dispatcher.Invoke(_viewModel.UpdateUndoState);
+                _listView.Dispatcher.InvokeAsync(_viewModel.UpdateUndoState);
             }
+        }
+
+        private static T? FindAncestor<T>(DependencyObject current) where T : DependencyObject
+        {
+            while (current != null)
+            {
+                if (current is T match)
+                {
+                    return match;
+                }
+
+                if (current is Visual || current is System.Windows.Media.Media3D.Visual3D)
+                {
+                    current = VisualTreeHelper.GetParent(current);
+                }
+                else
+                {
+                    current = LogicalTreeHelper.GetParent(current);
+                }
+            }
+
+            return null;
         }
     }
 }

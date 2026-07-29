@@ -9,7 +9,13 @@ public class ResponsiveCoverSizeConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
-        if (values.Length >= 2 && values[0] is double width && values[1] is double height)
+        if (values.Length >= 2 &&
+            values[0] is double width &&
+            values[1] is double height &&
+            double.IsFinite(width) &&
+            double.IsFinite(height) &&
+            width > 0 &&
+            height > 0)
         {
             // Calculate a responsive square size for the album art
             // Target is 35% of height or 25% of width, clamped between 120 and 320.
@@ -18,10 +24,11 @@ public class ResponsiveCoverSizeConverter : IMultiValueConverter
             
             double targetSize = Math.Min(sizeByHeight, sizeByWidth);
             
-            if (targetSize < 120) targetSize = 120;
-            if (targetSize > 320) targetSize = 320;
-            
-            return targetSize;
+            double maximumAvailable = Math.Max(0, Math.Min(width - 32, height - 32));
+            double minimum = Math.Min(120, maximumAvailable);
+            double maximum = Math.Min(320, maximumAvailable);
+
+            return Math.Clamp(targetSize, minimum, maximum);
         }
         return 300.0;
     }
@@ -161,14 +168,15 @@ public class ResponsiveLyricsContentWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is double width)
+        if (value is double width && double.IsFinite(width) && width > 0)
         {
             double padding = parameter != null
                 ? System.Convert.ToDouble(parameter, culture)
                 : 72.0;
 
-            double targetWidth = width - padding;
-            return Math.Clamp(targetWidth, 280.0, 800.0);
+            double targetWidth = Math.Max(0, width - padding);
+            double minimum = Math.Min(280, targetWidth);
+            return Math.Clamp(targetWidth, minimum, 800.0);
         }
 
         return 640.0;
@@ -184,7 +192,7 @@ public class ResponsivePageContentMaxWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is double width)
+        if (value is double width && double.IsFinite(width))
         {
             if (width <= 0)
             {
@@ -198,8 +206,8 @@ public class ResponsivePageContentMaxWidthConverter : IValueConverter
                 _ => 48.0
             };
 
-            double target = width - (sideGutter * 2);
-            return Math.Clamp(target, 320.0, 1280.0);
+            double target = Math.Max(0, width - (sideGutter * 2));
+            return Math.Min(target, 1280.0);
         }
 
         return 1280.0;
@@ -215,17 +223,9 @@ public class ResponsivePageMarginConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is double width)
+        if (value is double width && double.IsFinite(width) && width > 0)
         {
-            double margin = width switch
-            {
-                < 760 => 12.0,
-                < 1200 => 18.0,
-                < 1700 => 24.0,
-                _ => 28.0
-            };
-
-            return new Thickness(margin);
+            return new Thickness(ResponsiveLayoutMetrics.GetPageMargin(width));
         }
 
         return new Thickness(24);
@@ -241,7 +241,7 @@ public class ResponsiveBannerTextWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is double width)
+        if (value is double width && double.IsFinite(width) && width > 0)
         {
             double target = width switch
             {
@@ -250,7 +250,9 @@ public class ResponsiveBannerTextWidthConverter : IValueConverter
                 _ => width * 0.5
             };
 
-            return Math.Clamp(target, 260.0, 840.0);
+            double available = Math.Max(0, width - 32);
+            double minimum = Math.Min(260, available);
+            return Math.Clamp(target, minimum, Math.Min(840, available));
         }
 
         return 450.0;
@@ -266,7 +268,7 @@ public class ResponsiveSearchWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is double width)
+        if (value is double width && double.IsFinite(width) && width > 0)
         {
             double target = width switch
             {
@@ -275,7 +277,10 @@ public class ResponsiveSearchWidthConverter : IValueConverter
                 _ => width * 0.24
             };
 
-            return Math.Clamp(target, 220.0, 520.0);
+            double pageMargin = ResponsiveLayoutMetrics.GetPageMargin(width);
+            double available = Math.Max(0, width - (pageMargin * 2));
+            double minimum = Math.Min(220, available);
+            return Math.Clamp(target, minimum, Math.Min(520, available));
         }
 
         return 360.0;
@@ -293,17 +298,31 @@ public class ResponsiveSidePanelWidthConverter : IValueConverter
     {
         if (value is double width)
         {
-            double target = width switch
-            {
-                < 1200 => 260.0,
-                < 1600 => 300.0,
-                _ => 340.0
-            };
+            return GetWidth(width);
+        }
 
+        return GetWidth(0);
+    }
+
+    /// <summary>
+    /// The shared width contract for side panels such as the library and home queues.
+    /// </summary>
+    public static double GetWidth(double width)
+    {
+        double target = width switch
+        {
+            < 1200 => 260.0,
+            < 1600 => 300.0,
+            _ => 340.0
+        };
+
+        if (!double.IsFinite(width) || width <= 0)
+        {
             return target;
         }
 
-        return 300.0;
+        double margin = ResponsiveLayoutMetrics.GetPageMargin(width);
+        return Math.Min(target, Math.Max(0, width - (margin * 2)));
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -316,7 +335,7 @@ public class ResponsiveInlineControlWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value is double width)
+        if (value is double width && double.IsFinite(width) && width > 0)
         {
             string mode = (parameter as string ?? string.Empty).Trim().ToLowerInvariant();
 
@@ -342,7 +361,8 @@ public class ResponsiveInlineControlWidthConverter : IValueConverter
                 }
             };
 
-            return target;
+            double pageMargin = ResponsiveLayoutMetrics.GetPageMargin(width);
+            return Math.Min(target, Math.Max(0, width - (pageMargin * 2)));
         }
 
         return 180.0;
@@ -397,4 +417,35 @@ public class ResponsiveColumnsConverter : IValueConverter
     {
         throw new NotImplementedException();
     }
+}
+
+public static class ResponsiveLayoutMetrics
+{
+    public static double GetPageMargin(double width) => width switch
+    {
+        < 760 => 12.0,
+        < 1200 => 18.0,
+        < 1700 => 24.0,
+        _ => 28.0
+    };
+
+    public static Size FitWindowToWorkArea(
+        double requestedWidth,
+        double requestedHeight,
+        double workAreaWidth,
+        double workAreaHeight,
+        double edgeGap = 24)
+    {
+        double safeWorkAreaWidth = NormalizeDimension(workAreaWidth, requestedWidth);
+        double safeWorkAreaHeight = NormalizeDimension(workAreaHeight, requestedHeight);
+        double availableWidth = Math.Max(1, safeWorkAreaWidth - edgeGap);
+        double availableHeight = Math.Max(1, safeWorkAreaHeight - edgeGap);
+
+        return new Size(
+            Math.Min(NormalizeDimension(requestedWidth, availableWidth), availableWidth),
+            Math.Min(NormalizeDimension(requestedHeight, availableHeight), availableHeight));
+    }
+
+    private static double NormalizeDimension(double value, double fallback)
+        => double.IsFinite(value) && value > 0 ? value : Math.Max(1, fallback);
 }

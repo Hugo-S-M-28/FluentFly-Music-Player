@@ -19,10 +19,12 @@ public class EqualizerSampleProvider : ISampleProvider
 
     public WaveFormat WaveFormat => _source.WaveFormat;
 
-    public EqualizerSampleProvider(ISampleProvider source)
+    public EqualizerSampleProvider(
+        ISampleProvider source,
+        EqualizerService equalizerService)
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
-        _eqService = EqualizerService.Instance;
+        _eqService = equalizerService ?? throw new ArgumentNullException(nameof(equalizerService));
         _channels = source.WaveFormat.Channels;
 
         int bandCount = _eqService.Bands.Length;

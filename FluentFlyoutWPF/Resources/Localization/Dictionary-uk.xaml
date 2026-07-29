@@ -318,7 +318,7 @@ oculta repetir, aleatorio e información del reproductor</system:String>
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Анімація віджета</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Автоматично ховає віджет, коли відтворення призупинено</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Автоматично ховати віджет</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Додати ефект розмиття фону до віджета панелі завдань</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Додає додаткове розмиття стандартного візуального тла, не змінюючи й не приховуючи його.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Розмиття фону</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Показувати кнопки керування медіа на віджеті</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Виберіть, де відображати кнопки керування медіа</system:String>
@@ -388,15 +388,15 @@ oculta repetir, aleatorio e información del reproductor</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">Видалити папку</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Видалити виняток</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Візуальний стиль фону</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Виберіть, як обкладинка поточної музики (або резервний градієнт) обробляється для створення візуального фону. Цей параметр впливає на головний flyout, HomePage і TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Виберіть спосіб обробки поточної обкладинки (або резервного градієнта) для створення стандартного візуального тла MainWindow, HomePage, ExternalHomePage і TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Без розмиття фону. Показується базовий колір плеєра.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Радіальне сяйво, яке імітує світло позаду обкладинки.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">М'який світловий градієнт, що піднімається знизу.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Рівномірне розмиття по всій поверхні вікна.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Розпізнавана обкладинка з помірним розмиттям по всій поверхні.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Акрилове вікно</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Налаштовує нативну прозорість контейнера flyout. Цей параметр впливає лише на справжні вікна, такі як плаваючий плеєр, Next Up і Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Напівпрозорий контейнер flyout</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Коли увімкнено, Windows застосовує Acrylic до справжньої рамки вікна. Коли вимкнено, контейнер повертається до Mica. HomePage і TaskbarVisualizerControl не змінюються через цей параметр.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Коли цей параметр увімкнено, Windows застосовує Acrylic до реального контейнера спливаючого вікна та поєднує його прозорість із вибраним візуальним стилем тла. Непрозорість визначає інтенсивність шару Acrylic. Після вимкнення контейнер повертається до Mica; HomePage, ExternalHomePage і TaskbarWindow зберігають та оновлюють стандартне візуальне тло.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Завантаження бібліотеки...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Вибраний колір</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Швидкі кольори</system:String>
@@ -455,4 +455,17 @@ oculta repetir, aleatorio e información del reproductor</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} треків - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}г {1}хв</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} хв</system:String>
+    <system:String x:Key="ExternalHome_Applications">Мультимедійні програми</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Автоматичне керування</system:String>
+    <system:String x:Key="ExternalHome_Description">Виберіть мультимедійну програму, якою керуватиме FluentFlyout.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Для початку відкрийте Spotify, браузер або іншу підтримувану програму.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Немає активних мультимедійних програм</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Не вдалося завантажити мультимедійні сеанси. Спробуйте ще раз.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Рекомендовані програми</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Оновити</system:String>
+    <system:String x:Key="ExternalHome_Title">Зовнішні мультимедіа</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Немає альбомів, що починаються з «{0}».</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Немає виконавців, що починаються з «{0}».</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Немає композицій, що починаються з «{0}».</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Зараз відтворюється:</system:String>
 </ResourceDictionary>

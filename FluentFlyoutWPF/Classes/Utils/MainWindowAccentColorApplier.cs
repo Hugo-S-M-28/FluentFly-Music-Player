@@ -2,26 +2,33 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
-using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes.Settings;
 using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.ViewModels;
 
 namespace FluentFlyoutWPF.Classes.Utils
 {
     public class MainWindowAccentColorApplier
     {
         private readonly MainWindow _mainWindow;
+        private readonly Action _notifyAccentChanged;
+        private readonly UserSettings _settings;
 
-        public MainWindowAccentColorApplier(MainWindow mainWindow)
+        public MainWindowAccentColorApplier(
+            MainWindow mainWindow,
+            UserSettings settings,
+            Action notifyAccentChanged)
         {
             _mainWindow = mainWindow;
+            _settings = settings;
+            _notifyAccentChanged = notifyAccentChanged;
         }
 
         public void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers = false)
         {
-            bool useAccent = AccentColorResolver.ShouldUseAccent(brush);
-            var activeBrush = AccentColorResolver.ResolveAccentBrush(brush);
+            var palette = AccentColorResolver.ResolvePalette(
+                _settings,
+                brush,
+                hasReliableAlbumArt: brush is not null);
 
             Action action = () =>
             {
@@ -29,52 +36,47 @@ namespace FluentFlyoutWPF.Classes.Utils
                 var secondaryControlBrush = ThemeResourceHelper.GetControlFillSecondarySolidBrush();
                 var tertiaryControlBrush = ThemeResourceHelper.GetControlFillTertiarySolidBrush();
                 var strokeBrush = ThemeResourceHelper.GetControlStrokeSolidBrush();
-                bool isDarkTheme = ThemeResourceHelper.IsDarkTheme();
+                bool isDarkTheme = palette.IsDarkTheme;
 
-                if (useAccent && activeBrush != null)
+                if (palette.IsAccentActive)
                 {
-                    var readableBrush = AccentColorResolver.ResolveReadableAccentBrush(brush, isDarkTheme);
-
                     // Apply to Play/Pause button background
-                    _mainWindow.ControlPlayPause.Background = activeBrush;
-                    _mainWindow.ControlPlayPause.Foreground = ThemeResourceHelper.GetContrastBrush(activeBrush.Color);
+                    _mainWindow.ControlPlayPause.Background = palette.AccentBrush;
+                    _mainWindow.ControlPlayPause.Foreground = palette.OnAccentBrush;
                     _mainWindow.ControlPlayPause.BorderThickness = new Thickness(0);
                     
                     // Apply to control icons for consistent theme
-                    _mainWindow.SymbolBack.Foreground = readableBrush;
-                    _mainWindow.SymbolForward.Foreground = readableBrush;
+                    _mainWindow.SymbolBack.Foreground = palette.ReadableAccentBrush;
+                    _mainWindow.SymbolForward.Foreground = palette.ReadableAccentBrush;
                     _mainWindow.ControlBack.Foreground =
                         _mainWindow.ControlForward.Foreground =
                         _mainWindow.ControlRepeat.Foreground =
-                        _mainWindow.ControlShuffle.Foreground = readableBrush;
+                        _mainWindow.ControlShuffle.Foreground = palette.ReadableAccentBrush;
 
                     // Subtle background for other controls
-                    var subtleBrush = readableBrush.Clone();
-                    subtleBrush.Opacity = isDarkTheme ? 0.18 : 0.28;
-                    subtleBrush.Freeze();
                     _mainWindow.ControlBack.Background = 
                         _mainWindow.ControlForward.Background = 
                         _mainWindow.ControlRepeat.Background = 
-                        _mainWindow.ControlShuffle.Background = subtleBrush;
+                        _mainWindow.ControlShuffle.Background = palette.TertiaryAccentBrush;
                     _mainWindow.ControlBack.BorderBrush =
                         _mainWindow.ControlForward.BorderBrush =
                         _mainWindow.ControlRepeat.BorderBrush =
-                        _mainWindow.ControlShuffle.BorderBrush = readableBrush;
+                        _mainWindow.ControlShuffle.BorderBrush = palette.ReadableAccentBrush;
                     
                     // Apply to Seekbar
-                    _mainWindow.Seekbar.Foreground = readableBrush;
+                    _mainWindow.Seekbar.Foreground = palette.AccentBrush;
 
                     // Apply to Glow effect
                     if (_mainWindow.SongImageGlow != null)
                     {
-                        _mainWindow.SongImageGlow.Color = activeBrush.Color;
+                        _mainWindow.SongImageGlow.Color = palette.AccentBrush.Color;
                         _mainWindow.SongImageGlow.Opacity = 0.6;
                         _mainWindow.SongImageGlow.BlurRadius = 25;
                         _mainWindow.SongImageGlow.ShadowDepth = 0;
                     }
                     
                     // Apply to placeholder
-                    _mainWindow.SongImagePlaceholder.Foreground = readableBrush;
+                    _mainWindow.SongImagePlaceholder.Foreground = palette.ReadableAccentBrush;
 
                     _mainWindow.ViewModel.NowPlaying.UpdateForegrounds();
                 }
@@ -122,7 +124,7 @@ namespace FluentFlyoutWPF.Classes.Utils
 
                 if (notifyOthers)
                 {
-                    WeakReferenceMessenger.Default.Send(new UpdateAccentColorMessage());
+                    _notifyAccentChanged();
                 }
             };
 

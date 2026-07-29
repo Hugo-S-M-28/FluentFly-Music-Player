@@ -1,6 +1,7 @@
 using System.Xml.Serialization;
 using System.Reflection;
 using CommunityToolkit.Mvvm.Messaging;
+using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyoutWPF.Classes.Messages;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
@@ -103,6 +104,49 @@ public class UserSettingsPlaybackSourceModeTests
     }
 
     [Fact]
+    public void CompleteInitialization_PreservesPortableEnvironmentPaths()
+    {
+        UserSettings settings = Deserialize(
+            """
+            <UserSettings>
+              <MusicLibraryFolders>
+                <string>%USERPROFILE%\Music</string>
+              </MusicLibraryFolders>
+              <ExcludedLibraryPaths>
+                <string>%USERPROFILE%\Music\Ignore</string>
+              </ExcludedLibraryPaths>
+            </UserSettings>
+            """);
+
+        settings.CompleteInitialization();
+
+        Assert.Equal(
+            EnvironmentPathResolver.UserMusicPath,
+            Assert.Single(settings.MusicLibraryFolders));
+        Assert.Equal(
+            @"%USERPROFILE%\Music\Ignore",
+            Assert.Single(settings.ExcludedLibraryPaths));
+    }
+
+    [Fact]
+    public void CompleteInitialization_RemovesResolvedDuplicatePaths()
+    {
+        Assert.True(EnvironmentPathResolver.TryResolve(
+            EnvironmentPathResolver.UserMusicPath,
+            out string resolvedMusicPath));
+
+        UserSettings settings = new();
+        settings.MusicLibraryFolders.Add(EnvironmentPathResolver.UserMusicPath);
+        settings.MusicLibraryFolders.Add(resolvedMusicPath);
+
+        settings.CompleteInitialization();
+
+        Assert.Equal(
+            EnvironmentPathResolver.UserMusicPath,
+            Assert.Single(settings.MusicLibraryFolders));
+    }
+
+    [Fact]
     public void DeserializedSettings_RestoreExcludedLibraryPaths()
     {
         UserSettings settings = Deserialize(
@@ -193,6 +237,7 @@ public class UserSettingsPlaybackSourceModeTests
         {
             UserSettings settings = new();
             settings.CompleteInitialization();
+            using var coordinator = SettingsCoordinatorTestHarness.Create(settings);
 
             settings.TaskbarWidgetPadding = !settings.TaskbarWidgetPadding;
 
@@ -230,6 +275,7 @@ public class UserSettingsPlaybackSourceModeTests
         {
             UserSettings settings = new();
             settings.CompleteInitialization();
+            using var coordinator = SettingsCoordinatorTestHarness.Create(settings);
 
             settings.TaskbarWidgetPosition = (settings.TaskbarWidgetPosition == 0) ? 1 : 0;
 
@@ -251,6 +297,7 @@ public class UserSettingsPlaybackSourceModeTests
         {
             UserSettings settings = new();
             settings.CompleteInitialization();
+            using var coordinator = SettingsCoordinatorTestHarness.Create(settings);
 
             settings.TaskbarWidgetControlsPosition = (settings.TaskbarWidgetControlsPosition == 0) ? 1 : 0;
 

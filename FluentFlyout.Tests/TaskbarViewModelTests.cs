@@ -1,14 +1,17 @@
-using FluentFlyout.Classes.Settings;
 using FluentFlyout.Windows;
 using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.ViewModels;
+using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using FluentFlyoutWPF.Windows;
 using System.Windows;
 using System.Windows.Media;
 using Windows.Media.Control;
 using Xunit;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace FluentFlyout.Tests;
 
@@ -20,6 +23,45 @@ public sealed class TaskbarViewModelsCollectionDefinition
 [Collection("TaskbarViewModels")]
 public class TaskbarWidgetViewModelTests
 {
+    [Fact]
+    public void Model_CachesTextMeasurementsAndCalculatesControlPlacement()
+    {
+        var model = new TaskbarWidgetControlModel();
+        int measurementCalls = 0;
+
+        model.UpdateTextMetrics(
+            "Song",
+            "Artist",
+            text =>
+            {
+                measurementCalls++;
+                return text.Length * 10;
+            });
+        model.UpdateTextMetrics(
+            "Song",
+            "Artist",
+            _ =>
+            {
+                measurementCalls++;
+                return 0;
+            });
+
+        TaskbarWidgetLayout size = model.CalculateLayout(controlsEnabled: true);
+        TaskbarWidgetControlsLayout left = model.CalculateControlsLayout(
+            controlsEnabled: true,
+            controlsPosition: 0);
+        TaskbarWidgetControlsLayout right = model.CalculateControlsLayout(
+            controlsEnabled: true,
+            controlsPosition: 1);
+
+        Assert.Equal(2, measurementCalls);
+        Assert.True(size.AvailableTextWidth > 0);
+        Assert.Equal(0, left.ControlsColumn);
+        Assert.Equal(96, left.LeftControlsWidth);
+        Assert.Equal(6, right.ControlsColumn);
+        Assert.Equal(96, right.RightControlsWidth);
+    }
+
     [Fact]
     public void ClearPlayback_ResetsBindableState()
     {
@@ -82,7 +124,7 @@ public class TaskbarWidgetViewModelTests
         Assert.Equal(expectedVisibility, viewModel.ProgressVisibility);
     }
 
-    private static TaskbarWidgetViewModel CreateWidgetViewModel(
+    private static TaskbarWidgetControlViewModel CreateWidgetViewModel(
         FakePlaybackService? playbackService = null,
         FakePlaybackSourceResolver? playbackSourceResolver = null,
         FakeSettingsService? settingsService = null)
@@ -91,7 +133,11 @@ public class TaskbarWidgetViewModelTests
         playbackSourceResolver ??= new FakePlaybackSourceResolver();
         settingsService ??= new FakeSettingsService();
 
-        return new TaskbarWidgetViewModel(playbackService, playbackSourceResolver, settingsService);
+        return new TaskbarWidgetControlViewModel(
+            playbackService,
+            playbackSourceResolver,
+            settingsService,
+            new StrongReferenceMessenger());
     }
 }
 
@@ -101,7 +147,10 @@ public class TaskbarVisualizerViewModelTests
     [Fact]
     public void UpdateBackground_StoresBindableImage()
     {
-        var viewModel = new TaskbarVisualizerViewModel(new FakeWindowManager(), new FakeSettingsService());
+        var viewModel = new TaskbarVisualizerViewModel(
+            new FakeWindowManager(),
+            new FakeSettingsService(),
+            new StrongReferenceMessenger());
         var image = new DrawingImage();
 
         viewModel.UpdateBackground(image);
@@ -121,7 +170,10 @@ public class TaskbarVisualizerViewModelTests
             }
         };
         var windowManager = new FakeWindowManager();
-        var viewModel = new TaskbarVisualizerViewModel(windowManager, settingsService);
+        var viewModel = new TaskbarVisualizerViewModel(
+            windowManager,
+            settingsService,
+            new StrongReferenceMessenger());
 
         viewModel.OpenSettingsCommand.Execute(null);
 
@@ -139,7 +191,7 @@ public class TaskbarVisualizerViewModelTests
         public void ShowManageLibrary() { }
         public TaskbarWindow ShowTaskbarWindow() => throw new NotSupportedException();
         public TaskbarWindow RecreateTaskbarWindow() => throw new NotSupportedException();
-        public NextUpWindow ShowNextUp(string title, string artist, System.Windows.Media.Imaging.BitmapImage? thumbnail, NextUpDisplayMode displayMode = NextUpDisplayMode.UpNext, bool autoClose = true) => throw new NotSupportedException();
+        public NextUpWindow CreateNextUp(FluentFlyoutWPF.Models.WindowsModels.NextUpPresentation presentation) => throw new NotSupportedException();
         public LockWindow GetOrCreateLockWindow() => throw new NotSupportedException();
     }
 }

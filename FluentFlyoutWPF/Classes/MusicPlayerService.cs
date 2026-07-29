@@ -10,7 +10,7 @@ using Windows.Storage.Streams;
 using System.Threading.Tasks;
 using NAudio.Wave;
 using FluentFlyoutWPF.Models;
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.Classes;
 
@@ -34,23 +34,11 @@ public enum QueueUndoActionKind
 public class MusicPlayerService : ObservableObject, IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static MusicPlayerService? _instance;
-    private static readonly object _instanceLock = new();
-
-    public static MusicPlayerService Instance
-    {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_instanceLock)
-                {
-                    _instance ??= new MusicPlayerService();
-                }
-            }
-            return _instance;
-        }
-    }
+    private readonly ISettingsService _settingsService;
+    private readonly LibraryManager _libraryManager;
+    private readonly AppVolumeService _appVolumeService;
+    private readonly EqualizerService _equalizerService;
+    private readonly SmtcService _smtcService;
 
     private IWavePlayer? _waveOut;
     private WaveStream? _audioStream;
@@ -123,10 +111,10 @@ public class MusicPlayerService : ObservableObject, IDisposable
                 _lastFiredUpcomingTrackKey = ""; // Reset upcoming tracking key
                 if (value != null && value.AlbumArt == null)
                 {
-                    value.AlbumArt = LibraryManager.Instance.GetAlbumArt(value, 400);
+                    value.AlbumArt = _libraryManager.GetAlbumArt(value, 400);
                 }
                 OnPropertyChanged(nameof(CurrentTrack));
-                _ = SmtcService.Instance.UpdateMetadataAsync(value, CurrentPosition, TotalDuration);
+                _ = _smtcService.UpdateMetadataAsync(value, CurrentPosition, TotalDuration);
                 LoadLyrics(value);
                 OnPropertyChanged(nameof(CurrentLyricLine)); // Notify lyrics cleared/changed
                 TrackChanged?.Invoke(this, EventArgs.Empty);
@@ -146,11 +134,11 @@ public class MusicPlayerService : ObservableObject, IDisposable
                 
                 if (_isPlaying)
                 {
-                    Volume = SettingsManager.Current.Volume;
+                    Volume = _settingsService.Current.Volume;
                 }
 
                 OnPropertyChanged(nameof(IsPlaying));
-                SmtcService.Instance.UpdatePlaybackStatus(value);
+                _smtcService.UpdatePlaybackStatus(value);
             }
         }
     }
@@ -182,9 +170,9 @@ public class MusicPlayerService : ObservableObject, IDisposable
             _volume = clamped;
             OnPropertyChanged(nameof(Volume));
 
-            AppVolumeService.Instance.SetVolume(_volume);
+            _appVolumeService.SetVolume(_volume);
 
-            SettingsManager.Current.Volume = _volume;
+            _settingsService.Current.Volume = _volume;
             QueueVolumeSettingsSave();
         }
     }
@@ -457,14 +445,14 @@ public class MusicPlayerService : ObservableObject, IDisposable
 
                     if (File.Exists(trackPath))
                     {
-                        var existing = LibraryManager.Instance.Tracks.FirstOrDefault(t => t.FilePath == trackPath);
+                        var existing = _libraryManager.Tracks.FirstOrDefault(t => t.FilePath == trackPath);
                         if (existing != null)
                         {
                             importedTracks.Add(existing);
                         }
                         else
                         {
-                            var newTrack = LibraryManager.Instance.ExtractMetadata(trackPath);
+                            var newTrack = _libraryManager.ExtractMetadata(trackPath);
                             importedTracks.Add(newTrack);
                         }
                     }
@@ -534,8 +522,18 @@ public class MusicPlayerService : ObservableObject, IDisposable
         QueueChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private MusicPlayerService()
+    public MusicPlayerService(
+        ISettingsService settingsService,
+        LibraryManager libraryManager,
+        AppVolumeService appVolumeService,
+        EqualizerService equalizerService,
+        SmtcService smtcService)
     {
+        _settingsService = settingsService;
+        _libraryManager = libraryManager;
+        _appVolumeService = appVolumeService;
+        _equalizerService = equalizerService;
+        _smtcService = smtcService;
         _positionTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(100)
@@ -543,19 +541,53 @@ public class MusicPlayerService : ObservableObject, IDisposable
         _positionTimer.Tick += PositionTimer_Tick;
 
         // Reset upcoming tracking key on queue changes
-        QueueChanged += (s, e) => _lastFiredUpcomingTrackKey = "";
+        QueueChanged += OnQueueChanged;
 
         // Restore volume from settings
-        _volume = SettingsManager.Current.Volume;
+        _volume = _settingsService.Current.Volume;
 
         // Setup SMTC events
-        SmtcService.Instance.PlayRequested += (s, e) => System.Windows.Application.Current.Dispatcher.Invoke(Play);
-        SmtcService.Instance.PauseRequested += (s, e) => System.Windows.Application.Current.Dispatcher.Invoke(Pause);
-        SmtcService.Instance.NextRequested += (s, e) => System.Windows.Application.Current.Dispatcher.Invoke(() => PlayNext());
-        SmtcService.Instance.PreviousRequested += (s, e) => System.Windows.Application.Current.Dispatcher.Invoke(() => PlayPrevious());
-        SmtcService.Instance.PositionChangeRequested += (s, pos) => System.Windows.Application.Current.Dispatcher.Invoke(() => Seek(pos));
-        SmtcService.Instance.ShuffleChangeRequested += (s, shuffle) => System.Windows.Application.Current.Dispatcher.Invoke(() => IsShuffleEnabled = shuffle);
-        SmtcService.Instance.RepeatModeChangeRequested += (s, mode) => System.Windows.Application.Current.Dispatcher.Invoke(() => 
+        _smtcService.PlayRequested += OnSmtcPlayRequested;
+        _smtcService.PauseRequested += OnSmtcPauseRequested;
+        _smtcService.NextRequested += OnSmtcNextRequested;
+        _smtcService.PreviousRequested += OnSmtcPreviousRequested;
+        _smtcService.PositionChangeRequested += OnSmtcPositionChangeRequested;
+        _smtcService.ShuffleChangeRequested += OnSmtcShuffleChangeRequested;
+        _smtcService.RepeatModeChangeRequested += OnSmtcRepeatModeChangeRequested;
+
+        // Listen for metadata updates from external editing windows
+        _libraryManager.TrackMetadataUpdated += OnTrackMetadataUpdated;
+        _libraryManager.TrackLyricsUpdated += OnTrackLyricsUpdated;
+
+        // Two-way sync with Windows Volume Mixer
+        _appVolumeService.VolumeChanged += OnAppVolumeChanged;
+    }
+
+    private void OnQueueChanged(object? sender, EventArgs e) =>
+        _lastFiredUpcomingTrackKey = "";
+
+    private void OnSmtcPlayRequested(object? sender, EventArgs e) =>
+        System.Windows.Application.Current.Dispatcher.Invoke(Play);
+
+    private void OnSmtcPauseRequested(object? sender, EventArgs e) =>
+        System.Windows.Application.Current.Dispatcher.Invoke(Pause);
+
+    private void OnSmtcNextRequested(object? sender, EventArgs e) =>
+        System.Windows.Application.Current.Dispatcher.Invoke(() => PlayNext());
+
+    private void OnSmtcPreviousRequested(object? sender, EventArgs e) =>
+        System.Windows.Application.Current.Dispatcher.Invoke(() => PlayPrevious());
+
+    private void OnSmtcPositionChangeRequested(object? sender, TimeSpan position) =>
+        System.Windows.Application.Current.Dispatcher.Invoke(() => Seek(position));
+
+    private void OnSmtcShuffleChangeRequested(object? sender, bool shuffle) =>
+        System.Windows.Application.Current.Dispatcher.Invoke(() => IsShuffleEnabled = shuffle);
+
+    private void OnSmtcRepeatModeChangeRequested(
+        object? sender,
+        MediaPlaybackAutoRepeatMode mode) =>
+        System.Windows.Application.Current.Dispatcher.Invoke(() =>
         {
             RepeatMode = mode switch
             {
@@ -565,37 +597,38 @@ public class MusicPlayerService : ObservableObject, IDisposable
             };
         });
 
-        // Listen for metadata updates from external editing windows
-        LibraryManager.Instance.TrackMetadataUpdated += (s, track) => 
+    private void OnTrackMetadataUpdated(object? sender, TrackModel track)
+    {
+        if (CurrentTrack?.FilePath != track.FilePath)
         {
-            if (CurrentTrack?.FilePath == track.FilePath)
-            {
-                _ = SmtcService.Instance.UpdateMetadataAsync(track, CurrentPosition, TotalDuration);
-                OnPropertyChanged(nameof(CurrentTrack));
-                TrackChanged?.Invoke(this, EventArgs.Empty);
-            }
-        };
+            return;
+        }
 
-        LibraryManager.Instance.TrackLyricsUpdated += (s, track) => 
-        {
-            if (CurrentTrack?.FilePath == track.FilePath)
-            {
-                LoadLyrics(track);
-                OnPropertyChanged(nameof(CurrentLyricLine));
-            }
-        };
+        _ = _smtcService.UpdateMetadataAsync(track, CurrentPosition, TotalDuration);
+        OnPropertyChanged(nameof(CurrentTrack));
+        TrackChanged?.Invoke(this, EventArgs.Empty);
+    }
 
-        // Two-way sync with Windows Volume Mixer
-        AppVolumeService.Instance.VolumeChanged += (s, vol) => 
+    private void OnTrackLyricsUpdated(object? sender, TrackModel track)
+    {
+        if (CurrentTrack?.FilePath == track.FilePath)
         {
-            if (Math.Abs(_volume - vol) > 0.01f) // Avoid feedback loop
-            {
-                _volume = vol;
-                OnPropertyChanged(nameof(Volume));
-                SettingsManager.Current.Volume = _volume;
-                QueueVolumeSettingsSave();
-            }
-        };
+            LoadLyrics(track);
+            OnPropertyChanged(nameof(CurrentLyricLine));
+        }
+    }
+
+    private void OnAppVolumeChanged(object? sender, float volume)
+    {
+        if (Math.Abs(_volume - volume) <= 0.01f)
+        {
+            return;
+        }
+
+        _volume = volume;
+        OnPropertyChanged(nameof(Volume));
+        _settingsService.Current.Volume = _volume;
+        QueueVolumeSettingsSave();
     }
 
     private void QueueVolumeSettingsSave(int delayMilliseconds = 250)
@@ -612,7 +645,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
                 await Task.Delay(delayMilliseconds, token);
                 if (!token.IsCancellationRequested)
                 {
-                    SettingsManager.SaveSettings();
+                    _settingsService.Save();
                 }
             }
             catch (OperationCanceledException)
@@ -627,7 +660,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
 
     private void UpdateSmtcShuffleRepeat()
     {
-        if (!SettingsManager.Current.SystemMediaControlEnabled) return;
+        if (!_settingsService.Current.SystemMediaControlEnabled) return;
         
         var smtcRepeat = _repeatMode switch
         {
@@ -635,7 +668,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             RepeatMode.All => MediaPlaybackAutoRepeatMode.List,
             _ => MediaPlaybackAutoRepeatMode.None
         };
-        SmtcService.Instance.UpdateShuffleRepeat(_isShuffleEnabled, smtcRepeat);
+        _smtcService.UpdateShuffleRepeat(_isShuffleEnabled, smtcRepeat);
     }
 
 
@@ -689,9 +722,9 @@ public class MusicPlayerService : ObservableObject, IDisposable
             UpdateCurrentLyricLine();
 
             // Update SMTC Timeline occasionally
-            if (SettingsManager.Current.SystemMediaControlEnabled)
+            if (_settingsService.Current.SystemMediaControlEnabled)
             {
-                SmtcService.Instance.UpdateTimeline(CurrentPosition, TotalDuration);
+                _smtcService.UpdateTimeline(CurrentPosition, TotalDuration);
             }
 
             // Check if upcoming track is due (anticipation flyout)
@@ -744,7 +777,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             return;
         }
 
-        if (!SettingsManager.Current.InternalPlayerEnabled)
+        if (!_settingsService.Current.InternalPlayerEnabled)
         {
             Logger.Warn("Internal player is disabled in settings. Ignoring play request.");
             return;
@@ -798,7 +831,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             return;
         }
 
-        if (!SettingsManager.Current.InternalPlayerEnabled)
+        if (!_settingsService.Current.InternalPlayerEnabled)
         {
             Logger.Warn("Internal player is disabled in settings. Ignoring play request.");
             return;
@@ -1038,21 +1071,21 @@ public class MusicPlayerService : ObservableObject, IDisposable
             sampleProvider = readerStream.ToSampleProvider();
 
             // Apply equalizer processing
-            var equalized = new EqualizerSampleProvider(sampleProvider);
+            var equalized = new EqualizerSampleProvider(sampleProvider, _equalizerService);
 
             // Wrap with aggregator for FFT (after EQ so visualizer shows equalized output)
             _sampleAggregator = new SampleAggregator(equalized);
-            _sampleAggregator.FftCalculated += (s, data) => FftDataAvailable?.Invoke(this, data);
+            _sampleAggregator.FftCalculated += OnFftCalculated;
 
             _waveOut = new WaveOutEvent();
             _waveOut.Init(_sampleAggregator);
             _waveOut.PlaybackStopped += WaveOut_PlaybackStopped;
 
-            SmtcService.Instance.UpdatePlaybackStatus(true);
+            _smtcService.UpdatePlaybackStatus(true);
             
             // Refresh session to ensure AppVolumeService binds to the new audio stream
-            AppVolumeService.Instance.RefreshSession();
-            AppVolumeService.Instance.SetVolume(Volume);
+            _appVolumeService.RefreshSession();
+            _appVolumeService.SetVolume(Volume);
         }
         catch (Exception ex)
         {
@@ -1198,7 +1231,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             IsPlaying = false;
             ResetStallDetection();
             _positionTimer?.Stop();
-            SmtcService.Instance.UpdateTimeline(CurrentPosition, TotalDuration);
+            _smtcService.UpdateTimeline(CurrentPosition, TotalDuration);
             Logger.Debug("Playback paused");
         }
     }
@@ -1247,7 +1280,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
         StopInternal();
         CurrentTrack = null;
         _currentQueueIndex = -1;
-        SmtcService.Instance.UpdatePlaybackStatus(false);
+        _smtcService.UpdatePlaybackStatus(false);
         Logger.Info("Playback stopped");
     }
 
@@ -1283,6 +1316,12 @@ public class MusicPlayerService : ObservableObject, IDisposable
 
     private void CleanupPlayback()
     {
+        if (_sampleAggregator is not null)
+        {
+            _sampleAggregator.FftCalculated -= OnFftCalculated;
+            _sampleAggregator = null;
+        }
+
         if (_audioStream != null)
         {
             try
@@ -1296,12 +1335,12 @@ public class MusicPlayerService : ObservableObject, IDisposable
             finally
             {
                 _audioStream = null;
-                // Force a small collect to ensure COM objects from MediaFoundation are released
-                // This is specifically helpful for .m4a and .flac files on Windows
-                GC.Collect(1); 
             }
         }
     }
+
+    private void OnFftCalculated(object? sender, float[] data) =>
+        FftDataAvailable?.Invoke(this, data);
 
     /// <summary>
     /// Play next track in queue.
@@ -1428,9 +1467,9 @@ public class MusicPlayerService : ObservableObject, IDisposable
                 ResetStallDetection();
                 OnPropertyChanged(nameof(CurrentPosition));
 
-                if (SettingsManager.Current.SystemMediaControlEnabled)
+                if (_settingsService.Current.SystemMediaControlEnabled)
                 {
-                    SmtcService.Instance.UpdateTimeline(CurrentPosition, TotalDuration);
+                    _smtcService.UpdateTimeline(CurrentPosition, TotalDuration);
                 }
 
                 if (resumePlayback)
@@ -1518,18 +1557,22 @@ public class MusicPlayerService : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        QueueChanged -= OnQueueChanged;
+        _libraryManager.TrackMetadataUpdated -= OnTrackMetadataUpdated;
+        _libraryManager.TrackLyricsUpdated -= OnTrackLyricsUpdated;
+        _appVolumeService.VolumeChanged -= OnAppVolumeChanged;
+        _smtcService.PlayRequested -= OnSmtcPlayRequested;
+        _smtcService.PauseRequested -= OnSmtcPauseRequested;
+        _smtcService.NextRequested -= OnSmtcNextRequested;
+        _smtcService.PreviousRequested -= OnSmtcPreviousRequested;
+        _smtcService.PositionChangeRequested -= OnSmtcPositionChangeRequested;
+        _smtcService.ShuffleChangeRequested -= OnSmtcShuffleChangeRequested;
+        _smtcService.RepeatModeChangeRequested -= OnSmtcRepeatModeChangeRequested;
         _saveVolumeCts?.Cancel();
         _saveVolumeCts?.Dispose();
         _positionTimer?.Stop();
         StopInternal();
         _positionTimer = null;
-        lock (_instanceLock)
-        {
-            if (_instance == this)
-            {
-                _instance = null;
-            }
-        }
         GC.SuppressFinalize(this);
     }
 

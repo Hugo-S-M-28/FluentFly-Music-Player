@@ -1,7 +1,6 @@
 // Copyright © 2024-2026 The FluentFlyout Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using FluentFlyout.Classes.Settings;
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
@@ -97,31 +96,7 @@ internal static class BitmapHelper
 
     private static int _currentHashCode = 0;
     private static readonly AsyncLocal<int> _currentHashCodeContext = new();
-    private static volatile bool _hasAlbumArt;
-
-    // current or latest dominant colors
-    private static List<SolidColorBrush>? _currentDominantColors;
     private readonly record struct ColorSample(byte R, byte G, byte B, double Weight);
-
-    public static List<SolidColorBrush> SavedDominantColors
-    {
-        get => _currentDominantColors ??= [];
-    }
-
-    public static void SetSavedDominantColors(List<SolidColorBrush> colors)
-    {
-        _currentDominantColors = colors;
-    }
-
-    public static bool HasAlbumArt
-    {
-        get => _hasAlbumArt;
-    }
-
-    public static void SetHasAlbumArt(bool hasAlbumArt)
-    {
-        _hasAlbumArt = hasAlbumArt;
-    }
 
     public static int GetStableThumbnailHash(IRandomAccessStreamReference thumbnail)
         => GetStableThumbnailHashAsync(thumbnail).GetAwaiter().GetResult();
@@ -187,7 +162,6 @@ internal static class BitmapHelper
         {
             _currentHashCode = 0;
             _currentHashCodeContext.Value = 0;
-            _hasAlbumArt = false;
             return;
         }
 
@@ -196,7 +170,6 @@ internal static class BitmapHelper
         _thumbnailCache.Set(hashCode, image);
         _currentHashCode = hashCode;
         _currentHashCodeContext.Value = hashCode;
-        _hasAlbumArt = true;
     }
 
     internal static BitmapImage? GetThumbnail(IRandomAccessStreamReference? thumbnail, int maxThumbnailSize = _maxThumbnailSize)
@@ -216,7 +189,6 @@ internal static class BitmapHelper
         {
             _currentHashCode = hashCode;
             _currentHashCodeContext.Value = hashCode;
-            _hasAlbumArt = true;
             return cachedImage;
         }
         await using (var imageStream = await OpenThumbnailReadStreamAsync(thumbnail).ConfigureAwait(false))
@@ -236,7 +208,6 @@ internal static class BitmapHelper
 
             _currentHashCode = hashCode;
             _currentHashCodeContext.Value = hashCode;
-            _hasAlbumArt = true;
             return image;
         }
     }
@@ -286,20 +257,17 @@ internal static class BitmapHelper
 
         if (_dominantColorsCache.TryGetValue(hashCode.ToString(), out var cachedColors) && cachedColors != null)
         {
-            _currentDominantColors = cachedColors;
-            return _currentDominantColors;
+            return cachedColors;
         }
 
         // convert BitmapImage to BGRA byte array
         if (!_thumbnailCache.TryGetValue(hashCode, out var sourceBitmap) || sourceBitmap == null)
         {
             Logger.Warn($"Thumbnail cache miss while extracting dominant colors");
-            return _currentDominantColors ?? [];
+            return [];
         }
 
-        var result = GetDominantColors(sourceBitmap, colorCount, hashCode.ToString(), maxIterations);
-        _currentDominantColors = result;
-        return result;
+        return GetDominantColors(sourceBitmap, colorCount, hashCode.ToString(), maxIterations);
     }
 
     public static List<SolidColorBrush> GetDominantColors(BitmapSource image, int colorCount, string cacheKey, int maxIterations = 15)

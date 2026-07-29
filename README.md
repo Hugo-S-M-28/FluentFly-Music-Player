@@ -1,91 +1,57 @@
 # FluentFlyout - Reproductor de Música Moderno
 
 ![.NET](https://img.shields.io/badge/.NET-10.0-purple.svg?logo=dotnet&logoColor=white)
+![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2011%20%7C%2010-blue.svg?logo=windows&logoColor=white)
+![Licencia](https://img.shields.io/badge/Licencia-GPL--3.0-green.svg)
 
 ## 🎵 Descripción
 
-**FluentFlyout** es un reproductor de música y controlador de medios de última generación para Windows, diseñado con los principios de **Fluent Design** de Microsoft. Ofrece una experiencia visualmente impresionante y fluida, integrándose perfectamente con la estética de Windows 11 mediante efectos de **Mica** y **Acrylic**.
+**FluentFlyout** es un reproductor de música local y controlador de sesiones multimedia para Windows, diseñado con los principios de **Fluent Design** de Microsoft. Ofrece una experiencia visualmente impresionante y fluida con efectos de **Mica** y **Acrylic**, integrándose perfectamente con la estética de Windows 11 y Windows 10.
+
+La aplicación no solo funciona como un reproductor de música interno con soporte para múltiples formatos y gestión de biblioteca, sino que también actúa como un controlador universal para cualquier sesión de medios activa en el sistema (Spotify, YouTube, navegadores, etc.) a través de los **Global System Media Transport Controls (GSMTC)**.
 
 > [!NOTE]
-> Este proyecto es un fork de [unchihugo/FluentFlyout](https://github.com/unchihugo/FluentFlyout), con mejoras significativas en la arquitectura (MVVM completo), personalización y soporte para el reproductor interno.
-
-La aplicación no solo funciona como un reproductor interno, sino que también actúa como un controlador universal para cualquier sesión de medios activa en el sistema (Spotify, YouTube, Navegadores, etc.), proporcionando un "Flyout" elegante para gestionar tu música sin interrumpir tu flujo de trabajo.
-
-### Identidad Visual
+> Este proyecto es una evolución y mejora de [unchihugo/FluentFlyout](https://github.com/unchihugo/FluentFlyout), extendido con reproductor local, escáner de biblioteca, visualizador de audio en la barra de tareas, ecualizador de 10 bandas y una arquitectura MVVM limpia con inyección de dependencias.
 
 <p align="center">
-  <img src="logo-change.png" alt="FluentFlyout Logo" width="200"/>
+  <img src="FluentFlyoutWPF/Resources/logo-change.png" alt="Logotipo de FluentFlyout" width="180" />
 </p>
-
----
-
-## 🙏 Reconocimiento al Creador Original
-
-Este proyecto es una evolución y mejora de **[FluentFlyout](https://github.com/unchihugo/FluentFlyout)**, desarrollado originalmente por **[unchihugo](https://github.com/unchihugo)**.
-
-Queremos dar todo el crédito al autor original por la idea innovadora y la base técnica que hizo posible este reproductor. Si te gusta esta aplicación, por favor considera darle una estrella a su repositorio original para apoyar su trabajo.
 
 ---
 
 ## ✨ Características Principales
 
 - **Diseño Premium**: Interfaz moderna con efectos de transparencia (Mica/Acrylic), gradientes dinámicos y animaciones fluidas basadas en WPF.
-- **Control Universal de Medios**: Integración bidireccional y en tiempo real con el Servicio Global de Control de Transporte de Medios (GSMTC) de Windows para controlar Spotify, YouTube, navegadores, etc.
+- **Control Universal de Medios**: Integración bidireccional y en tiempo real con el Servicio Global de Control de Transporte de Medios (GSMTC) de Windows para controlar Spotify, YouTube, navegadores y reproductores externos.
 - **Ecualizador de 10 Bandas**: Procesamiento de audio integrado con ecualización de 10 bandas de frecuencia (desde 31 Hz hasta 16 kHz) con preajustes integrados (Pop, Rock, Jazz, etc.) y guardado de ganancias personalizadas.
 - **Visualizador de Espectro en la Barra de Tareas**: Visualizador FFT interactivo integrado en el widget de la barra de tareas con ajustes de cantidad de barras, sensibilidad, picos de audio, efecto espejo y alineación.
-- **Soporte de Formatos de Audio Avanzados**: Reproducción directa y nativa de archivos sin pérdida **FLAC**, además de **Ogg Vorbis**, **Opus**, **MP3** (NLayer) y formatos estándar de Windows.
-- **Gestor de Biblioteca de Música (`LibraryManager`)**: Escaneo inteligente en segundo plano, monitoreo de directorios en tiempo real con `FileSystemWatcher`, persistencia en base de datos JSON (`library.json`) y caché de portadas basada en hash MD5.
+- **Soporte de Formatos de Audio Avanzados**: Reproducción directa y nativa de archivos sin pérdida **FLAC**, además de **Ogg Vorbis**, **Opus**, **MP3** (NLayer), **WAV**, **AAC** y formatos estándar de Windows.
+- **Gestor de Biblioteca de Música (`LibraryManager`)**: Escaneo inteligente en segundo plano, monitoreo de directorios en tiempo real con `FileSystemWatcher`, persistencia en caché local (`library.json`) y caché de portadas basada en hash MD5.
 - **Letras Sincronizadas (LRC)**: Soporte para lectura e incrustación de letras en las pistas de audio, con carga de archivos de letras externos con formato `.lrc` sincronizado.
 - **Internacionalización y Soporte Multi-idioma**: Traducido a múltiples idiomas (Español, Inglés, Chino, Ruso, Vietnamita, Turco, etc.) gestionado por un componente de localización dinámica.
-- **Arquitectura MVVM Limpia**: Refactorización completa utilizando `CommunityToolkit.Mvvm` y contenedor de Inyección de Dependencias de Microsoft para un mantenimiento ágil.
-- **Notificaciones "Next Up"**: Ventanas emergentes de aviso previo sobre la siguiente pista en reproducción.
-
----
-
-## 🛠️ Tecnologías
-
-- **Lenguaje y Runtime**: C# / .NET 10 (WPF)
-- **Motor de Audio**:
-  - [NAudio](https://github.com/naudio/NAudio) - Motor de reproducción y procesamiento.
-  - [BunLabs.NAudio.Flac](https://github.com/BunLabs/BunLabs.NAudio.Flac) - Decodificación FLAC.
-  - [NAudio.Vorbis](https://github.com/naudio/NAudio.Vorbis) - Decodificación Ogg Vorbis.
-  - [Concentus](https://github.com/losttech/Concentus) & [Concentus.Oggfile](https://github.com/losttech/Concentus) - Decodificación de audio Opus.
-- **Librerías de Diseño e Interfaz**:
-  - [WPF-UI](https://github.com/lepoco/wpfui) - Componentes visuales y controles de diseño Fluent.
-  - [MicaWPF](https://github.com/SimpLeischa/MicaWPF) - Soporte avanzado para efectos Mica y Acrylic de Windows 11.
-- **Metadatos y Utilidades**:
-  - [TagLibSharp](https://github.com/mono/taglib-sharp) - Lectura y escritura de etiquetas/metadatos e imágenes incrustadas.
-  - [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/WindowsCommunityToolkit) - Patrón MVVM reactivo.
-  - [NLog](https://github.com/NLog/NLog) - Registro y monitoreo de eventos en el sistema.
-
----
-
-## 🚀 Instalación y Uso
-
-### Requisitos
-
-- Windows 10 (1809+) o Windows 11.
-- .NET 10.0 Runtime o SDK.
-
-### Ejecución desde el código
-
-1. Clonar el repositorio:
-
-   ```bash
-   git clone https://github.com/Hugo-S-M-28/Reproductor-Musica.git
-   ```
-
-2. Abrir `FluentFlyout.sln` en Visual Studio 2022 o 2026.
-3. Restaurar los paquetes NuGet.
-4. Establecer `FluentFlyoutWPF` como proyecto de inicio y presionar `F5`.
+- **Arquitectura MVVM Limpia**: Refactorización completa utilizando `CommunityToolkit.Mvvm` y contenedor de Inyección de Dependencias de Microsoft (`Microsoft.Extensions.DependencyInjection`).
+- **Notificaciones "Next Up" & Teclado Multimedia**: Hooks de bajo nivel para teclas multimedia del sistema y ventanas emergentes informativas sobre la siguiente pista.
 
 ---
 
 ## 🏗️ Arquitectura y Funcionamiento Interno
 
-### Diagrama de Arquitectura
+### Diagrama de Arquitectura de Servicios
 
-El siguiente diagrama ilustra cómo fluyen los datos y eventos a través de las diferentes capas de la aplicación, desde las integraciones con el sistema operativo hasta la interfaz de usuario.
+```mermaid
+flowchart LR
+    OS["Windows GSMTC · Win32"] --> EXT["Sesiones externas (Spotify/Web)"]
+    DISK["Carpetas de música"] --> LIB["LibraryManager"]
+    LIB --> PLAY["PlaybackService"]
+    EXT --> RES["PlaybackSourceResolverService"]
+    PLAY --> RES
+    RES --> NP["NowPlayingViewModel"]
+    NP --> PAGES["Páginas y Controles WPF"]
+    SET["ISettingsService"] --> VM["ViewModels"]
+    VM --> PAGES
+```
+
+### Diagrama Detallado de Capas del Sistema
 
 ```mermaid
 graph TD
@@ -100,7 +66,7 @@ graph TD
         MPS["MusicPlayerService<br/>(Reproductor Interno)"]
         SHS["SystemHookService<br/>(Detecta teclas multimedia y volumen)"]
         HKS["HotKeyService<br/>(Global Hotkeys)"]
-        SM["SettingsManager<br/>(Persistencia SQLite/JSON)"]
+        SM["SettingsService<br/>(Persistencia JSON)"]
     end
 
     subgraph "Capa ViewModel (MVVM)"
@@ -132,125 +98,177 @@ graph TD
 
 #### 1. Sincronización de Medios Híbrida
 
-Una de las mayores fortalezas de FluentFlyout es su capacidad para manejar múltiples fuentes de audio simultáneamente. El `NowPlayingViewModel` actúa como un orquestador que:
+El sistema coordina fuentes de audio locales y externas mediante `PlaybackSourceResolverService`:
 
-- Prioriza el **reproductor interno** si hay una pista activa.
-- Conmuta automáticamente a **sesiones externas** (como Spotify o YouTube) cuando el reproductor interno está inactivo.
-- Escucha eventos del sistema para actualizar metadatos, imágenes de portada y la barra de progreso en tiempo real (cada 300ms).
+- Prioriza el **reproductor interno** si hay una pista de la biblioteca activa.
+- Conmuta automáticamente a **sesiones externas** (como Spotify o YouTube) cuando el reproductor interno está inactivo o pausado.
+- Escucha eventos del sistema para actualizar metadatos, imágenes de portada y la barra de progreso en tiempo real.
 
 #### 2. Integración de Nivel de Sistema
 
-La aplicación utiliza técnicas avanzadas de interoperabilidad con Windows para sentirse como una parte nativa del sistema:
+La aplicación utiliza técnicas de interoperabilidad con Windows para integrarse de forma nativa:
 
-- **Hooks de Bajo Nivel**: Mediante `SystemHookService`, la aplicación intercepta las teclas de volumen y multimedia para mostrar el Flyout de forma inteligente, incluso si la aplicación no tiene el foco.
-- **Mica y Transparencias**: Utiliza la API nativa de composición de Windows para aplicar efectos `Mica` y `Acrylic` que se adaptan al fondo de pantalla y al tema del sistema.
-- **DPI Awareness**: Cálculos precisos de posición para que el Flyout aparezca exactamente sobre la barra de tareas en cualquier monitor y resolución.
+- **Hooks de Bajo Nivel**: Mediante `SystemHookService`, intercepta teclas de volumen y multimedia para mostrar el Flyout de forma inteligente.
+- **Mica y Transparencias**: Utiliza la API de composición de Windows para aplicar efectos `Mica` y `Acrylic` adaptados al tema del sistema.
+- **DPI Awareness**: Cálculos precisos de posición para situar el Flyout sobre la barra de tareas en cualquier monitor y resolución.
 
 #### 3. Ciclo de Vida del Flyout
 
-El Flyout no es solo una ventana; tiene una lógica de vida propia:
-
-- **Animaciones de Entrada/Salida**: Utiliza `DoubleAnimation` con funciones de suavizado (Easing) para aparecer de forma elegante.
-- **Auto-ocultado**: Un bucle de monitoreo (`RunFlyoutLoop`) comprueba si el ratón está sobre la ventana o si el usuario ha dejado de interactuar, cerrándola automáticamente tras un tiempo configurable.
+- **Animaciones de Entrada/Salida**: Transiciones dinámicas con suavizado (`Easing`) para aparecer de forma fluida.
+- **Auto-ocultado**: Monitoreo de interacción que oculta automáticamente la ventana tras un tiempo configurable.
 
 #### 4. Gestión de Estética Dinámica
 
-Cada vez que cambia una canción, se dispara un proceso de análisis:
-
-- Se extrae el color dominante de la portada del álbum.
-- Se aplican gradientes y colores de acento dinámicos a los controles (Play, Barra de progreso, etc.).
-- El fondo se desenfoca y se ajusta según el estilo seleccionado (Glassmorphism).
+- Extracción del color dominante de la portada del álbum actual.
+- Aplicación de gradientes y colores de acento dinámicos a los controles visuales.
 
 ---
 
-## 🏗️ Estructura del Proyecto
+## 📁 Estructura del Proyecto
 
-El proyecto sigue una estructura estricta de Model-View-ViewModel para garantizar la escalabilidad y facilidad de prueba:
+El proyecto sigue una estructura estricta de Model-View-ViewModel (MVVM):
 
-- **ViewModels**: Contiene `NowPlayingViewModel` y `UserSettings`, manejando la lógica de estado y sincronización de datos.
-- **Views**: Archivos XAML como `MainWindow` y `SettingsWindow` que definen la interfaz visual.
-- **Models**: Definiciones de datos como `TrackModel` y `LyricLine`.
-- **Classes/Services**: Lógica de bajo nivel para `MusicPlayerService`, `ExternalMediaService` y hooks del sistema.
+```text
+FluentFlyoutWPF/
+├─ Views/
+│  ├─ Pages/       # Biblioteca, Inicio, Fuentes externas, Ajustes de sistema
+│  ├─ Controls/    # Cola de reproducción, Selector de color, Widget de barra de tareas
+│  └─ Windows/     # Ecualizador, Gestión de biblioteca, Next Up, Bloqueo de pantalla
+├─ ViewModels/
+│  ├─ PagesViewsModels/
+│  ├─ ControlsViewsModels/
+│  └─ WindowsViewsModels/
+├─ Models/
+│  ├─ PagesModels/
+│  ├─ ControlsModels/
+│  └─ WindowsModels/
+├─ Services/       # Contratos y adaptadores de reproducción, sistema y ventanas
+├─ Classes/        # Reproductor, biblioteca, coordinadores y utilidades
+└─ Resources/      # Temas visuales, localización, iconos y convertidores XAML
+```
+
+### Convenciones de Capas MVVM
+
+| Vista (View) | ViewModel | Modelo (Model) |
+| :--- | :--- | :--- |
+| `Views/Pages/HomePage.xaml` | `HomePageViewModel` | `PagesModels/HomePageModel` |
+| `Views/Pages/LibraryPage.xaml` | `LibraryPageViewModel` | `PagesModels/LibraryPageModel` |
+| `Views/Pages/ExternalHomePage.xaml` | `ExternalHomePageViewModel` | `PagesModels/ExternalHomePageModel` |
+| `Views/Controls/PlaylistControl.xaml` | `PlaylistControlViewModel` | `ControlsModels/PlaylistControlModel` |
+| `Views/Controls/ColorPickerControl.xaml` | `ColorPickerControlViewModel` | `ControlsModels/ColorPickerControlModel` |
+| `Views/Windows/NextUpWindow.xaml` | `NextUpWindowViewModel` | `WindowsModels/NextUpWindowModel` |
+
+> **Regla de Código Limpio**: Las Vistas (`Views`) contienen únicamente inicialización de UI, bindings XAML, animaciones visuales y delegación de eventos al ViewModel. La lógica de negocio, estado y servicios reside exclusivamente en ViewModels y Servicios.
 
 ---
 
-## ⚙️ Configuración e Instalación
+## 🛠️ Tecnologías Utilizadas
 
-### 1. Requisitos Previos
+- **Lenguaje y Runtime**: C# / .NET 10 (WPF)
+- **Patrón MVVM & DI**: [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) y [Microsoft.Extensions.DependencyInjection](https://github.com/dotnet/runtime)
+- **Motor de Audio**:
+  - [NAudio](https://github.com/naudio/NAudio) - Motor principal de reproducción y procesamiento de audio.
+  - [BunLabs.NAudio.Flac](https://github.com/BunLabs/BunLabs.NAudio.Flac) - Decodificación nativa de archivos FLAC.
+  - [NAudio.Vorbis](https://github.com/naudio/NAudio.Vorbis) - Decodificación de audio Ogg Vorbis.
+  - [Concentus](https://github.com/losttech/Concentus) & Concentus.Oggfile - Decodificación de audio Opus.
+- **Librerías de Diseño e Interfaz**:
+  - [WPF UI](https://github.com/lepoco/wpfui) - Componentes visuales y controles de diseño Fluent.
+  - [MicaWPF](https://github.com/SimpLeischa/MicaWPF) - Soporte para efectos Mica y Acrylic de Windows 11.
+- **Metadatos y Registros**:
+  - [TagLibSharp](https://github.com/mono/taglib-sharp) - Lectura y escritura de metadatos e imágenes incrustadas.
+  - [NLog](https://github.com/NLog/NLog) - Registro y monitoreo de eventos.
 
-- **Sistema Operativo**: Windows 10 (1809 o superior) o Windows 11.
-- **Entorno**: .NET 10.0 SDK instalado.
+---
 
-## 🚀 Instalación y Despliegue Local
+## 🚀 Compilación e Instalación
 
-Sigue estos pasos para configurar el entorno de desarrollo:
+### Requisitos Previos
 
-### 1️⃣ Clonar el Repositorio
+- **Sistema Operativo**: Windows 11 (21H2+) o Windows 10 (1809+).
+- **SDK**: .NET 10.0 SDK o superior.
+- **Entorno Recomendado**: Visual Studio 2022 / 2026 o VS Code.
 
-```bash
-git clone https://github.com/Hugo-S-M-28/Reproductor-Musica.git
-cd Reproductor-Musica
-```
+### Compilar y Ejecutar
 
-### 2️⃣ Restaurar Dependencias
+1. **Clonar el repositorio**:
 
-```bash
-dotnet restore
-```
+   ```bash
+   git clone https://github.com/Hugo-S-M-28/Reproductor-Musica.git
+   cd Reproductor-Musica
+   ```
 
-### 3️⃣ Ejecutar la Aplicación
+2. **Restaurar dependencias y compilar**:
 
-Puedes ejecutar el proyecto directamente desde la terminal o usando Visual Studio 2022 / 2026:
+   ```bash
+   dotnet restore
+   dotnet build FluentFlyout.sln
+   ```
 
-```bash
-dotnet run --project FluentFlyoutWPF
-```
+3. **Ejecutar la aplicación**:
 
-### 4️⃣ Compilar para Producción (Release)
+   ```bash
+   dotnet run --project FluentFlyoutWPF/FluentFlyout.csproj
+   ```
 
-Para generar el ejecutable optimizado:
+4. **Ejecutar la suite de pruebas unitarias**:
 
-```bash
-dotnet build -c Release
-```
+   ```bash
+   dotnet test FluentFlyout.Tests/FluentFlyout.Tests.csproj
+   ```
+
+---
+
+## 💡 Uso Inicial
+
+1. Abre **Configuración** y agrega una o más carpetas de música en la gestión de biblioteca.
+2. Espera a que termine el primer escaneo; las siguientes aperturas reutilizan la caché local (`library.json`).
+3. En la **Biblioteca de Música**, filtra, ordena o cambia entre canciones, álbumes y artistas.
+4. Usa el Flyout o las teclas multimedia para controlar la fuente activa.
+5. Selecciona el modo de reproducción interno o el control de medios externos desde Configuración.
+
+---
 
 ## ⌨️ Atajos de Teclado y Controles
 
-FluentFlyout está diseñado para ser controlado sin necesidad de abrir la ventana principal:
+FluentFlyout se puede controlar sin necesidad de mantener abierta la ventana principal:
 
 | Acción | Comando / Tecla |
 | :--- | :--- |
-| **Mostrar Flyout** | Teclas multimedia (Volumen, Play/Pause) |
+| **Mostrar Flyout** | Teclas multimedia del sistema (Volumen, Play/Pause) |
 | **Play / Pausa** | `MediaPlayPause` o botón central |
 | **Siguiente / Anterior** | `MediaNext` / `MediaPrevious` |
-| **Cerrar Flyout** | Clic fuera de la ventana o `Esc` |
+| **Cerrar Flyout** | Clic fuera de la ventana o tecla `Esc` |
+
+---
 
 ## 🎨 Personalización de la Interfaz
 
-Desde el panel de **Configuración**, puedes ajustar:
+Desde el panel de **Configuración**, se puede personalizar:
 
-1. **Efectos de Fondo**: Elige entre Mica, Acrylic o fondo sólido.
-2. **Colores de Acento**: Sincroniza el color de los controles con el arte del álbum actual.
-3. **Posición**: Ajusta en qué monitor y en qué parte de la pantalla aparece el Flyout.
-4. **Comportamiento**: Define cuánto tiempo permanece visible el Flyout tras un cambio de pista.
+1. **Efectos de Fondo**: Elección entre Mica, Acrylic o fondo sólido.
+2. **Colores de Acento**: Sincronización del color de los controles con la portada del álbum.
+3. **Posición**: Ajuste de monitor y ubicación en pantalla del Flyout.
+4. **Comportamiento**: Tiempo de permanencia visible del Flyout tras cambios de pista.
 
-## 🙏 Agradecimientos Especiales
+---
 
-Quiero expresar mi más profunda gratitud a:
+## 🙏 Reconocimiento al Creador Original y Agradecimientos
 
-- **[unchihugo](https://github.com/unchihugo)**: Por crear el proyecto original y permitir que la comunidad aprenda de su código. Su trabajo en la integración con SMTC fue la piedra angular de esta versión.
-- **Comunidad de Código Abierto**: Por las librerías como `MicaWPF` y `WPF-UI` que elevan el estándar visual de las aplicaciones Windows.
+Este proyecto es una evolución y mejora de **[FluentFlyout](https://github.com/unchihugo/FluentFlyout)**, desarrollado originalmente por **[unchihugo](https://github.com/unchihugo)**.
 
-## 🌐 Créditos y Contacto
+Expresamos nuestro reconocimiento al autor original por la idea innovadora y la base técnica inicial que hizo posible este reproductor.
+
+Agradecimientos adicionales a la comunidad de código abierto por librerías como `MicaWPF`, `WPF UI` y `NAudio`.
+
+---
+
+## 📄 Créditos y Licencia
 
 - **Desarrollo del Fork**: [Hugo Sánchez Milán](https://github.com/Hugo-S-M-28).
 - **Basado en el trabajo de**: [unchihugo/FluentFlyout](https://github.com/unchihugo/FluentFlyout).
 - **LinkedIn**: [Hugo Sánchez Milán](https://www.linkedin.com/in/hugo-s-197b81278/)
 
-## 📄 Licencia
-
-Este proyecto está bajo la licencia **GPL-3.0**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+El proyecto se distribuye bajo la licencia **[GPL-3.0](LICENSE)**.
 
 ---
-
-**Desarrollado con ❤️ por Hugo-S-M-28**
+*Desarrollado con ❤️ por Hugo Sánchez Milán.*

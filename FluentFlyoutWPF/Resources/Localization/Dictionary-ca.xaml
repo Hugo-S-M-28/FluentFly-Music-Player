@@ -320,7 +320,7 @@ Nota: Com a projecte de codi obert, aquestes funcions també estan disponibles d
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animacions del widget</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Amaga el widget automàticament quan els mitjans estiguin pausats</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Amaga el widget automàticament</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Afegeix l'efecte de desenfocament del fons al widget de la barra de tasques</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Afegeix desenfocament addicional al fons visual estàndard sense canviar-lo ni amagar-lo.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Desenfocament del fons</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Mostra els botons de control de mitjans al widget</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Tria on vols mostrar els botons de control de mitjans</system:String>
@@ -390,15 +390,15 @@ Nota: Com a projecte de codi obert, aquestes funcions també estan disponibles d
     <system:String x:Key="ManageLibrary_DeleteFolder">Eliminar carpeta</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Eliminar exclusió</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Estil visual del fons</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Tria com es processarà la portada de la música actual (o el degradat alternatiu) per generar el fons visual. Aquest ajust afecta la vista del flyout principal, la HomePage i el TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Trieu com es processa la caràtula actual (o el degradat alternatiu) per generar el fons visual estàndard de MainWindow, HomePage, ExternalHomePage i TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Sense desenfocament de fons. Es mostra el color base del reproductor.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Brillantor radial que imita la llum del darrere de la portada.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Degradat de llum suau que s'eleva des de la part inferior.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Desenfocament uniforme a tota la superfície de la finestra.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Caràtula recognoscible amb desenfocament moderat a tota la superfície.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Finestra acrílica</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Configura la transparència nativa del contenidor del flyout. Aquest ajust només afecta finestres reals, com el reproductor flotant, Next Up i Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Contenidor translúcid del flyout</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quan està activat, Windows aplica Acrylic al marc real de la finestra. Quan està desactivat, el contenidor torna a Mica. HomePage i TaskbarVisualizerControl no canvien amb aquest ajust.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quan està activat, Windows aplica Acrylic al contenidor real del flyout i combina la transparència amb l&apos;estil visual de fons seleccionat. L&apos;opacitat controla la intensitat de la capa Acrylic. Si es desactiva, el contenidor torna a Mica; HomePage, ExternalHomePage i TaskbarWindow mantenen i actualitzen el fons visual estàndard.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">S'està carregant la biblioteca...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Color seleccionat</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Colors ràpids</system:String>
@@ -457,4 +457,17 @@ Nota: Com a projecte de codi obert, aquestes funcions també estan disponibles d
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} cançons - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Aplicacions multimèdia</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Control automàtic</system:String>
+    <system:String x:Key="ExternalHome_Description">Trieu l&apos;aplicació multimèdia que controlarà FluentFlyout.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Obriu Spotify, un navegador o una altra aplicació compatible per començar.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">No hi ha aplicacions multimèdia actives</system:String>
+    <system:String x:Key="ExternalHome_LoadError">No s&apos;han pogut carregar les sessions multimèdia. Torneu-ho a provar.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Aplicacions recomanades</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Actualitza</system:String>
+    <system:String x:Key="ExternalHome_Title">Multimèdia extern</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">No hi ha àlbums que comencin per «{0}».</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">No hi ha artistes que comencin per «{0}».</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">No hi ha cançons que comencin per «{0}».</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Ara sona:</system:String>
 </ResourceDictionary>

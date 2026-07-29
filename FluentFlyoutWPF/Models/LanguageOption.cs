@@ -1,4 +1,4 @@
-﻿namespace FluentFlyoutWPF.Models;
+namespace FluentFlyoutWPF.Models;
 
 
 /// <summary>

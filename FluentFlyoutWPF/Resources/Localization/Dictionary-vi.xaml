@@ -319,7 +319,7 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Hoạt ảnh tiện ích</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Tự động ẩn tiện ích khi phương tiện bị tạm dừng</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Tự động ẩn tiện ích</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Thêm hiệu ứng làm mờ nền cho tiện ích thanh tác vụ</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Thêm độ mờ cho nền trực quan tiêu chuẩn mà không thay đổi hoặc ẩn nền.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Làm mờ nền</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Hiển thị các nút điều khiển phương tiện trên tiện ích</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Chọn nơi hiển thị các nút điều khiển phương tiện</system:String>
@@ -389,15 +389,15 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="ManageLibrary_DeleteFolder">Xóa thư mục</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Xóa mục loại trừ</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Kiểu nền trực quan</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Chọn cách ảnh bìa của bản nhạc hiện tại (hoặc gradient dự phòng của nó) sẽ được xử lý để tạo nền trực quan. Thiết lập này ảnh hưởng đến chế độ xem Flyout chính, HomePage và TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Chọn cách xử lý ảnh bìa hiện tại (hoặc dải màu dự phòng) để tạo nền trực quan tiêu chuẩn cho MainWindow, HomePage, ExternalHomePage và TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Không làm mờ nền. Hiển thị màu cơ bản của trình phát.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Ánh sáng tỏa tròn mô phỏng đèn nền của ảnh bìa.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Dải sáng mềm lan lên từ phía dưới.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Làm mờ đồng đều trên toàn bộ bề mặt cửa sổ.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Ảnh bìa vẫn nhận biết được với độ mờ vừa phải trên toàn bộ bề mặt.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Cửa sổ Acrylic</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Cấu hình độ trong suốt gốc của vùng chứa Flyout. Thiết lập này chỉ ảnh hưởng đến các cửa sổ thực như trình phát nổi, Next Up và Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Vùng chứa Flyout trong mờ</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Khi bật, Windows áp dụng Acrylic cho khung cửa sổ thực. Khi tắt, vùng chứa trở về Mica. HomePage và TaskbarVisualizerControl không thay đổi với thiết lập này.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Khi được bật, Windows áp dụng Acrylic cho vùng chứa flyout thực và hòa độ trong suốt với kiểu nền trực quan đã chọn. Độ mờ điều khiển cường độ của lớp Acrylic. Khi tắt, vùng chứa trở lại Mica; HomePage, ExternalHomePage và TaskbarWindow duy trì và làm mới nền trực quan tiêu chuẩn.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Đang tải thư viện...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Màu đã chọn</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Màu nhanh</system:String>
@@ -456,4 +456,17 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} bài hát - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}g {1}p</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} p</system:String>
+    <system:String x:Key="ExternalHome_Applications">Ứng dụng đa phương tiện</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Điều khiển tự động</system:String>
+    <system:String x:Key="ExternalHome_Description">Chọn ứng dụng đa phương tiện mà FluentFlyout sẽ điều khiển.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Mở Spotify, trình duyệt hoặc một ứng dụng được hỗ trợ khác để bắt đầu.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Không có ứng dụng đa phương tiện đang hoạt động</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Không thể tải các phiên đa phương tiện. Hãy thử lại.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Ứng dụng được đề xuất</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Làm mới</system:String>
+    <system:String x:Key="ExternalHome_Title">Phương tiện bên ngoài</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Không có album nào bắt đầu bằng “{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Không có nghệ sĩ nào bắt đầu bằng “{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Không có bài hát nào bắt đầu bằng “{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Đang phát:</system:String>
 </ResourceDictionary>

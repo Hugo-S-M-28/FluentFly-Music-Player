@@ -323,7 +323,7 @@
     <system:String x:Key="TaskbarWidgetAnimatedTitle">حركات الأداة</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">يخفي الأداة تلقائياً عند إيقاف الوسائط مؤقتاً</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">إخفاء الأداة تلقائياً</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">إضافة تأثير تعتيم الخلفية لأداة شريط المهام</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">يضيف تمويهًا إضافيًا إلى الخلفية المرئية القياسية دون تغييرها أو إخفائها.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">تعتيم الخلفية</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">إظهار أزرار التحكم في الوسائط على الأداة</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">اختر مكان عرض أزرار التحكم في الوسائط</system:String>
@@ -393,15 +393,15 @@
     <system:String x:Key="ManageLibrary_DeleteFolder">إزالة المجلد</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">إزالة الاستثناء</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">نمط الخلفية المرئي</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">اختر كيفية معالجة غلاف المقطع الحالي (أو التدرج الاحتياطي الخاص به) لإنشاء الخلفية المرئية. يؤثر هذا الإعداد على عرض Flyout الرئيسي وHomePage وTaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">اختر كيفية معالجة صورة غلاف الوسائط الحالية (أو التدرج الاحتياطي) لإنشاء الخلفية المرئية القياسية لـ MainWindow وHomePage وExternalHomePage وTaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">بدون تمويه للخلفية. يتم عرض اللون الأساسي للمشغل.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">توهج شعاعي يحاكي الإضاءة الخلفية للغلاف.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">تدرج ضوئي ناعم يرتفع من الأسفل.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">تمويه موحد عبر كامل سطح النافذة.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">صورة غلاف واضحة مع تمويه متوسط على كامل السطح.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">نافذة أكريليك</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">تكوين الشفافية الأصلية لحاوية Flyout. يؤثر هذا الإعداد فقط على النوافذ الحقيقية مثل المشغل العائم وNext Up وLock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">حاوية Flyout شبه شفافة</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">عند التمكين، يطبق Windows تأثير Acrylic على إطار النافذة الحقيقي. عند التعطيل، تعود الحاوية إلى Mica. لا يتغير HomePage وTaskbarVisualizerControl بهذا الإعداد.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">عند التفعيل، يطبق Windows تأثير Acrylic على حاوية النافذة المنبثقة الفعلية ويمزج شفافيتها مع نمط الخلفية المرئية المحدد. تتحكم العتامة في مدى ظهور طبقة Acrylic. عند التعطيل، تعود الحاوية إلى Mica؛ وتحافظ HomePage وExternalHomePage وTaskbarWindow على الخلفية المرئية القياسية وتحدّثها.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">جارٍ تحميل المكتبة...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">اللون المحدد</system:String>
     <system:String x:Key="ColorPicker_QuickColors">ألوان سريعة</system:String>
@@ -460,4 +460,17 @@
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} أغانٍ - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}س {1}د</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} د</system:String>
+    <system:String x:Key="ExternalHome_Applications">تطبيقات الوسائط</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">التحكم التلقائي</system:String>
+    <system:String x:Key="ExternalHome_Description">اختر تطبيق الوسائط الذي سيتحكم فيه FluentFlyout.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">افتح Spotify أو متصفحًا أو تطبيقًا آخر مدعومًا للبدء.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">لا توجد تطبيقات وسائط نشطة</system:String>
+    <system:String x:Key="ExternalHome_LoadError">تعذر تحميل جلسات الوسائط. حاول مرة أخرى.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">التطبيقات الموصى بها</system:String>
+    <system:String x:Key="ExternalHome_Refresh">تحديث</system:String>
+    <system:String x:Key="ExternalHome_Title">الوسائط الخارجية</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">لا توجد ألبومات تبدأ بـ «{0}».</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">لا يوجد فنانون تبدأ أسماؤهم بـ «{0}».</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">لا توجد أغانٍ تبدأ بـ «{0}».</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">قيد التشغيل الآن:</system:String>
 </ResourceDictionary>

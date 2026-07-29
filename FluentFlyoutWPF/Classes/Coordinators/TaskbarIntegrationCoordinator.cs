@@ -1,12 +1,12 @@
 using System;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using Windows.Media.Control;
-using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes;
 using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 using FluentFlyout.Windows;
 using FluentFlyout.Controls;
 
@@ -16,27 +16,33 @@ public class TaskbarIntegrationCoordinator : IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
-    private readonly MainWindow _mainWindow;
     private readonly IWindowManager _windowManager;
     private readonly IPlaybackService _playbackService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly ILibraryService _libraryService;
+    private readonly PlaybackAccentColorService _accentColorService;
     private TaskbarWindow? _taskbarWindow;
+    private Action<SolidColorBrush?, bool> _applyAccent = static (_, _) => { };
 
     public TaskbarWindow? TaskbarWindow => _taskbarWindow;
 
     public TaskbarIntegrationCoordinator(
-        MainWindow mainWindow,
         IWindowManager windowManager,
         IPlaybackService playbackService,
         IPlaybackSourceResolver playbackSourceResolver,
-        ILibraryService libraryService)
+        ILibraryService libraryService,
+        PlaybackAccentColorService accentColorService)
     {
-        _mainWindow = mainWindow;
         _windowManager = windowManager;
         _playbackService = playbackService;
         _playbackSourceResolver = playbackSourceResolver;
         _libraryService = libraryService;
+        _accentColorService = accentColorService;
+    }
+
+    public void AttachAccentSink(Action<SolidColorBrush?, bool> applyAccent)
+    {
+        _applyAccent = applyAccent;
     }
 
     public void Initialize()
@@ -80,9 +86,39 @@ public class TaskbarIntegrationCoordinator : IDisposable
         _ = UpdateTaskbarAsync();
     }
 
-    public async Task UpdateTaskbarAsync()
+    public void SetExplorerRestarting(bool isRestarting)
     {
-        if (_taskbarWindow == null) return;
+        if (_taskbarWindow is not null)
+        {
+            _taskbarWindow.ViewModel.IsExplorerRestarting = isRestarting;
+        }
+    }
+
+    public Task UpdateTaskbarAsync()
+    {
+        TaskbarWindow? taskbarWindow = _taskbarWindow;
+        if (taskbarWindow is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (!taskbarWindow.Dispatcher.CheckAccess())
+        {
+            return taskbarWindow.Dispatcher.InvokeAsync(
+                    () => UpdateTaskbarOnUiThreadAsync(taskbarWindow))
+                .Task
+                .Unwrap();
+        }
+
+        return UpdateTaskbarOnUiThreadAsync(taskbarWindow);
+    }
+
+    private async Task UpdateTaskbarOnUiThreadAsync(TaskbarWindow taskbarWindow)
+    {
+        if (!ReferenceEquals(_taskbarWindow, taskbarWindow))
+        {
+            return;
+        }
 
         var resolved = _playbackSourceResolver.Resolve();
 
@@ -98,70 +134,95 @@ public class TaskbarIntegrationCoordinator : IDisposable
                 if (track.AlbumArt == null && !string.IsNullOrEmpty(track.AlbumArtPath))
                     track.AlbumArt = _libraryService.GetAlbumArt(track, 400);
 
-                var colorResult = await PlaybackAccentColorService.Instance.ProcessPlaybackAccentColorAsync(
+                var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
                     PlaybackSourceKind.Internal,
                     "InternalPlayer",
                     track.Title,
                     track.Artist ?? string.Empty,
                     null,
-                    track.AlbumArt).ConfigureAwait(false);
+                    track.AlbumArt);
 
                 if (!colorResult.IsCurrent)
                     return;
 
-                _mainWindow.ApplyAccentColor(colorResult.AccentBrush, true);
+                _applyAccent(colorResult.AccentBrush, true);
                 
-                _taskbarWindow.UpdateUi(track.Title, track.FullArtistDisplay, track.AlbumArt, playbackStatus, null);
+                await taskbarWindow.ViewModel.UpdatePlaybackAsync(
+                    track.Title,
+                    track.FullArtistDisplay,
+                    track.AlbumArt,
+                    playbackStatus,
+                    null);
                 return;
             }
         }
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var focusedSession = resolved.ExternalSession;
-            var songInfo = await TryGetMediaPropertiesAsync(focusedSession.ControlSession).ConfigureAwait(false);
-            if (songInfo != null)
+            try
             {
+                var songInfo = await TryGetMediaPropertiesAsync(focusedSession.ControlSession);
+                if (songInfo is null)
+                {
+                    return;
+                }
+
                 var playbackInfo = focusedSession.ControlSession.GetPlaybackInfo();
-                var colorResult = await PlaybackAccentColorService.Instance.ProcessPlaybackAccentColorAsync(
+                var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
                     PlaybackSourceKind.External,
                     focusedSession.Id,
                     songInfo.Title,
                     songInfo.Artist,
                     songInfo.Thumbnail,
-                    null).ConfigureAwait(false);
+                    null);
 
                 if (!colorResult.IsCurrent)
                     return;
 
-                var thumbnail = await BitmapHelper.GetThumbnailAsync(songInfo.Thumbnail).ConfigureAwait(false);
-                _mainWindow.ApplyAccentColor(colorResult.AccentBrush, true);
-                _taskbarWindow.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls);
+                var thumbnail = await BitmapHelper.GetThumbnailAsync(songInfo.Thumbnail);
+                _applyAccent(colorResult.AccentBrush, true);
+                await taskbarWindow.ViewModel.UpdatePlaybackAsync(
+                    songInfo.Title,
+                    songInfo.Artist,
+                    thumbnail,
+                    playbackInfo.PlaybackStatus,
+                    playbackInfo.Controls);
                 return;
+            }
+            catch (COMException ex) when (IsTransientMediaSessionException(ex))
+            {
+                Logger.Debug(ex, "External media session ended during taskbar refresh.");
             }
         }
 
         // If no media is found, clear the taskbar widget
-        _taskbarWindow.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+        await taskbarWindow.ViewModel.UpdatePlaybackAsync(
+            "-",
+            "-",
+            null,
+            GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
     }
 
     private static async Task<GlobalSystemMediaTransportControlsSessionMediaProperties?> TryGetMediaPropertiesAsync(GlobalSystemMediaTransportControlsSession controlSession)
     {
         try
         {
-            return await controlSession.TryGetMediaPropertiesAsync().AsTask().ConfigureAwait(false);
+            return await controlSession.TryGetMediaPropertiesAsync().AsTask();
         }
-        catch (System.Runtime.InteropServices.COMException ex)
+        catch (COMException ex) when (IsTransientMediaSessionException(ex))
         {
-            Logger.Error(ex, "Failed to retrieve data from the player");
+            Logger.Debug(ex, "External media session is unavailable during taskbar refresh.");
             return null;
         }
     }
+
+    private static bool IsTransientMediaSessionException(COMException exception) =>
+        exception.HResult is unchecked((int)0x800706BE) or unchecked((int)0x8001010E);
 
     public void Dispose()
     {
         try
         {
-            TaskbarVisualizerControl.DisposeVisualizer();
             if (_taskbarWindow?.IsLoaded == true)
             {
                 _taskbarWindow.Close();

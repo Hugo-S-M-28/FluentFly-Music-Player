@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
 using Windows.Media.Control;

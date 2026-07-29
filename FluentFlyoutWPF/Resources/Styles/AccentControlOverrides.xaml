@@ -46,6 +46,9 @@
                             <Setter TargetName="Thumb"
                                     Property="HorizontalAlignment"
                                     Value="Right"/>
+                            <Setter TargetName="Thumb"
+                                    Property="Fill"
+                                    Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -127,7 +130,7 @@
                                     Property="BorderBrush"
                                     Value="{DynamicResource AccentFillColorDefaultBrush}"/>
                             <Setter Property="Foreground"
-                                    Value="White"/>
+                                    Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
                             <Setter Property="FontWeight"
                                     Value="SemiBold"/>
                         </Trigger>

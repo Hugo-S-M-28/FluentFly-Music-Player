@@ -322,7 +322,7 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animations du widget</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Masque le widget automatiquement lorsque le média est en pause</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Masquage automatique du widget</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Ajouter un effet de flou d'arrière-plan au widget de la barre des tâches</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Ajoute un flou supplémentaire à l’arrière-plan visuel standard sans le modifier ni le masquer.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Flou d'arrière-plan</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Afficher les boutons de contrôle média sur le widget</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Choisissez où afficher les boutons de contrôle média</system:String>
@@ -392,15 +392,15 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="ManageLibrary_DeleteFolder">Supprimer le dossier</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Supprimer l'exclusion</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Style visuel de l'arrière-plan</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Choisissez la manière dont la pochette du morceau en cours (ou son dégradé de secours) est traitée pour générer l'arrière-plan visuel. Ce réglage affecte l'affichage du flyout principal, la HomePage et le TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Choisissez comment la pochette actuelle (ou son dégradé de secours) est traitée pour générer l’arrière-plan visuel standard de MainWindow, HomePage, ExternalHomePage et TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Pas de flou d'arrière-plan. La couleur de base du lecteur est affichée.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Lueur radiale imitant la lumière provenant de la pochette.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Dégradé lumineux doux qui monte depuis le bas.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Flou uniforme sur toute la surface de la fenêtre.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Pochette reconnaissable avec un flou modéré sur toute la surface.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Fenêtre acrylique</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Configure la transparence native du conteneur du flyout. Ce réglage n'affecte que les vraies fenêtres comme le lecteur flottant, Next Up et Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Conteneur translucide du flyout</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quand cette option est activée, Windows applique Acrylic au cadre réel de la fenêtre. Quand elle est désactivée, le conteneur revient à Mica. HomePage et TaskbarVisualizerControl ne changent pas avec ce réglage.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Lorsque cette option est activée, Windows applique Acrylic au conteneur réel du flyout et combine sa transparence avec le style visuel d’arrière-plan sélectionné. L’opacité détermine l’intensité de la couche Acrylic. Si elle est désactivée, le conteneur revient à Mica ; HomePage, ExternalHomePage et TaskbarWindow conservent et actualisent l’arrière-plan visuel standard.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Chargement de la bibliothèque...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Couleur sélectionnée</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Couleurs rapides</system:String>
@@ -459,4 +459,17 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} pistes - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Applications multimédias</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Contrôle automatique</system:String>
+    <system:String x:Key="ExternalHome_Description">Choisissez l’application multimédia que FluentFlyout contrôlera.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Ouvrez Spotify, un navigateur ou une autre application compatible pour commencer.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Aucune application multimédia active</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Impossible de charger les sessions multimédias. Réessayez.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Applications recommandées</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Actualiser</system:String>
+    <system:String x:Key="ExternalHome_Title">Médias externes</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Aucun album ne commence par « {0} ».</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Aucun artiste ne commence par « {0} ».</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Aucun morceau ne commence par « {0} ».</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Lecture en cours :</system:String>
 </ResourceDictionary>

@@ -78,6 +78,9 @@ public static class MediaBackdropStyleService
     private const int RenderHeight = 420;
     private const int TaskbarRenderWidth = 360;
     private const int TaskbarRenderHeight = 120;
+    private const double MinimumTaskbarOpacity = 0.70;
+    private const double MaximumTaskbarOpacity = 0.82;
+    private const double MaximumTaskbarBlurRadius = 12;
 
     private static readonly IReadOnlyDictionary<int, MediaBackdropStyleDefinition> Presets;
     private static readonly Dictionary<string, ImageSource?> ProcessedSourceCache = [];
@@ -100,28 +103,28 @@ public static class MediaBackdropStyleService
                 1,
                 "Resplandor de Portada",
                 "Destello radial centrado/desplazado que emula la luz trasera de la caratula.",
-                40,
-                1.0,
-                0.7,
-                1.0,
-                MediaBackdropMaskKind.None),
+                18,
+                0.95,
+                0.80,
+                1.04,
+                MediaBackdropMaskKind.CoverGlow),
             [2] = new(
                 2,
                 "Resplandor Ascendente",
                 "Degradado de luz suave ascendente desde la parte inferior.",
-                40,
-                0.8,
-                0.5,
-                1.0,
-                MediaBackdropMaskKind.None),
+                12,
+                0.90,
+                0.76,
+                1.03,
+                MediaBackdropMaskKind.RisingGlow),
             [3] = new(
                 3,
                 "Desenfoque Suave",
-                "Desenfoque uniforme en toda la superficie de la ventana.",
-                60,
-                0.45,
-                0.35,
-                1.08,
+                "Caratula reconocible con desenfoque moderado y cobertura uniforme.",
+                26,
+                0.88,
+                0.78,
+                1.06,
                 MediaBackdropMaskKind.None)
         };
     }
@@ -146,14 +149,19 @@ public static class MediaBackdropStyleService
         double opacity = surface switch
         {
             MediaBackdropSurface.Home => definition.HomeOpacity,
-            MediaBackdropSurface.Taskbar => Math.Min(definition.HomeOpacity, definition.FlyoutOpacity) * 0.75,
+            MediaBackdropSurface.Taskbar => Math.Clamp(
+                definition.Id == 3
+                    ? 0.82
+                    : Math.Max(definition.HomeOpacity, MinimumTaskbarOpacity),
+                MinimumTaskbarOpacity,
+                MaximumTaskbarOpacity),
             _ => definition.FlyoutOpacity
         };
 
         double blurRadius = surface switch
         {
-            MediaBackdropSurface.Taskbar => Math.Min(15, definition.BlurRadius * 0.25),
-            MediaBackdropSurface.Flyout => Math.Min(35, definition.BlurRadius * 0.6),
+            MediaBackdropSurface.Taskbar => Math.Min(6, definition.BlurRadius * 0.20),
+            MediaBackdropSurface.Flyout => Math.Min(18, definition.BlurRadius * 0.55),
             _ => definition.BlurRadius
         };
 
@@ -167,7 +175,7 @@ public static class MediaBackdropStyleService
             blurRadius,
             opacity,
             scale,
-            GetOpacityMask(definition.MaskKind));
+            GetOpacityMask(definition.MaskKind, surface));
     }
 
     public static void ApplyPresetToImage(
@@ -219,11 +227,6 @@ public static class MediaBackdropStyleService
             return GetFallbackImageSource();
         }
 
-        if (definition.Id == 3)
-        {
-            return imageSource;
-        }
-
         var (width, height) = ResolveRenderSize(surface, targetWidth, targetHeight);
         string cacheKey = $"{definition.Id}:{surface}:{imageSource.GetHashCode()}:{Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme()}:{width}x{height}";
         if (ProcessedSourceCache.TryGetValue(cacheKey, out var cachedSource))
@@ -235,6 +238,7 @@ public static class MediaBackdropStyleService
         {
             1 => CreateCoverGlowImageSource(imageSource, surface, width, height),
             2 => CreateRisingGlowImageSource(imageSource, surface, width, height),
+            3 => CreateSoftBlurImageSource(imageSource, surface, width, height),
             _ => imageSource
         };
 
@@ -250,7 +254,8 @@ public static class MediaBackdropStyleService
     public static void ApplyPresetToImageStyle(
         Image? target,
         int optionIndex,
-        MediaBackdropSurface surface)
+        MediaBackdropSurface surface,
+        double additionalBlurRadius = 0)
     {
         if (target == null)
         {
@@ -276,7 +281,33 @@ public static class MediaBackdropStyleService
         target.Opacity = preset.Opacity;
         target.RenderTransform = new ScaleTransform(preset.Scale, preset.Scale);
         target.OpacityMask = preset.OpacityMask;
-        SetBlurRadius(target, preset.BlurRadius);
+        SetBlurRadius(
+            target,
+            ResolveEffectiveBlurRadius(
+                optionIndex,
+                surface,
+                additionalBlurRadius));
+    }
+
+    public static double ResolveEffectiveBlurRadius(
+        int optionIndex,
+        MediaBackdropSurface surface,
+        double additionalBlurRadius = 0)
+    {
+        if (GetDefinition(optionIndex).Id == 0)
+        {
+            return 0;
+        }
+
+        var preset = ResolveSurfacePreset(optionIndex, surface);
+        double effectiveRadius = preset.BlurRadius + Math.Max(0, additionalBlurRadius);
+
+        // Excessive blur on a 40 px taskbar surface collapses the artwork into
+        // an almost transparent strip. The widget option still adds blur, but
+        // stays inside a usable visual range.
+        return surface == MediaBackdropSurface.Taskbar
+            ? Math.Min(MaximumTaskbarBlurRadius, effectiveRadius)
+            : effectiveRadius;
     }
 
     private static void DrawImageUniformToFill(DrawingContext dc, ImageSource source, Rect targetRect, double opacity)
@@ -304,7 +335,7 @@ public static class MediaBackdropStyleService
         var drawingVisual = new DrawingVisual();
         using (var dc = drawingVisual.RenderOpen())
         {
-            DrawBackdropBase(dc, imageSource, colors, width, height);
+            DrawBackdropBase(dc, imageSource, colors, width, height, 0.30);
             DrawRadialGlow(dc, center, width * 0.72, height * 0.62, colors.Primary, 185, 92);
             DrawRadialGlow(dc, new Point(center.X + width * 0.20, center.Y - height * 0.08), width * 0.46, height * 0.38, colors.Secondary, 120, 52);
             DrawRadialGlow(dc, new Point(center.X + width * 0.05, center.Y + height * 0.14), width * 0.34, height * 0.28, colors.Accent, 90, 38);
@@ -320,7 +351,7 @@ public static class MediaBackdropStyleService
 
         using (var dc = drawingVisual.RenderOpen())
         {
-            DrawBackdropBase(dc, imageSource, colors, width, height);
+            DrawBackdropBase(dc, imageSource, colors, width, height, 0.24);
 
             var brush = new LinearGradientBrush
             {
@@ -340,7 +371,67 @@ public static class MediaBackdropStyleService
         return RenderVisual(drawingVisual, width, height);
     }
 
-    private static void DrawBackdropBase(DrawingContext dc, ImageSource? imageSource, BackdropColors colors, int width, int height)
+    private static ImageSource CreateSoftBlurImageSource(
+        ImageSource imageSource,
+        MediaBackdropSurface surface,
+        int width,
+        int height)
+    {
+        var colors = ExtractBackdropColors(imageSource);
+        var drawingVisual = new DrawingVisual();
+
+        using (var dc = drawingVisual.RenderOpen())
+        {
+            var artworkBrush = new ImageBrush(imageSource)
+            {
+                // A panoramic taskbar crop otherwise samples only a narrow,
+                // frequently dark strip from square album artwork.
+                Stretch = surface == MediaBackdropSurface.Taskbar
+                    ? Stretch.Fill
+                    : Stretch.UniformToFill
+            };
+            artworkBrush.Freeze();
+            dc.DrawRectangle(
+                artworkBrush,
+                null,
+                new Rect(0, 0, width, height));
+
+            var theme = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme();
+            var readabilityOverlay = new SolidColorBrush(
+                theme == Wpf.Ui.Appearance.ApplicationTheme.Dark
+                    ? Color.FromArgb(42, 8, 8, 11)
+                    : Color.FromArgb(38, 255, 255, 255));
+            readabilityOverlay.Freeze();
+            dc.DrawRectangle(
+                readabilityOverlay,
+                null,
+                new Rect(0, 0, width, height));
+
+            var tint = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 1)
+            };
+            tint.GradientStops.Add(
+                new GradientStop(WithAlpha(colors.Primary, 34), 0));
+            tint.GradientStops.Add(
+                new GradientStop(WithAlpha(colors.Secondary, 18), 0.55));
+            tint.GradientStops.Add(
+                new GradientStop(WithAlpha(colors.Accent, 28), 1));
+            tint.Freeze();
+            dc.DrawRectangle(tint, null, new Rect(0, 0, width, height));
+        }
+
+        return RenderVisual(drawingVisual, width, height);
+    }
+
+    private static void DrawBackdropBase(
+        DrawingContext dc,
+        ImageSource? imageSource,
+        BackdropColors colors,
+        int width,
+        int height,
+        double artworkOpacity)
     {
         var theme = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme();
         var baseColor = theme == Wpf.Ui.Appearance.ApplicationTheme.Dark
@@ -353,7 +444,11 @@ public static class MediaBackdropStyleService
 
         if (imageSource != null)
         {
-            DrawImageUniformToFill(dc, imageSource, new Rect(0, 0, width, height), 0.18);
+            DrawImageUniformToFill(
+                dc,
+                imageSource,
+                new Rect(0, 0, width, height),
+                artworkOpacity);
         }
 
         var tint = new LinearGradientBrush
@@ -710,9 +805,52 @@ public static class MediaBackdropStyleService
         }
     }
 
-    private static Brush? GetOpacityMask(MediaBackdropMaskKind maskKind)
+    private static Brush? GetOpacityMask(
+        MediaBackdropMaskKind maskKind,
+        MediaBackdropSurface surface)
     {
-        return null;
+        if (surface == MediaBackdropSurface.Taskbar ||
+            maskKind == MediaBackdropMaskKind.None)
+        {
+            return null;
+        }
+
+        Brush mask = maskKind switch
+        {
+            MediaBackdropMaskKind.CoverGlow => new RadialGradientBrush
+            {
+                Center = surface == MediaBackdropSurface.Home
+                    ? new Point(0.30, 0.54)
+                    : new Point(0.28, 0.52),
+                GradientOrigin = surface == MediaBackdropSurface.Home
+                    ? new Point(0.30, 0.54)
+                    : new Point(0.28, 0.52),
+                RadiusX = 0.72,
+                RadiusY = 0.82,
+                GradientStops =
+                {
+                    new GradientStop(Colors.White, 0),
+                    new GradientStop(Color.FromArgb(220, 255, 255, 255), 0.48),
+                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 1)
+                }
+            },
+            MediaBackdropMaskKind.RisingGlow => new LinearGradientBrush
+            {
+                StartPoint = new Point(0.5, 1),
+                EndPoint = new Point(0.5, 0),
+                GradientStops =
+                {
+                    new GradientStop(Colors.White, 0),
+                    new GradientStop(Color.FromArgb(210, 255, 255, 255), 0.42),
+                    new GradientStop(Color.FromArgb(35, 255, 255, 255), 0.82),
+                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 1)
+                }
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(maskKind))
+        };
+
+        mask.Freeze();
+        return mask;
     }
 
     public static Brush GetFallbackBrush()

@@ -11,15 +11,14 @@ using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyoutWPF.Classes.Messages;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyout.Classes.Settings;
 using FluentFlyout.Classes.Utils;
 using Windows.Media.Control;
 
 namespace FluentFlyoutWPF.ViewModels;
 
-public partial class NowPlayingViewModel : ObservableObject
+public partial class NowPlayingViewModel : ObservableObject, IDisposable
 {
     private bool _isUserSeeking;
     private System.Threading.CancellationTokenSource? _syncCts;
@@ -30,6 +29,8 @@ public partial class NowPlayingViewModel : ObservableObject
     private readonly ILibraryService _libraryService;
     private readonly IWindowService _windowService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
+    private readonly IMessenger _messenger;
+    private bool _disposed;
 
     public UserSettings Settings => _settingsService.Current;
 
@@ -46,7 +47,8 @@ public partial class NowPlayingViewModel : ObservableObject
         ISettingsService settingsService,
         ILibraryService libraryService,
         IWindowService windowService,
-        IPlaybackSourceResolver playbackSourceResolver)
+        IPlaybackSourceResolver playbackSourceResolver,
+        IMessenger messenger)
     {
         _dialogService = dialogService;
         _playbackService = playbackService;
@@ -55,12 +57,9 @@ public partial class NowPlayingViewModel : ObservableObject
         _libraryService = libraryService;
         _windowService = windowService;
         _playbackSourceResolver = playbackSourceResolver;
+        _messenger = messenger;
 
-        _playbackService.PlaybackError += async (s, msg) =>
-        {
-            var titleStr = System.Windows.Application.Current.TryFindResource("Edit_ErrorTitle")?.ToString() ?? "Error";
-            await _dialogService.ShowErrorAsync(titleStr, msg);
-        };
+        _playbackService.PlaybackError += OnPlaybackError;
         title = System.Windows.Application.Current.Resources["Player_NoTrack"] as string ?? "No track playing";
         artist = System.Windows.Application.Current.Resources["Player_SelectTrackMsg"] as string ?? "Select a track from the library";
         volume = _playbackService.Volume;
@@ -75,45 +74,71 @@ public partial class NowPlayingViewModel : ObservableObject
         shuffleVisibility = Visibility.Visible;
         repeatVisibility = Visibility.Visible;
         backdropImage = MediaBackdropStyleService.GetFallbackImageSource();
-        shuffleForeground = GetDefaultForeground();
-        repeatForeground = GetDefaultForeground();
+        var initialPalette = AccentColorResolver.ResolvePalette(Settings);
+        shuffleForeground = initialPalette.NeutralPrimaryBrush;
+        orderForeground = initialPalette.NeutralPrimaryBrush;
+        repeatForeground = initialPalette.NeutralPrimaryBrush;
 
         // Auto-sync with PlaybackService
-        _playbackService.TrackChanged += (s, e) => SyncWithPlayer();
-        _playbackService.PropertyChanged += (s, e) => 
-        {
-            if (e.PropertyName == nameof(IPlaybackService.IsPlaying) || 
-                e.PropertyName == nameof(IPlaybackService.CurrentTrack))
-            {
-                SyncWithPlayer();
-            }
-            else if (e.PropertyName == nameof(IPlaybackService.CurrentPosition))
-            {
-                UpdatePosition();
-            }
-            else if (e.PropertyName == nameof(IPlaybackService.CurrentLyricLine))
-            {
-                ActiveLyricLine = _playbackService.CurrentLyricLine;
-                Lyrics = ActiveLyricLine?.Text ?? string.Empty;
-            }
-            else if (e.PropertyName == nameof(IPlaybackService.Volume))
-            {
-                Volume = _playbackService.Volume;
-            }
-        };
+        _playbackService.TrackChanged += OnTrackChanged;
+        _playbackService.PropertyChanged += OnPlaybackPropertyChanged;
 
         // Auto-sync with ExternalMediaService
-        _externalMediaService.MediaPropertyChanged += (session, props) => SyncWithPlayer();
-        _externalMediaService.PlaybackStateChanged += (session, info) => SyncWithPlayer();
-        _externalMediaService.TimelinePropertyChanged += (session, props) => UpdatePosition();
+        _externalMediaService.MediaPropertyChanged += OnExternalMediaPropertyChanged;
+        _externalMediaService.PlaybackStateChanged += OnExternalPlaybackStateChanged;
+        _externalMediaService.TimelinePropertyChanged += OnExternalTimelinePropertyChanged;
 
-        WeakReferenceMessenger.Default.Register<UpdateAccentColorMessage>(this, (r, m) =>
+        _messenger.Register<UpdateAccentColorMessage>(this, (r, m) =>
         {
             System.Windows.Application.Current?.Dispatcher.Invoke(UpdateForegrounds);
         });
 
         SyncWithPlayer();
     }
+
+    private async void OnPlaybackError(object? sender, string message)
+    {
+        var titleText = Application.Current.TryFindResource("Edit_ErrorTitle")?.ToString() ?? "Error";
+        await _dialogService.ShowErrorAsync(titleText, message);
+    }
+
+    private void OnTrackChanged(object? sender, EventArgs e) => SyncWithPlayer();
+
+    private void OnPlaybackPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IPlaybackService.IsPlaying)
+            or nameof(IPlaybackService.CurrentTrack)
+            or nameof(IPlaybackService.IsShuffleEnabled)
+            or nameof(IPlaybackService.RepeatMode))
+        {
+            SyncWithPlayer();
+        }
+        else if (e.PropertyName == nameof(IPlaybackService.CurrentPosition))
+        {
+            UpdatePosition();
+        }
+        else if (e.PropertyName == nameof(IPlaybackService.CurrentLyricLine))
+        {
+            ActiveLyricLine = _playbackService.CurrentLyricLine;
+            Lyrics = ActiveLyricLine?.Text ?? string.Empty;
+        }
+        else if (e.PropertyName == nameof(IPlaybackService.Volume))
+        {
+            Volume = _playbackService.Volume;
+        }
+    }
+
+    private void OnExternalMediaPropertyChanged(
+        global::WindowsMediaController.MediaManager.MediaSession session,
+        GlobalSystemMediaTransportControlsSessionMediaProperties properties) => SyncWithPlayer();
+
+    private void OnExternalPlaybackStateChanged(
+        global::WindowsMediaController.MediaManager.MediaSession session,
+        GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo) => SyncWithPlayer();
+
+    private void OnExternalTimelinePropertyChanged(
+        global::WindowsMediaController.MediaManager.MediaSession session,
+        GlobalSystemMediaTransportControlsSessionTimelineProperties properties) => UpdatePosition();
 
     public void RefreshFromServices()
     {
@@ -385,17 +410,21 @@ public partial class NowPlayingViewModel : ObservableObject
 
     public void UpdateForegrounds()
     {
-        var dominantBrush = BitmapHelper.SavedDominantColors.FirstOrDefault();
-        var accentBrush = AccentColorResolver.ResolveAccentBrush(dominantBrush);
-        var defaultBrush = GetDefaultForeground();
+        var palette = AccentColorResolver.ResolvePalette(Settings);
+        var activeBrush = palette.IsAccentActive
+            ? palette.ReadableAccentBrush
+            : palette.NeutralSecondaryBrush;
+        var defaultBrush = palette.NeutralPrimaryBrush;
 
-        ShuffleForeground = IsShuffleEnabled ? accentBrush : defaultBrush;
-        RepeatForeground = RepeatMode == RepeatMode.None ? defaultBrush : accentBrush;
+        ShuffleForeground = IsShuffleEnabled ? activeBrush : defaultBrush;
+        OrderForeground = IsShuffleEnabled ? defaultBrush : activeBrush;
+        RepeatForeground = RepeatMode == RepeatMode.None ? defaultBrush : activeBrush;
     }
 
     public void ApplyRepeatShuffleForegrounds(Brush activeBrush, Brush inactiveBrush)
     {
         ShuffleForeground = IsShuffleEnabled ? activeBrush : inactiveBrush;
+        OrderForeground = IsShuffleEnabled ? inactiveBrush : activeBrush;
         RepeatForeground = RepeatMode == RepeatMode.None ? inactiveBrush : activeBrush;
     }
 
@@ -503,6 +532,9 @@ public partial class NowPlayingViewModel : ObservableObject
     private Brush shuffleForeground;
 
     [ObservableProperty]
+    private Brush orderForeground;
+
+    [ObservableProperty]
     private Brush repeatForeground;
 
     [ObservableProperty]
@@ -525,14 +557,6 @@ public partial class NowPlayingViewModel : ObservableObject
 
     [ObservableProperty]
     private System.Windows.Media.Brush pressedForeground = System.Windows.Media.Brushes.White;
-
-    /// <summary>
-    /// Returns the correct primary-text brush for the current app theme.
-    /// Uses the dynamic WPF-UI resource so it is always right for both Light and Dark themes.
-    /// </summary>
-    private static Brush GetDefaultForeground()
-        => System.Windows.Application.Current?.TryFindResource("TextFillColorPrimaryBrush") as Brush
-           ?? SystemColors.ControlTextBrush;
 
     partial void OnVolumeChanged(double value)
     {
@@ -593,16 +617,41 @@ public partial class NowPlayingViewModel : ObservableObject
     private async Task ToggleShuffle()
     {
         var resolved = _playbackSourceResolver.Resolve();
+        bool isShuffleEnabled = resolved.Kind == PlaybackSourceKind.Internal
+            ? _playbackService.IsShuffleEnabled
+            : resolved.ExternalSession?.ControlSession.GetPlaybackInfo().IsShuffleActive ?? false;
+
+        await SetShuffleEnabledAsync(!isShuffleEnabled);
+    }
+
+    [RelayCommand]
+    private async Task PlayShuffledAsync()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal && _playbackService.IsShuffleEnabled)
+        {
+            // IsShuffleEnabled is intentionally idempotent. Reset it first so
+            // every press produces a newly shuffled copy of the original queue.
+            _playbackService.IsShuffleEnabled = false;
+        }
+
+        await SetShuffleEnabledAsync(true);
+    }
+
+    [RelayCommand]
+    private Task PlayInOrderAsync() => SetShuffleEnabledAsync(false);
+
+    private async Task SetShuffleEnabledAsync(bool enabled)
+    {
+        var resolved = _playbackSourceResolver.Resolve();
         if (resolved.Kind == PlaybackSourceKind.Internal)
         {
-            _playbackService.IsShuffleEnabled = !_playbackService.IsShuffleEnabled;
-            IsShuffleEnabled = _playbackService.IsShuffleEnabled;
+            _playbackService.IsShuffleEnabled = enabled;
+            IsShuffleEnabled = enabled;
         }
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
-            var session = resolved.ExternalSession;
-            bool current = session.ControlSession.GetPlaybackInfo().IsShuffleActive ?? false;
-            await session.ControlSession.TryChangeShuffleActiveAsync(!current);
+            await resolved.ExternalSession.ControlSession.TryChangeShuffleActiveAsync(enabled);
         }
     }
 
@@ -654,5 +703,26 @@ public partial class NowPlayingViewModel : ObservableObject
     private void OpenEqualizer()
     {
         _windowService.ShowEqualizer();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _syncCts?.Cancel();
+        _syncCts?.Dispose();
+        _syncCts = null;
+        _playbackService.PlaybackError -= OnPlaybackError;
+        _playbackService.TrackChanged -= OnTrackChanged;
+        _playbackService.PropertyChanged -= OnPlaybackPropertyChanged;
+        _externalMediaService.MediaPropertyChanged -= OnExternalMediaPropertyChanged;
+        _externalMediaService.PlaybackStateChanged -= OnExternalPlaybackStateChanged;
+        _externalMediaService.TimelinePropertyChanged -= OnExternalTimelinePropertyChanged;
+        _messenger.UnregisterAll(this);
+        BackdropImage = null;
     }
 }

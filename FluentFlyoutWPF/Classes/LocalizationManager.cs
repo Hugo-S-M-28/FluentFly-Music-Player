@@ -1,4 +1,4 @@
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.ViewModels;
 using FluentFlyout.Classes.Utils;
 using FluentFlyoutWPF;
 using System.Collections;
@@ -219,11 +219,11 @@ public static class LocalizationManager
         return fallback ?? $"[{resourceKey}]";
     }
 
-    public static void ApplyLocalization()
+    public static void ApplyLocalization(UserSettings settings)
     {
-        string culture = SettingsManager.Current.AppLanguage == "system"
+        string culture = settings.AppLanguage == "system"
             ? CultureInfo.CurrentUICulture.Name
-            : SettingsManager.Current.AppLanguage;
+            : settings.AppLanguage;
 
         string languageCode = culture.Length >= 2 ? culture[..2] : culture;
         LanguageCode = languageCode;
@@ -252,8 +252,8 @@ public static class LocalizationManager
 
         Logger.Info("Applying localization for language: " + culture);
 
-        ApplyFlowDirection(languageCode);
-        ApplyFontFamily(culture);
+        ApplyFlowDirection(settings, languageCode);
+        ApplyFontFamily(settings, culture);
 
         ResourceDictionary? activeDictionary = null;
         bool preferSpanishFallback = languageCode == "es";
@@ -348,16 +348,16 @@ public static class LocalizationManager
         return CultureInfo.GetCultureInfo(cultureCode).NativeName;
     }
 
-    private static void ApplyFlowDirection(string languageCode)
+    private static void ApplyFlowDirection(UserSettings settings, string languageCode)
     {
-        SettingsManager.Current.FlowDirection = _rtlLanguages.Contains(languageCode)
+        settings.FlowDirection = _rtlLanguages.Contains(languageCode)
             ? FlowDirection.RightToLeft
             : FlowDirection.LeftToRight;
 
-        Logger.Info("Applied flow direction: " + SettingsManager.Current.FlowDirection);
+        Logger.Info("Applied flow direction: " + settings.FlowDirection);
     }
 
-    private static void ApplyFontFamily(string culture)
+    private static void ApplyFontFamily(UserSettings settings, string culture)
     {
         string fontFamily;
         if (_languageFontFamilies.TryGetValue(culture, out string? value))
@@ -373,7 +373,7 @@ public static class LocalizationManager
             fontFamily = _languageFontFamilies["default"];
         }
 
-        SettingsManager.Current.FontFamily = fontFamily;
+        settings.FontFamily = fontFamily;
         Logger.Debug("Applied font family: " + fontFamily);
     }
 

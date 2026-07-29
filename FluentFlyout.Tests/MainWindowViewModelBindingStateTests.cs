@@ -1,10 +1,12 @@
 using FluentFlyoutWPF.ViewModels;
+using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using Xunit;
 using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace FluentFlyout.Tests;
 
@@ -68,7 +70,8 @@ public class MainWindowViewModelBindingStateTests
             new MockPlaybackService(),
             new MockSettingsService(),
             new MockAppShellService(),
-            new MockPlaybackSourceResolver());
+            new MockPlaybackSourceResolver(),
+            new StrongReferenceMessenger());
     }
 
     private class MockPlaybackService : IPlaybackService

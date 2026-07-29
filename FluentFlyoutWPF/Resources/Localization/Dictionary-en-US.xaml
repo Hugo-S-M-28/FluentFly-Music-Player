@@ -136,6 +136,15 @@ or leave a review on Microsoft Store!</System:String>
 <System:String x:Key="HideTrayIconTitle">Hide Tray Icon Completely</System:String>
 <System:String x:Key="HomeDashboardTitle">Dashboard</System:String>
 <System:String x:Key="HomeTitle">Home</System:String>
+<System:String x:Key="ExternalHome_Title">External media</System:String>
+<System:String x:Key="ExternalHome_Description">Choose the media application FluentFlyout will control.</System:String>
+<System:String x:Key="ExternalHome_Applications">Media applications</System:String>
+<System:String x:Key="ExternalHome_AutomaticControl">Automatic control</System:String>
+<System:String x:Key="ExternalHome_RecommendedApps">Recommended applications</System:String>
+<System:String x:Key="ExternalHome_Refresh">Refresh</System:String>
+<System:String x:Key="ExternalHome_EmptyTitle">No active media applications</System:String>
+<System:String x:Key="ExternalHome_EmptyDescription">Open Spotify, a browser, or another supported application to get started.</System:String>
+<System:String x:Key="ExternalHome_LoadError">The media sessions could not be loaded. Try again.</System:String>
 <System:String x:Key="HomeUpdateDescription">Learn what's new</System:String>
 <System:String x:Key="Home_LyricsNotAvailable">Lyrics not available</System:String>
 <System:String x:Key="Home_Repeat">Repeat</System:String>
@@ -324,7 +333,7 @@ Note: As an open-source project, these features are also available for free via 
 <System:String x:Key="TaskbarWidgetAnimatedTitle">Widget Animations</System:String>
 <System:String x:Key="TaskbarWidgetAutoHideDescription">Hides the widget automatically when media is paused</System:String>
 <System:String x:Key="TaskbarWidgetAutoHideTitle">Autohide Widget</System:String>
-<System:String x:Key="TaskbarWidgetBackgroundBlurDescription">Add background blur effect to the taskbar widget</System:String>
+<System:String x:Key="TaskbarWidgetBackgroundBlurDescription">Adds extra blur to the standard visual background without changing or hiding it</System:String>
 <System:String x:Key="TaskbarWidgetBackgroundBlurTitle">Background Blur</System:String>
 <System:String x:Key="TaskbarWidgetControlsDescription">Show media control buttons on the widget</System:String>
 <System:String x:Key="TaskbarWidgetControlsPositionDescription">Choose where to display the media control buttons</System:String>
@@ -394,15 +403,15 @@ Note: As an open-source project, these features are also available for free via 
 <System:String x:Key="ManageLibrary_DeleteFolder">Remove Folder</System:String>
 <System:String x:Key="ManageLibrary_DeleteExclusion">Remove Exclusion</System:String>
 <System:String x:Key="MediaFlyout_BackgroundStyleTitle">Background Visual Style</System:String>
-<System:String x:Key="MediaFlyout_BackgroundStyleDescription">Choose how the current music's artwork (or its fallback gradient) will be processed to generate the visual background. This setting affects the main Flyout, HomePage, TaskbarWidgetControl, and TaskbarVisualizerControl.</System:String>
+<System:String x:Key="MediaFlyout_BackgroundStyleDescription">Choose how the current music artwork (or its fallback gradient) is processed to generate the standard visual background for MainWindow, HomePage, ExternalHomePage, and TaskbarWindow.</System:String>
 <System:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">No background blur. Displays the base color of the player.</System:String>
 <System:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radial glow emulating the backlight of the artwork.</System:String>
 <System:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Soft light gradient ascending from the bottom.</System:String>
-<System:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Uniform blur across the window surface.</System:String>
+<System:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Recognizable artwork with moderate blur across the entire surface.</System:String>
 <System:String x:Key="MediaFlyout_AcrylicWindowTitle">Acrylic Window</System:String>
 <System:String x:Key="MediaFlyout_AcrylicWindowDescription">Configure the native Acrylic/Mica container layer. It works with the visual background style: Acrylic lets the processed background show through at the selected opacity, while Mica uses the system base material.</System:String>
 <System:String x:Key="MediaFlyout_AcrylicPerk">Translucent flyout container</System:String>
-<System:String x:Key="MediaFlyout_AcrylicPerkDescription">When enabled, Windows applies Acrylic to the real flyout container and blends its transparency with the selected visual background style. Opacity controls how strongly that Acrylic layer is perceived. If disabled, the container falls back to Mica; HomePage, TaskbarWidgetControl, and TaskbarVisualizerControl keep and refresh their own dynamic backgrounds.</System:String>
+<System:String x:Key="MediaFlyout_AcrylicPerkDescription">When enabled, Windows applies Acrylic to the real flyout container and blends its transparency with the selected visual background style. Opacity controls how strongly that Acrylic layer is perceived. If disabled, the container falls back to Mica; HomePage, ExternalHomePage, and TaskbarWindow keep and refresh the standard visual background.</System:String>
 <System:String x:Key="Lib_LoadingLibrary">Loading library...</System:String>
 <System:String x:Key="ColorPicker_SelectedColor">Selected Color</System:String>
 <System:String x:Key="ColorPicker_QuickColors">Quick Colors</System:String>
@@ -461,4 +470,7 @@ Note: As an open-source project, these features are also available for free via 
 <System:String x:Key="Playlist_SummaryPluralFormat">{0} songs - {1}</System:String>
 <System:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</System:String>
 <System:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</System:String>
+<System:String x:Key="Lib_NoSongsForLetterFormat">No songs begin with “{0}”.</System:String>
+<System:String x:Key="Lib_NoAlbumsForLetterFormat">No albums begin with “{0}”.</System:String>
+<System:String x:Key="Lib_NoArtistsForLetterFormat">No artists begin with “{0}”.</System:String>
 </ResourceDictionary>

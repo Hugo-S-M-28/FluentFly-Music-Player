@@ -330,7 +330,7 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animasi widget</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">Sembunyikan widget secara otomatis saat media dijeda</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Sembunyikan widget otomatis</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Tambahkan efek blur latar belakang ke widget taskbar</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Menambahkan blur ekstra pada latar visual standar tanpa mengubah atau menyembunyikannya.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Blur latar belakang</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Tampilkan tombol kontrol media di widget</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Pilih tempat menampilkan tombol kontrol media</system:String>
@@ -400,15 +400,15 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="ManageLibrary_DeleteFolder">Hapus folder</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Hapus pengecualian</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Gaya visual latar belakang</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Pilih bagaimana sampul musik saat ini (atau gradasi cadangannya) diproses untuk menghasilkan latar belakang visual. Pengaturan ini memengaruhi flyout utama, HomePage, dan TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Pilih cara sampul media saat ini (atau gradien cadangan) diproses untuk menghasilkan latar visual standar bagi MainWindow, HomePage, ExternalHomePage, dan TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Tanpa blur latar belakang. Warna dasar pemutar akan ditampilkan.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Kilau radial yang meniru cahaya dari sampul album.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Gradasi cahaya lembut yang naik dari bagian bawah.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Blur merata di seluruh permukaan jendela.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Sampul yang tetap dikenali dengan blur sedang di seluruh permukaan.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Jendela akrilik</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Mengatur transparansi bawaan kontainer flyout. Pengaturan ini hanya memengaruhi jendela nyata seperti pemutar mengambang, Next Up, dan Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Kontainer flyout transparan</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Saat diaktifkan, Windows menerapkan Acrylic pada bingkai jendela asli. Saat dinonaktifkan, kontainer kembali ke Mica. HomePage dan TaskbarVisualizerControl tidak berubah oleh pengaturan ini.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Saat diaktifkan, Windows menerapkan Acrylic pada wadah flyout yang sebenarnya dan memadukan transparansinya dengan gaya latar visual yang dipilih. Opasitas mengatur kekuatan lapisan Acrylic. Saat dinonaktifkan, wadah kembali ke Mica; HomePage, ExternalHomePage, dan TaskbarWindow mempertahankan serta menyegarkan latar visual standar.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Memuat perpustakaan...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Warna terpilih</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Warna cepat</system:String>
@@ -467,4 +467,17 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} lagu - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}j {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} mnt</system:String>
+    <system:String x:Key="ExternalHome_Applications">Aplikasi media</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Kontrol otomatis</system:String>
+    <system:String x:Key="ExternalHome_Description">Pilih aplikasi media yang akan dikontrol FluentFlyout.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Buka Spotify, browser, atau aplikasi lain yang didukung untuk memulai.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Tidak ada aplikasi media aktif</system:String>
+    <system:String x:Key="ExternalHome_LoadError">Sesi media tidak dapat dimuat. Coba lagi.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Aplikasi yang direkomendasikan</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Segarkan</system:String>
+    <system:String x:Key="ExternalHome_Title">Media eksternal</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Tidak ada album yang diawali dengan “{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Tidak ada artis yang diawali dengan “{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Tidak ada lagu yang diawali dengan “{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Sedang diputar:</system:String>
 </ResourceDictionary>

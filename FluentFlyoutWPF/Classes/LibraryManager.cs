@@ -5,15 +5,17 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.Classes;
 
 public class LibraryManager : IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static LibraryManager? _instance;
+    private readonly ISettingsService _settingsService;
+    private readonly Lazy<IPlaybackService> _playbackService;
     private readonly List<FileSystemWatcher> _watchers = new();
     private bool _isScanning;
     private readonly SemaphoreSlim _scanSemaphore = new(1, 1);
@@ -25,7 +27,13 @@ public class LibraryManager : IDisposable
     private readonly List<PendingLibraryChange> _pendingChanges = new();
     private readonly object _pendingChangesLock = new();
 
-    public static LibraryManager Instance => _instance ??= new LibraryManager();
+    public LibraryManager(
+        ISettingsService settingsService,
+        Lazy<IPlaybackService> playbackService)
+    {
+        _settingsService = settingsService;
+        _playbackService = playbackService;
+    }
 
     public BulkObservableCollection<TrackModel> Tracks { get; } = new();
     public BulkObservableCollection<LibraryAlbum> Albums { get; } = new();
@@ -84,16 +92,20 @@ public class LibraryManager : IDisposable
         }
         _watchers.Clear();
 
-        var folders = SettingsManager.Current.MusicLibraryFolders;
+        var folders = _settingsService.Current.MusicLibraryFolders;
         if (folders == null) return;
 
         foreach (var folder in folders)
         {
-            if (!Directory.Exists(folder)) continue;
+            if (!EnvironmentPathResolver.TryResolve(folder, out string resolvedFolder) ||
+                !Directory.Exists(resolvedFolder))
+            {
+                continue;
+            }
 
             try
             {
-                var watcher = new FileSystemWatcher(folder)
+                var watcher = new FileSystemWatcher(resolvedFolder)
                 {
                     IncludeSubdirectories = true,
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.CreationTime,
@@ -220,20 +232,19 @@ public class LibraryManager : IDisposable
 
     private List<string> GetNormalizedExclusions()
     {
-        var exclusions = SettingsManager.Current.ExcludedLibraryPaths;
+        var exclusions = _settingsService.Current.ExcludedLibraryPaths;
         if (exclusions == null || exclusions.Count == 0) return new List<string>();
 
         var list = new List<string>();
         foreach (var exclusion in exclusions)
         {
-            if (string.IsNullOrWhiteSpace(exclusion)) continue;
-            try
+            if (EnvironmentPathResolver.TryResolve(exclusion, out string resolvedPath))
             {
-                list.Add(Path.GetFullPath(exclusion).Replace('\\', '/'));
+                list.Add(resolvedPath.Replace('\\', '/'));
             }
-            catch (Exception ex)
+            else
             {
-                Logger.Warn(ex, $"Failed to normalize exclusion path: {exclusion}");
+                Logger.Warn($"Failed to normalize exclusion path: {exclusion}");
             }
         }
         return list;
@@ -241,20 +252,19 @@ public class LibraryManager : IDisposable
 
     private List<string> GetNormalizedMonitoredFolders()
     {
-        var folders = SettingsManager.Current.MusicLibraryFolders;
+        var folders = _settingsService.Current.MusicLibraryFolders;
         if (folders == null || folders.Count == 0) return new List<string>();
 
         var list = new List<string>();
         foreach (var folder in folders)
         {
-            if (string.IsNullOrWhiteSpace(folder)) continue;
-            try
+            if (EnvironmentPathResolver.TryResolve(folder, out string resolvedPath))
             {
-                list.Add(Path.GetFullPath(folder).Replace('\\', '/'));
+                list.Add(resolvedPath.Replace('\\', '/'));
             }
-            catch (Exception ex)
+            else
             {
-                Logger.Warn(ex, $"Failed to normalize monitored folder: {folder}");
+                Logger.Warn($"Failed to normalize monitored folder: {folder}");
             }
         }
         return list;
@@ -305,7 +315,7 @@ public class LibraryManager : IDisposable
         _isScanning = true;
         try
         {
-            var folders = SettingsManager.Current.MusicLibraryFolders;
+            var folders = _settingsService.Current.MusicLibraryFolders;
             if (folders == null || folders.Count == 0) 
             {
                 return;
@@ -321,9 +331,10 @@ public class LibraryManager : IDisposable
             {
                 foreach (var folder in folderList)
                 {
-                    if (Directory.Exists(folder))
+                    if (EnvironmentPathResolver.TryResolve(folder, out string resolvedFolder) &&
+                        Directory.Exists(resolvedFolder))
                     {
-                        filesToProcess.AddRange(SafeEnumerateFiles(folder, normalizedExclusions));
+                        filesToProcess.AddRange(SafeEnumerateFiles(resolvedFolder, normalizedExclusions));
                     }
                 }
             });
@@ -521,11 +532,11 @@ public class LibraryManager : IDisposable
         try
         {
             // Release file lock if it's being played
-            if (MusicPlayerService.Instance.CurrentTrack?.FilePath == track.FilePath)
+            if (_playbackService.Value.CurrentTrack?.FilePath == track.FilePath)
             {
-                wasPlaying = MusicPlayerService.Instance.IsPlaying;
-                lastPosition = MusicPlayerService.Instance.CurrentPosition;
-                MusicPlayerService.Instance.Stop();
+                wasPlaying = _playbackService.Value.IsPlaying;
+                lastPosition = _playbackService.Value.CurrentPosition;
+                _playbackService.Value.Stop();
                 await WaitForFileAvailabilityAsync(track.FilePath);
             }
 
@@ -614,8 +625,8 @@ public class LibraryManager : IDisposable
             // Resume playback if it was playing (optional, but nice)
             if (wasPlaying)
             {
-                MusicPlayerService.Instance.Play(track);
-                MusicPlayerService.Instance.Seek(lastPosition);
+                _playbackService.Value.Play(track);
+                _playbackService.Value.Seek(lastPosition);
             }
 
             return true;
@@ -635,11 +646,11 @@ public class LibraryManager : IDisposable
         try
         {
             // Release file lock if it's being played
-            if (MusicPlayerService.Instance.CurrentTrack?.FilePath == track.FilePath)
+            if (_playbackService.Value.CurrentTrack?.FilePath == track.FilePath)
             {
-                wasPlaying = MusicPlayerService.Instance.IsPlaying;
-                lastPosition = MusicPlayerService.Instance.CurrentPosition;
-                MusicPlayerService.Instance.Stop();
+                wasPlaying = _playbackService.Value.IsPlaying;
+                lastPosition = _playbackService.Value.CurrentPosition;
+                _playbackService.Value.Stop();
                 await WaitForFileAvailabilityAsync(track.FilePath);
             }
 
@@ -668,8 +679,8 @@ public class LibraryManager : IDisposable
             // Resume playback if it was playing
             if (wasPlaying)
             {
-                MusicPlayerService.Instance.Play(track);
-                MusicPlayerService.Instance.Seek(lastPosition);
+                _playbackService.Value.Play(track);
+                _playbackService.Value.Seek(lastPosition);
             }
 
             return true;

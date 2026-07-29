@@ -39,6 +39,20 @@ public static class MediaBackdropBehavior
             typeof(MediaBackdropBehavior),
             new PropertyMetadata(true, OnBackdropPropertyChanged));
 
+    public static readonly DependencyProperty AdditionalBlurEnabledProperty =
+        DependencyProperty.RegisterAttached(
+            "AdditionalBlurEnabled",
+            typeof(bool),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(false, OnBackdropPropertyChanged));
+
+    public static readonly DependencyProperty AdditionalBlurRadiusProperty =
+        DependencyProperty.RegisterAttached(
+            "AdditionalBlurRadius",
+            typeof(double),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(12.0, OnBackdropPropertyChanged));
+
     private static readonly DependencyProperty LastRenderWidthProperty =
         DependencyProperty.RegisterAttached(
             "LastRenderWidth",
@@ -76,6 +90,18 @@ public static class MediaBackdropBehavior
 
     public static void SetIsEnabled(DependencyObject obj, bool value) =>
         obj.SetValue(IsEnabledProperty, value);
+
+    public static bool GetAdditionalBlurEnabled(DependencyObject obj) =>
+        (bool)obj.GetValue(AdditionalBlurEnabledProperty);
+
+    public static void SetAdditionalBlurEnabled(DependencyObject obj, bool value) =>
+        obj.SetValue(AdditionalBlurEnabledProperty, value);
+
+    public static double GetAdditionalBlurRadius(DependencyObject obj) =>
+        (double)obj.GetValue(AdditionalBlurRadiusProperty);
+
+    public static void SetAdditionalBlurRadius(DependencyObject obj, double value) =>
+        obj.SetValue(AdditionalBlurRadiusProperty, value);
 
     public static void Refresh(Image image)
     {
@@ -231,7 +257,13 @@ public static class MediaBackdropBehavior
             GetSource(image),
             targetWidth,
             targetHeight);
-        MediaBackdropStyleService.ApplyPresetToImageStyle(image, preset, GetSurface(image));
+        MediaBackdropStyleService.ApplyPresetToImageStyle(
+            image,
+            preset,
+            GetSurface(image),
+            GetAdditionalBlurEnabled(image)
+                ? GetAdditionalBlurRadius(image)
+                : 0);
     }
 
     private static (double Width, double Height) ResolveTargetSize(Image image)

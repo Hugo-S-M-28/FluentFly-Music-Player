@@ -29,12 +29,6 @@ internal static class ThemeResourceHelper
     public static SolidColorBrush GetControlStrokeSolidBrush()
         => GetSolidColorBrush("ControlStrongStrokeColorDefaultBrush", SystemColors.ActiveBorderBrush);
 
-    public static SolidColorBrush GetCustomAccentOrNeutralBrush()
-        => AccentColorResolver.ResolveAccentBrush();
-
-    public static SolidColorBrush GetAccentBrush()
-        => GetCustomAccentOrNeutralBrush();
-
     public static SolidColorBrush GetPlaceholderAccentBrush()
         => GetSolidColorBrush("SystemAccentColorPrimaryBrush", SystemColors.HighlightBrush);
 

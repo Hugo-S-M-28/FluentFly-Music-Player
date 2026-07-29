@@ -6,30 +6,12 @@ namespace FluentFlyoutWPF.Classes
     public class AudioDeviceMonitor : IDisposable
     {
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-        private static AudioDeviceMonitor? _instance;
-        private static readonly object _instanceLock = new();
-
         private MMDeviceEnumerator? _deviceEnumerator;
         private AudioDeviceNotificationClient? _notificationClient;
 
         public event EventHandler<DefaultDeviceChangedEventArgs>? DefaultDeviceChanged;
 
-        public static AudioDeviceMonitor Instance
-        {
-            get
-            {
-                if (_instance == null)
-                {
-                    lock (_instanceLock)
-                    {
-                        _instance ??= new AudioDeviceMonitor();
-                    }
-                }
-                return _instance;
-            }
-        }
-
-        private AudioDeviceMonitor()
+        public AudioDeviceMonitor()
         {
             Initialize();
         }

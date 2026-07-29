@@ -133,6 +133,15 @@ o deja una reseña en la Microsoft Store!</System:String>
 <System:String x:Key="HideTrayIconTitle">Ocultar Icono de Bandeja Completamente</System:String>
 <System:String x:Key="HomeDashboardTitle">Panel de Control</System:String>
 <System:String x:Key="HomeTitle">Inicio</System:String>
+<System:String x:Key="ExternalHome_Title">Medios externos</System:String>
+<System:String x:Key="ExternalHome_Description">Elige la aplicación multimedia que controlará FluentFlyout.</System:String>
+<System:String x:Key="ExternalHome_Applications">Aplicaciones multimedia</System:String>
+<System:String x:Key="ExternalHome_AutomaticControl">Control automático</System:String>
+<System:String x:Key="ExternalHome_RecommendedApps">Aplicaciones recomendadas</System:String>
+<System:String x:Key="ExternalHome_Refresh">Actualizar</System:String>
+<System:String x:Key="ExternalHome_EmptyTitle">No hay aplicaciones multimedia activas</System:String>
+<System:String x:Key="ExternalHome_EmptyDescription">Abre Spotify, un navegador u otra aplicación compatible para comenzar.</System:String>
+<System:String x:Key="ExternalHome_LoadError">No se pudieron cargar las sesiones multimedia. Inténtalo de nuevo.</System:String>
 <System:String x:Key="HomeUpdateDescription">Conozca las novedades</System:String>
 <System:String x:Key="Home_LyricsNotAvailable">Letra no disponible</System:String>
 <System:String x:Key="Home_Repeat">Repetir</System:String>
@@ -321,7 +330,7 @@ Nota: Como proyecto de código abierto, estas funciones también están disponib
 <System:String x:Key="TaskbarWidgetAnimatedTitle">Animaciones del Widget</System:String>
 <System:String x:Key="TaskbarWidgetAutoHideDescription">Oculta el widget automáticamente cuando los medios están pausados</System:String>
 <System:String x:Key="TaskbarWidgetAutoHideTitle">Auto-ocultar Widget</System:String>
-<System:String x:Key="TaskbarWidgetBackgroundBlurDescription">Añadir efecto de desenfoque de fondo al widget de la barra de tareas</System:String>
+<System:String x:Key="TaskbarWidgetBackgroundBlurDescription">Añade desenfoque adicional al fondo visual estándar sin cambiarlo ni ocultarlo</System:String>
 <System:String x:Key="TaskbarWidgetBackgroundBlurTitle">Desenfoque de Fondo</System:String>
 <System:String x:Key="TaskbarWidgetControlsDescription">Mostrar botones de control de medios en el widget</System:String>
 <System:String x:Key="TaskbarWidgetControlsPositionDescription">Elija dónde mostrar los botones de control de medios</System:String>
@@ -392,15 +401,15 @@ Nota: Como proyecto de código abierto, estas funciones también están disponib
     <System:String x:Key="ManageLibrary_DeleteFolder">Eliminar Carpeta</System:String>
     <System:String x:Key="ManageLibrary_DeleteExclusion">Eliminar Exclusión</System:String>
     <System:String x:Key="MediaFlyout_BackgroundStyleTitle">Estilo Visual del Fondo</System:String>
-    <System:String x:Key="MediaFlyout_BackgroundStyleDescription">Elige cómo se procesará la carátula de la música actual (o su degradado de fallback) para generar el fondo visual. Este ajuste afecta la vista del Flyout principal, la HomePage, el TaskbarWidgetControl y el TaskbarVisualizerControl.</System:String>
+    <System:String x:Key="MediaFlyout_BackgroundStyleDescription">Elige cómo se procesará la carátula de la música actual (o su degradado de fallback) para generar el fondo visual estándar de MainWindow, HomePage, ExternalHomePage y TaskbarWindow.</System:String>
     <System:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Sin fondo blur. Se muestra el color base del reproductor.</System:String>
     <System:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Destello radial que emula la luz trasera de la carátula.</System:String>
     <System:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Degradado de luz suave ascendente desde la parte inferior.</System:String>
-    <System:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Desenfoque uniforme en toda la superficie de la ventana.</System:String>
+    <System:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Carátula reconocible con desenfoque moderado en toda la superficie.</System:String>
     <System:String x:Key="MediaFlyout_AcrylicWindowTitle">Ventana Acrílica</System:String>
     <System:String x:Key="MediaFlyout_AcrylicWindowDescription">Configura la capa nativa Acrylic/Mica del contenedor. Trabaja junto al estilo visual de fondo: Acrylic deja ver el fondo procesado con la opacidad elegida; Mica usa el material base del sistema.</System:String>
     <System:String x:Key="MediaFlyout_AcrylicPerk">Contenedor translúcido del flyout</System:String>
-    <System:String x:Key="MediaFlyout_AcrylicPerkDescription">Cuando se activa, Windows aplica Acrylic al contenedor real del flyout y mezcla la transparencia con el estilo visual de fondo seleccionado. La opacidad define cuánto se percibe esa capa acrílica. Si se desactiva, el contenedor vuelve a Mica; HomePage, TaskbarWidgetControl y TaskbarVisualizerControl conservan y refrescan su propio fondo dinámico.</System:String>
+    <System:String x:Key="MediaFlyout_AcrylicPerkDescription">Cuando se activa, Windows aplica Acrylic al contenedor real del flyout y mezcla la transparencia con el estilo visual de fondo seleccionado. La opacidad define cuánto se percibe esa capa acrílica. Si se desactiva, el contenedor vuelve a Mica; HomePage, ExternalHomePage y TaskbarWindow conservan y refrescan el fondo visual estándar.</System:String>
     <System:String x:Key="Lib_LoadingLibrary">Cargando biblioteca...</System:String>
     <System:String x:Key="ColorPicker_SelectedColor">Color seleccionado</System:String>
     <System:String x:Key="ColorPicker_QuickColors">Colores rápidos</System:String>
@@ -459,4 +468,7 @@ Nota: Como proyecto de código abierto, estas funciones también están disponib
     <System:String x:Key="Playlist_SummaryPluralFormat">{0} canciones - {1}</System:String>
     <System:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</System:String>
     <System:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</System:String>
+    <System:String x:Key="Lib_NoSongsForLetterFormat">No hay canciones para la letra “{0}”.</System:String>
+    <System:String x:Key="Lib_NoAlbumsForLetterFormat">No hay álbumes para la letra “{0}”.</System:String>
+    <System:String x:Key="Lib_NoArtistsForLetterFormat">No hay artistas para la letra “{0}”.</System:String>
 </ResourceDictionary>

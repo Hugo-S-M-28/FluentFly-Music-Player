@@ -330,7 +330,7 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Widgetanimaties</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">De widget automatisch verbergen wanneer media gepauzeerd zijn</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Widget automatisch verbergen</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Voeg een achtergrondvervagingseffect toe aan de taakbalkwidget</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Voegt extra vervaging toe aan de standaard visuele achtergrond zonder deze te wijzigen of te verbergen.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Achtergrondvervaging</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Toon mediabedieningsknoppen in de widget</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Kies waar de mediabedieningsknoppen worden weergegeven</system:String>
@@ -400,15 +400,15 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="ManageLibrary_DeleteFolder">Map verwijderen</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Uitsluiting verwijderen</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Visuele achtergrondstijl</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Kies hoe de albumhoes van de huidige track (of het reserveverloop) wordt verwerkt om de visuele achtergrond te genereren. Deze instelling beïnvloedt de hoofd-flyout, de HomePage en TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Kies hoe de huidige mediahoes (of het reserveverloop) wordt verwerkt om de standaard visuele achtergrond voor MainWindow, HomePage, ExternalHomePage en TaskbarWindow te maken.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Geen achtergrondvervaging. De basiskleur van de speler wordt weergegeven.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radiale gloed die het achterlicht van de albumhoes nabootst.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Zachte lichtverloop dat vanaf de onderkant opstijgt.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Gelijkmatige vervaging over het hele vensteroppervlak.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Herkenbare albumhoes met matige vervaging over het hele oppervlak.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Acrylvenster</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Stelt de native transparantie van de flyout-container in. Deze instelling beïnvloedt alleen echte vensters, zoals de zwevende speler, Next Up en Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">Doorschemerende flyout-container</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Wanneer dit is ingeschakeld, past Windows Acrylic toe op het echte vensterframe. Wanneer het is uitgeschakeld, valt de container terug op Mica. HomePage en TaskbarVisualizerControl veranderen niet door deze instelling.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Wanneer ingeschakeld past Windows Acrylic toe op de werkelijke flyoutcontainer en mengt de transparantie met de gekozen visuele achtergrondstijl. De dekking bepaalt de sterkte van de Acrylic-laag. Wanneer uitgeschakeld keert de container terug naar Mica; HomePage, ExternalHomePage en TaskbarWindow behouden en vernieuwen de standaard visuele achtergrond.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Bibliotheek laden...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Geselecteerde kleur</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Snelle kleuren</system:String>
@@ -467,4 +467,17 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} nummers - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}u {1}m</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} min</system:String>
+    <system:String x:Key="ExternalHome_Applications">Media-apps</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Automatische bediening</system:String>
+    <system:String x:Key="ExternalHome_Description">Kies de media-app die FluentFlyout moet bedienen.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">Open Spotify, een browser of een andere ondersteunde app om te beginnen.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Geen actieve media-apps</system:String>
+    <system:String x:Key="ExternalHome_LoadError">De mediasessies konden niet worden geladen. Probeer het opnieuw.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Aanbevolen apps</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Vernieuwen</system:String>
+    <system:String x:Key="ExternalHome_Title">Externe media</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Er zijn geen albums die met ‘{0}’ beginnen.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Er zijn geen artiesten die met ‘{0}’ beginnen.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Er zijn geen nummers die met ‘{0}’ beginnen.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Wordt nu afgespeeld:</system:String>
 </ResourceDictionary>

@@ -4,58 +4,65 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes.Messages;
 using Windows.Media.Control;
 using WindowsMediaController;
 using static WindowsMediaController.MediaManager;
 
-using FluentFlyoutWPF.Classes.Services;
+using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.Classes;
+
 
 public class ExternalMediaService : IExternalMediaService
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static ExternalMediaService? _instance;
-    private static readonly object _instanceLock = new();
+    private readonly ISettingsService _settingsService;
+    private readonly IMessenger _messenger;
     private static readonly string _ownProcessName = Process.GetCurrentProcess().ProcessName;
     private static readonly string[] _ownSessionKeywords =
     [
         _ownProcessName,
         "FluentFlyout",
         "FluentFlyoutWPF",
-        "FluentFlyoutMSIX",
         "FluentFlyoutAuthors.FluentFlyout"
     ];
 
+    private static readonly string[] _ignoredSessionKeywords =
+    [
+        "ScreenSketch",
+        "SnippingTool",
+        "XboxGamingOverlay",
+        "SearchApp",
+        "SearchHost",
+        "ShellExperienceHost",
+        "StartMenuExperienceHost",
+        "SystemSettings",
+        "TextInputHost"
+    ];
+
     private string? _lastPreferredSessionId;
-
-    public static ExternalMediaService Instance
-    {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_instanceLock)
-                {
-                    _instance ??= new ExternalMediaService();
-                }
-            }
-
-            return _instance;
-        }
-    }
-
+    private string? _manuallySelectedSessionId;
     public MediaManager? MediaManager { get; private set; }
     private bool _isStarted;
 
     public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionMediaProperties>? MediaPropertyChanged;
     public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionPlaybackInfo?>? PlaybackStateChanged;
     public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties>? TimelinePropertyChanged;
+    public event Action<MediaSession>? SessionOpened;
     public event Action<MediaSession>? SessionClosed;
+    public event EventHandler? PreferredSessionChanged;
 
-    private ExternalMediaService() { }
+    internal string? SelectedSessionId => _manuallySelectedSessionId ?? _lastPreferredSessionId;
+    internal bool IsManualSelectionActive => _manuallySelectedSessionId is not null;
+
+    public ExternalMediaService(
+        ISettingsService settingsService,
+        IMessenger messenger)
+    {
+        _settingsService = settingsService;
+        _messenger = messenger;
+    }
 
     public void Initialize()
     {
@@ -64,7 +71,7 @@ public class ExternalMediaService : IExternalMediaService
 
     public void UpdateStateFromSettings()
     {
-        if (SettingsManager.Current.SystemMediaControlEnabled)
+        if (_settingsService.Current.SystemMediaControlEnabled)
         {
             if (!_isStarted)
             {
@@ -78,7 +85,7 @@ public class ExternalMediaService : IExternalMediaService
                 Stop();
             }
 
-            WeakReferenceMessenger.Default.Send(new UpdateTaskbarMessage());
+            _messenger.Send(new UpdateTaskbarMessage());
         }
     }
 
@@ -92,10 +99,11 @@ public class ExternalMediaService : IExternalMediaService
         try
         {
             MediaManager = new MediaManager();
-            MediaManager.OnAnyMediaPropertyChanged += (s, e) => MediaPropertyChanged?.Invoke(s, e);
-            MediaManager.OnAnyPlaybackStateChanged += (s, e) => PlaybackStateChanged?.Invoke(s, e);
-            MediaManager.OnAnyTimelinePropertyChanged += (s, e) => TimelinePropertyChanged?.Invoke(s, e);
-            MediaManager.OnAnySessionClosed += s => SessionClosed?.Invoke(s);
+            MediaManager.OnAnyMediaPropertyChanged += OnAnyMediaPropertyChanged;
+            MediaManager.OnAnyPlaybackStateChanged += OnAnyPlaybackStateChanged;
+            MediaManager.OnAnyTimelinePropertyChanged += OnAnyTimelinePropertyChanged;
+            MediaManager.OnAnySessionOpened += OnAnySessionOpened;
+            MediaManager.OnAnySessionClosed += OnAnySessionClosed;
             MediaManager.Start();
             _isStarted = true;
             Logger.Info("External media manager started");
@@ -115,10 +123,16 @@ public class ExternalMediaService : IExternalMediaService
 
         try
         {
+            MediaManager.OnAnyMediaPropertyChanged -= OnAnyMediaPropertyChanged;
+            MediaManager.OnAnyPlaybackStateChanged -= OnAnyPlaybackStateChanged;
+            MediaManager.OnAnyTimelinePropertyChanged -= OnAnyTimelinePropertyChanged;
+            MediaManager.OnAnySessionOpened -= OnAnySessionOpened;
+            MediaManager.OnAnySessionClosed -= OnAnySessionClosed;
             MediaManager.Dispose();
             MediaManager = null;
             _isStarted = false;
             _lastPreferredSessionId = null;
+            _manuallySelectedSessionId = null;
             Logger.Info("External media manager stopped");
         }
         catch (Exception ex)
@@ -134,7 +148,7 @@ public class ExternalMediaService : IExternalMediaService
             return null;
         }
 
-        if (!SettingsManager.Current.SystemMediaControlEnabled)
+        if (!_settingsService.Current.SystemMediaControlEnabled)
         {
             return null;
         }
@@ -145,6 +159,20 @@ public class ExternalMediaService : IExternalMediaService
             Logger.Debug("GetPreferredSession: no external session candidates available.");
             TrackPreferredSession(null);
             return null;
+        }
+
+        if (_manuallySelectedSessionId is not null)
+        {
+            MediaSession? manuallySelected = candidates.FirstOrDefault(session =>
+                string.Equals(session.Id, _manuallySelectedSessionId, StringComparison.OrdinalIgnoreCase));
+            if (manuallySelected is not null)
+            {
+                TrackPreferredSession(manuallySelected);
+                return manuallySelected;
+            }
+
+            _manuallySelectedSessionId = null;
+            PreferredSessionChanged?.Invoke(this, EventArgs.Empty);
         }
 
         MediaSession? focusedSession = null;
@@ -220,7 +248,7 @@ public class ExternalMediaService : IExternalMediaService
 
     public async Task PauseOtherSessions(MediaSession currentMediaSession)
     {
-        if (MediaManager == null || !SettingsManager.Current.PauseOtherSessionsEnabled)
+        if (MediaManager == null || !_settingsService.Current.PauseOtherSessionsEnabled)
         {
             return;
         }
@@ -242,8 +270,53 @@ public class ExternalMediaService : IExternalMediaService
         }
 
         return MediaManager.CurrentMediaSessions.Values
-            .Where(session => !IsInternalSession(session))
+            .Where(session => !IsIgnoredSessionId(session.Id))
             .ToList();
+    }
+
+    private void OnAnyMediaPropertyChanged(
+        MediaSession session,
+        GlobalSystemMediaTransportControlsSessionMediaProperties properties) =>
+        MediaPropertyChanged?.Invoke(session, properties);
+
+    private void OnAnyPlaybackStateChanged(
+        MediaSession session,
+        GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo) =>
+        PlaybackStateChanged?.Invoke(session, playbackInfo);
+
+    private void OnAnyTimelinePropertyChanged(
+        MediaSession session,
+        GlobalSystemMediaTransportControlsSessionTimelineProperties properties) =>
+        TimelinePropertyChanged?.Invoke(session, properties);
+
+    private void OnAnySessionOpened(MediaSession session) =>
+        SessionOpened?.Invoke(session);
+
+    private void OnAnySessionClosed(MediaSession session) =>
+        SessionClosed?.Invoke(session);
+
+    internal bool SelectPreferredSession(string sessionId)
+    {
+        MediaSession? session = GetExternalSessions().FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, sessionId, StringComparison.OrdinalIgnoreCase));
+        if (session is null)
+            return false;
+
+        bool changed = !string.Equals(_manuallySelectedSessionId, session.Id, StringComparison.OrdinalIgnoreCase);
+        _manuallySelectedSessionId = session.Id;
+        TrackPreferredSession(session);
+        if (changed)
+            PreferredSessionChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    internal void ClearPreferredSessionSelection()
+    {
+        if (_manuallySelectedSessionId is null)
+            return;
+
+        _manuallySelectedSessionId = null;
+        PreferredSessionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     internal static bool IsOwnSessionId(string? sessionId)
@@ -254,6 +327,21 @@ public class ExternalMediaService : IExternalMediaService
         }
 
         return _ownSessionKeywords.Any(keyword => sessionId.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal static bool IsIgnoredSessionId(string? sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            return true;
+        }
+
+        if (IsOwnSessionId(sessionId))
+        {
+            return true;
+        }
+
+        return _ignoredSessionKeywords.Any(keyword => sessionId.Contains(keyword, StringComparison.OrdinalIgnoreCase));
     }
 
     internal static int CalculateSessionScore(
@@ -309,6 +397,7 @@ public class ExternalMediaService : IExternalMediaService
         }
 
         _lastPreferredSessionId = sessionId;
+        PreferredSessionChanged?.Invoke(this, EventArgs.Empty);
 
         if (sessionId == null)
         {

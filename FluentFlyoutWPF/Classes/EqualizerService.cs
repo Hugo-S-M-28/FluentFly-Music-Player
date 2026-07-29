@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 
 namespace FluentFlyoutWPF.Classes;
@@ -22,9 +22,10 @@ public class EqualizerBand : INotifyPropertyChanged
         get => _gain;
         set
         {
-            if (Math.Abs(_gain - value) > 0.01f)
+            float normalizedGain = EqualizerService.NormalizeGain(value);
+            if (Math.Abs(_gain - normalizedGain) > 0.01f)
             {
-                _gain = value;
+                _gain = normalizedGain;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Gain)));
             }
         }
@@ -47,26 +48,10 @@ public class EqualizerPreset
 /// Singleton service that manages the 10-band equalizer state and presets.
 /// The actual audio processing is handled by EqualizerSampleProvider.
 /// </summary>
-public class EqualizerService : INotifyPropertyChanged
+public sealed class EqualizerService : INotifyPropertyChanged, IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static EqualizerService? _instance;
-    private static readonly object _lock = new();
-
-    public static EqualizerService Instance
-    {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_lock)
-                {
-                    _instance ??= new EqualizerService();
-                }
-            }
-            return _instance;
-        }
-    }
+    private readonly ISettingsService _settingsService;
 
     private bool _isEnabled;
     private string _activePresetName = "Normal";
@@ -94,7 +79,7 @@ public class EqualizerService : INotifyPropertyChanged
             if (_isEnabled != value)
             {
                 _isEnabled = value;
-                SettingsManager.Current.EqualizerEnabled = value;
+                _settingsService.Current.EqualizerEnabled = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
                 Logger.Info($"Equalizer {(value ? "enabled" : "disabled")}");
                 PersistCurrentGains();
@@ -113,7 +98,7 @@ public class EqualizerService : INotifyPropertyChanged
             if (_activePresetName != value)
             {
                 _activePresetName = value;
-                SettingsManager.Current.ActiveEqPresetName = value;
+                _settingsService.Current.ActiveEqPresetName = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActivePresetName)));
             }
         }
@@ -123,8 +108,8 @@ public class EqualizerService : INotifyPropertyChanged
 
     private void LoadFromSettings()
     {
-        _isEnabled = SettingsManager.Current.EqualizerEnabled;
-        _activePresetName = SettingsManager.Current.ActiveEqPresetName;
+        _isEnabled = _settingsService.Current.EqualizerEnabled;
+        _activePresetName = _settingsService.Current.ActiveEqPresetName;
     }
 
     private void InitDebounceTimer()
@@ -133,15 +118,12 @@ public class EqualizerService : INotifyPropertyChanged
         {
             Interval = TimeSpan.FromMilliseconds(250)
         };
-        _debounceTimer.Tick += (s, e) =>
-        {
-            _debounceTimer.Stop();
-            PersistCurrentGains();
-        };
+        _debounceTimer.Tick += DebounceTimerOnTick;
     }
 
-    private EqualizerService()
+    public EqualizerService(ISettingsService settingsService)
     {
+        _settingsService = settingsService;
         LoadFromSettings();
         InitDebounceTimer();
 
@@ -169,6 +151,8 @@ public class EqualizerService : INotifyPropertyChanged
         Presets = new List<EqualizerPreset>
         {
             new() { Name = "Normal",        IconSymbol = "Emoji24",        Gains = new float[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+            new() { Name = "Custom",        IconSymbol = "SoundWaveCircle24", Gains = new float[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+            new() { Name = "Bass Boost",    IconSymbol = "Speaker224",     Gains = new float[] { 6, 5, 4, 2, 1, 0, 0, 0, 0, 0 } },
             new() { Name = "Pop",           IconSymbol = "MusicNote224",   Gains = new float[] { -1, 1, 4, 5, 4, 1, -1, -2, -2, -1 } },
             new() { Name = "Rock",          IconSymbol = "MusicNote124",   Gains = new float[] { 5, 4, 3, 1, -1, -1, 1, 3, 4, 5 } },
             new() { Name = "Heavy metal",   IconSymbol = "TopSpeed24",     Gains = new float[] { 4, 3, 0, -2, -3, -2, 1, 3, 4, 5 } },
@@ -181,11 +165,11 @@ public class EqualizerService : INotifyPropertyChanged
             new() { Name = "Sonido latino", IconSymbol = "DrinkMargarita24", Gains = new float[] { 4, 3, 0, 0, -1, -1, 2, 3, 4, 5 } }
         };
 
-        Logger.Info("EqualizerService initialized with 10 bands and 8 presets");
+        Logger.Info($"EqualizerService initialized with {Bands.Length} bands and {Presets.Count} presets");
 
         if (_activePresetName == "Custom")
         {
-            ApplyCustomGains();
+            ApplyCustomPreset();
         }
         else if (_activePresetName != "Normal")
         {
@@ -193,10 +177,16 @@ public class EqualizerService : INotifyPropertyChanged
         }
     }
 
-    private void ApplyCustomGains()
+    private void DebounceTimerOnTick(object? sender, EventArgs e)
+    {
+        _debounceTimer?.Stop();
+        PersistCurrentGains();
+    }
+
+    public void ApplyCustomPreset()
     {
         _isApplyingPreset = true;
-        var savedGains = SettingsManager.Current.EqualizerGains;
+        var savedGains = _settingsService.Current.EqualizerGains;
         if (savedGains != null && savedGains.Length == Bands.Length)
         {
             for (int i = 0; i < Bands.Length; i++)
@@ -206,6 +196,7 @@ public class EqualizerService : INotifyPropertyChanged
         }
         _isApplyingPreset = false;
         ActivePresetName = "Custom";
+        PersistCurrentGains();
     }
 
     private void OnBandPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -226,17 +217,20 @@ public class EqualizerService : INotifyPropertyChanged
     {
         _debounceTimer?.Stop();
 
-        var savedGains = new float[Bands.Length];
-
-        for (int i = 0; i < Bands.Length; i++)
+        if (ActivePresetName == "Custom")
         {
-            savedGains[i] = Bands[i].Gain;
+            var savedGains = new float[Bands.Length];
+            for (int i = 0; i < Bands.Length; i++)
+            {
+                savedGains[i] = NormalizeGain(Bands[i].Gain);
+            }
+
+            _settingsService.Current.EqualizerGains = savedGains;
         }
 
-        SettingsManager.Current.EqualizerGains = savedGains;
-        SettingsManager.Current.ActiveEqPresetName = ActivePresetName;
-        SettingsManager.Current.EqualizerEnabled = IsEnabled;
-        SettingsManager.SaveSettings();
+        _settingsService.Current.ActiveEqPresetName = ActivePresetName;
+        _settingsService.Current.EqualizerEnabled = IsEnabled;
+        _settingsService.Save();
     }
 
     /// <summary>
@@ -244,8 +238,14 @@ public class EqualizerService : INotifyPropertyChanged
     /// </summary>
     public void ApplyPreset(string presetName)
     {
+        if (string.Equals(presetName, "Custom", StringComparison.Ordinal))
+        {
+            ApplyCustomPreset();
+            return;
+        }
+
         var preset = Presets.Find(p => p.Name == presetName);
-        if (preset == null) return;
+        if (preset == null || preset.Gains.Length != Bands.Length) return;
 
         _isApplyingPreset = true;
         for (int i = 0; i < Math.Min(Bands.Length, preset.Gains.Length); i++)
@@ -264,15 +264,17 @@ public class EqualizerService : INotifyPropertyChanged
     /// </summary>
     public void Reset()
     {
-        _isApplyingPreset = true;
-        foreach (var band in Bands)
-        {
-            band.Gain = 0;
-        }
-        _isApplyingPreset = false;
-        ActivePresetName = "Normal";
-        SettingsManager.Current.ActiveEqPresetName = ActivePresetName;
-        PersistCurrentGains();
+        ApplyPreset("Normal");
+    }
+
+    /// <summary>
+    /// The equalizer operates in half-decibel increments. Keeping the rule in the
+    /// model also repairs old persisted values that predate the slider snapping.
+    /// </summary>
+    internal static float NormalizeGain(float gain)
+    {
+        float clampedGain = Math.Clamp(gain, -12f, 12f);
+        return MathF.Round(clampedGain * 2f, MidpointRounding.AwayFromZero) / 2f;
     }
 
     /// <summary>
@@ -281,6 +283,10 @@ public class EqualizerService : INotifyPropertyChanged
     public void Dispose()
     {
         _debounceTimer?.Stop();
+        if (_debounceTimer is not null)
+        {
+            _debounceTimer.Tick -= DebounceTimerOnTick;
+        }
         foreach (var band in Bands)
         {
             band.PropertyChanged -= OnBandPropertyChanged;

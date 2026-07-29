@@ -1,4 +1,4 @@
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.ViewModels;
 using Microsoft.Toolkit.Uwp.Notifications;
 using NLog;
 using System.Runtime.InteropServices;
@@ -114,13 +114,16 @@ internal static class Notifications
     /// </summary>
     /// <param name="newVersion">The new version available</param>
     /// <param name="updateUrl">The URL to download the update (can be empty)</param>
-    public static void ShowUpdateAvailableNotification(string newVersion, string updateUrl)
+    public static void ShowUpdateAvailableNotification(
+        string newVersion,
+        string updateUrl,
+        UserSettings settings)
     {
-        if (!SettingsManager.Current.ShowUpdateNotifications) return;
+        if (!settings.ShowUpdateNotifications) return;
 
         long currentUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        if (currentUnixSeconds - SettingsManager.Current.LastUpdateNotificationUnixSeconds < TimeSpan.FromDays(5).TotalSeconds) // 5 days cooldown
+        if (currentUnixSeconds - settings.LastUpdateNotificationUnixSeconds < TimeSpan.FromDays(5).TotalSeconds) // 5 days cooldown
         {
             return;
         }
@@ -143,7 +146,7 @@ internal static class Notifications
 
             builder.Show();
 
-            SettingsManager.Current.LastUpdateNotificationUnixSeconds = currentUnixSeconds;
+            settings.LastUpdateNotificationUnixSeconds = currentUnixSeconds;
 
             Logger.Info($"Displayed update available notification for {newVersion}");
         }

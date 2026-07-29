@@ -329,7 +329,7 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TaskbarWidgetAnimatedTitle">אנימציות ווידג'ט</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">הסתר את הווידג'ט אוטומטית כשהמדיה מושהית</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">הסתר אוטומטית את הווידג'ט</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">הוסף אפקט טשטוש רקע לווידג'ט שורת המשימות</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">מוסיף טשטוש נוסף לרקע החזותי הרגיל בלי לשנות או להסתיר אותו.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">טשטוש רקע</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">הצג כפתורי שליטה במדיה בווידג'ט</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">בחר היכן להציג את כפתורי שליטת המדיה</system:String>
@@ -399,15 +399,15 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="ManageLibrary_DeleteFolder">הסר תיקייה</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">הסר החרגה</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">סגנון חזותי של הרקע</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">בחר כיצד עטיפת המוזיקה הנוכחית (או מעבר ברירת המחדל שלה) תעובד כדי ליצור את הרקע החזותי. הגדרה זו משפיעה על ה-flyout הראשי, HomePage ו-TaskbarVisualizerControl.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">בחר כיצד לעבד את עטיפת המדיה הנוכחית (או את מעבר הצבע החלופי) כדי ליצור את הרקע החזותי הרגיל עבור MainWindow, HomePage, ExternalHomePage ו־TaskbarWindow.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">ללא טשטוש רקע. יוצג צבע הבסיס של הנגן.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">זוהר רדיאלי שמדמה את האור שמגיע מהעטיפה.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">מעבר אור רך שעולה מלמטה.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">טשטוש אחיד על פני כל שטח החלון.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">עטיפה מזוהה עם טשטוש מתון על פני כל המשטח.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">חלון אקרילי</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">מגדיר את השקיפות המקורית של מכל ה-flyout. הגדרה זו משפיעה רק על חלונות אמיתיים כמו הנגן הצף, Next Up ו-Lock Keys.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">מכל flyout שקוף למחצה</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">כאשר האפשרות מופעלת, Windows מחיל Acrylic על מסגרת החלון האמיתית. כאשר היא כבויה, המכל חוזר ל-Mica. ‏HomePage ו-TaskbarVisualizerControl אינם משתנים עם הגדרה זו.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">כאשר האפשרות פעילה, Windows מחיל Acrylic על המכל האמיתי של החלונית ומשלב את השקיפות שלו עם סגנון הרקע החזותי שנבחר. האטימות קובעת את עוצמת שכבת Acrylic. כאשר האפשרות כבויה, המכל חוזר ל־Mica;‏ HomePage, ExternalHomePage ו־TaskbarWindow שומרים ומרעננים את הרקע החזותי הרגיל.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">טוען ספרייה...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">צבע נבחר</system:String>
     <system:String x:Key="ColorPicker_QuickColors">צבעים מהירים</system:String>
@@ -466,4 +466,17 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} שירים - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}ש {1}ד</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} דק</system:String>
+    <system:String x:Key="ExternalHome_Applications">יישומי מדיה</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">שליטה אוטומטית</system:String>
+    <system:String x:Key="ExternalHome_Description">בחר את יישום המדיה שבו FluentFlyout ישלוט.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">פתח את Spotify, דפדפן או יישום נתמך אחר כדי להתחיל.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">אין יישומי מדיה פעילים</system:String>
+    <system:String x:Key="ExternalHome_LoadError">לא ניתן לטעון את הפעלות המדיה. נסה שוב.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">יישומים מומלצים</system:String>
+    <system:String x:Key="ExternalHome_Refresh">רענון</system:String>
+    <system:String x:Key="ExternalHome_Title">מדיה חיצונית</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">אין אלבומים שמתחילים ב־„{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">אין אמנים שמתחילים ב־„{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">אין שירים שמתחילים ב־„{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">מתנגן כעת:</system:String>
 </ResourceDictionary>

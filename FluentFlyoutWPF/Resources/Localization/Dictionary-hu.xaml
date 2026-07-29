@@ -319,7 +319,7 @@ Megjegyzés: Nyílt forráskódú projektként ezek a funkciók ingyenesen is el
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Widget animációk</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">A widget automatikus elrejtése a média szüneteltetésekor</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">Widget automatikus elrejtése</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">Háttér homályosítási effektus hozzáadása a tálca widgethez</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">További elmosást ad a szabványos vizuális háttérhez anélkül, hogy módosítaná vagy elrejtené.</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">Háttér homályosítása</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Médiavezérlő gombok megjelenítése a widgeten</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Válaszd ki, hol jelenjenek meg a médiavezérlő gombok</system:String>
@@ -389,15 +389,15 @@ Megjegyzés: Nyílt forráskódú projektként ezek a funkciók ingyenesen is el
     <system:String x:Key="ManageLibrary_DeleteFolder">Mappa eltávolítása</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Kizárás eltávolítása</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">A háttér vizuális stílusa</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Válaszd ki, hogyan legyen feldolgozva az aktuális zene borítóképe (vagy a tartalék átmenet), hogy létrejöjjön a vizuális háttér. Ez a beállítás a fő Flyout nézetet, a HomePage-et és a TaskbarVisualizerControlt érinti.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Válassza ki, hogyan dolgozza fel az alkalmazás az aktuális borítót (vagy tartalék színátmenetet) a MainWindow, HomePage, ExternalHomePage és TaskbarWindow szabványos vizuális hátteréhez.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">Nincs háttérelmosás. A lejátszó alapértelmezett színe jelenik meg.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radiális ragyogás, amely a borító háttérfényét utánozza.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Lágy fényátmenet, amely alulról emelkedik felfelé.</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Egyenletes elmosás az ablak teljes felületén.</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Felismerhető borító mérsékelt elmosással a teljes felületen.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Akril ablak</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">A Flyout tároló natív átlátszóságát állítja be. Ez a beállítás csak a valódi ablakokat érinti, például a lebegő lejátszót, a Next Upot és a Lock Keyst.</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">A Flyout áttetsző tárolója</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Bekapcsolva a Windows Acrylic hatást alkalmaz az igazi ablakkeretre. Kikapcsolva a tároló visszatér a Mica megjelenéshez. A HomePage és a TaskbarVisualizerControl nem változik ettől a beállítástól.</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Bekapcsolva a Windows Acrylic effektust alkalmaz a tényleges flyout-tárolóra, és annak áttetszőségét a kiválasztott vizuális háttérstílussal vegyíti. Az átlátszatlanság az Acrylic-réteg erősségét szabályozza. Kikapcsolva a tároló visszatér a Mica használatához; a HomePage, az ExternalHomePage és a TaskbarWindow megtartja és frissíti a szabványos vizuális hátteret.</system:String>
     <system:String x:Key="Lib_LoadingLibrary">Könyvtár betöltése...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Kiválasztott szín</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Gyors színek</system:String>
@@ -456,4 +456,17 @@ Megjegyzés: Nyílt forráskódú projektként ezek a funkciók ingyenesen is el
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} dal - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}ó {1}p</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} p</system:String>
+    <system:String x:Key="ExternalHome_Applications">Médiaalkalmazások</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">Automatikus vezérlés</system:String>
+    <system:String x:Key="ExternalHome_Description">Válassza ki a FluentFlyout által vezérelni kívánt médiaalkalmazást.</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">A kezdéshez nyissa meg a Spotifyt, egy böngészőt vagy egy másik támogatott alkalmazást.</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">Nincsenek aktív médiaalkalmazások</system:String>
+    <system:String x:Key="ExternalHome_LoadError">A médiamunkamenetek nem tölthetők be. Próbálja újra.</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">Ajánlott alkalmazások</system:String>
+    <system:String x:Key="ExternalHome_Refresh">Frissítés</system:String>
+    <system:String x:Key="ExternalHome_Title">Külső média</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">Egyetlen album sem kezdődik ezzel: „{0}”.</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">Egyetlen előadó sem kezdődik ezzel: „{0}”.</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">Egyetlen dal sem kezdődik ezzel: „{0}”.</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">Most játszott:</system:String>
 </ResourceDictionary>

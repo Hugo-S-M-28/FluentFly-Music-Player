@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using FluentFlyout.Classes.Settings;
+using FluentFlyoutWPF.ViewModels;
 using Wpf.Ui.Appearance;
 using static FluentFlyout.Classes.NativeMethods;
 
@@ -75,14 +75,17 @@ public static class WindowBlurHelper
         }
     }
 
-    public static void ApplyWindowBackdrop(Window window, int? mediaBackdropPreset = null)
+    public static void ApplyWindowBackdrop(
+        Window window,
+        UserSettings settings,
+        int? mediaBackdropPreset = null)
     {
         if (window == null)
         {
             return;
         }
 
-        if (ShouldHaveAcrylicBlur(window))
+        if (ShouldHaveAcrylicBlur(window, settings))
         {
             // Resolve preset
             int preset = 0;
@@ -92,14 +95,14 @@ public static class WindowBlurHelper
             }
             else if (window.GetType().Name == "MainWindow")
             {
-                preset = SettingsManager.Current.MediaFlyoutBackgroundBlur;
+                preset = settings.MediaFlyoutBackgroundBlur;
             }
 
             // Resolve opacity
             uint opacity = 175;
-            if (SettingsManager.Current.IsPremiumUnlocked)
+            if (settings.IsPremiumUnlocked)
             {
-                opacity = SettingsManager.Current.AcrylicBlurOpacity;
+                opacity = settings.AcrylicBlurOpacity;
             }
             else
             {
@@ -123,7 +126,7 @@ public static class WindowBlurHelper
         }
     }
 
-    public static void RefreshAllWindowBackdrops()
+    public static void RefreshAllWindowBackdrops(UserSettings settings)
     {
         if (Application.Current == null)
         {
@@ -137,7 +140,7 @@ public static class WindowBlurHelper
                 continue;
             }
 
-            ApplyWindowBackdrop(window);
+            ApplyWindowBackdrop(window, settings);
         }
     }
 
@@ -258,24 +261,26 @@ public static class WindowBlurHelper
     /// Adjusts the blur opacity for all windows that have acrylic blur enabled
     /// </summary>
     /// <param name="newBlurOpacity">New opacity value (0-255)</param>
-    public static void AdjustBlurOpacityForAllWindows(uint newBlurOpacity)
+    public static void AdjustBlurOpacityForAllWindows(
+        UserSettings settings,
+        uint newBlurOpacity)
     {
-        if (!SettingsManager.Current.IsPremiumUnlocked) return;
-        RefreshAllWindowBackdrops();
+        if (!settings.IsPremiumUnlocked) return;
+        RefreshAllWindowBackdrops(settings);
     }
 
     /// <summary>
     /// Checks if a window should have acrylic blur enabled based on settings
     /// </summary>
-    private static bool ShouldHaveAcrylicBlur(Window window)
+    private static bool ShouldHaveAcrylicBlur(Window window, UserSettings settings)
     {
         var windowType = window.GetType().Name;
 
         return windowType switch
         {
-            "MainWindow" => SettingsManager.Current.MediaFlyoutAcrylicWindowEnabled,
-            "NextUpWindow" => SettingsManager.Current.NextUpAcrylicWindowEnabled,
-            "LockWindow" => SettingsManager.Current.LockKeysAcrylicWindowEnabled,
+            "MainWindow" => settings.MediaFlyoutAcrylicWindowEnabled,
+            "NextUpWindow" => settings.NextUpAcrylicWindowEnabled,
+            "LockWindow" => settings.LockKeysAcrylicWindowEnabled,
             _ => false
         };
     }
@@ -287,18 +292,6 @@ public static class WindowBlurHelper
             "MainWindow" or "NextUpWindow" or "LockWindow" => true,
             _ => false
         };
-    }
-
-    private static uint ResolveBlurOpacity()
-    {
-        uint blurOpacity = 175;
-
-        if (SettingsManager.Current.IsPremiumUnlocked)
-        {
-            blurOpacity = SettingsManager.Current.AcrylicBlurOpacity;
-        }
-
-        return Math.Clamp(blurOpacity, 0, 255);
     }
 
     private static uint ResolveBlurBackgroundColor()

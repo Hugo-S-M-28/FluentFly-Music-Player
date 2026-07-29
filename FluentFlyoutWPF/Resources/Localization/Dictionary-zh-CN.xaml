@@ -319,7 +319,7 @@
     <system:String x:Key="TaskbarWidgetAnimatedTitle">小工具动画</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideDescription">媒体暂停时自动隐藏小工具</system:String>
     <system:String x:Key="TaskbarWidgetAutoHideTitle">自动隐藏小工具</system:String>
-    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">对任务栏小工具应用背景模糊效果</system:String>
+    <system:String x:Key="TaskbarWidgetBackgroundBlurDescription">在不更改或隐藏标准视觉背景的情况下添加额外模糊。</system:String>
     <system:String x:Key="TaskbarWidgetBackgroundBlurTitle">背景模糊</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">在小工具上显示媒体控制按钮</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">选择媒体控制按钮的显示位置</system:String>
@@ -389,15 +389,15 @@
     <system:String x:Key="ManageLibrary_DeleteFolder">删除文件夹</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">删除排除项</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">背景视觉样式</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">选择如何处理当前歌曲的封面（或其后备渐变）以生成视觉背景。此设置会影响主 Flyout 视图、HomePage 和 TaskbarVisualizerControl。</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundStyleDescription">选择如何处理当前媒体封面（或备用渐变），以生成 MainWindow、HomePage、ExternalHomePage 和 TaskbarWindow 的标准视觉背景。</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption1Desc">无背景模糊。显示播放器的基础颜色。</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">模拟封面背光的径向光晕。</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">从底部向上升起的柔和光线渐变。</system:String>
-    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">整个窗口表面均匀模糊。</system:String>
+    <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">在整个表面使用适度模糊，同时保持封面可辨识。</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowTitle">亚克力窗口</system:String>
     <system:String x:Key="MediaFlyout_AcrylicWindowDescription">配置 flyout 容器的原生透明效果。此设置仅影响悬浮播放器、Next Up 和 Lock Keys 等真实窗口。</system:String>
     <system:String x:Key="MediaFlyout_AcrylicPerk">半透明的 flyout 容器</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">启用后，Windows 会将 Acrylic 应用于真实窗口边框。禁用后，容器会恢复为 Mica。此设置不会影响 HomePage 和 TaskbarVisualizerControl。</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">启用后，Windows 会对实际的浮出控件容器应用 Acrylic，并将其透明度与所选的视觉背景样式融合。不透明度控制 Acrylic 图层的强度。禁用后，容器会恢复为 Mica；HomePage、ExternalHomePage 和 TaskbarWindow 会保留并刷新标准视觉背景。</system:String>
     <system:String x:Key="Lib_LoadingLibrary">正在加载媒体库...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">已选颜色</system:String>
     <system:String x:Key="ColorPicker_QuickColors">快速颜色</system:String>
@@ -456,4 +456,17 @@
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} 首歌曲 - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}小时 {1}分钟</system:String>
     <system:String x:Key="Playlist_DurationMinutesSecondsFormat">{0}:{1:D2} 分</system:String>
+    <system:String x:Key="ExternalHome_Applications">媒体应用</system:String>
+    <system:String x:Key="ExternalHome_AutomaticControl">自动控制</system:String>
+    <system:String x:Key="ExternalHome_Description">选择 FluentFlyout 要控制的媒体应用。</system:String>
+    <system:String x:Key="ExternalHome_EmptyDescription">打开 Spotify、浏览器或其他受支持的应用即可开始。</system:String>
+    <system:String x:Key="ExternalHome_EmptyTitle">没有活动的媒体应用</system:String>
+    <system:String x:Key="ExternalHome_LoadError">无法加载媒体会话。请重试。</system:String>
+    <system:String x:Key="ExternalHome_RecommendedApps">推荐应用</system:String>
+    <system:String x:Key="ExternalHome_Refresh">刷新</system:String>
+    <system:String x:Key="ExternalHome_Title">外部媒体</system:String>
+    <system:String x:Key="Lib_NoAlbumsForLetterFormat">没有以“{0}”开头的专辑。</system:String>
+    <system:String x:Key="Lib_NoArtistsForLetterFormat">没有以“{0}”开头的艺术家。</system:String>
+    <system:String x:Key="Lib_NoSongsForLetterFormat">没有以“{0}”开头的歌曲。</system:String>
+    <system:String x:Key="NextUpWindow_NowPlayingText">正在播放：</system:String>
 </ResourceDictionary>

@@ -1,4 +1,3 @@
-using FluentFlyout.Classes.Settings;
 using static FluentFlyout.Classes.NativeMethods;
 
 namespace FluentFlyoutWPF.Classes;
@@ -14,9 +13,9 @@ internal class FullscreenDetector
     /// true if a fullscreen DirectX application is running;
     /// false if no fullscreen application is detected, DisableIfFullscreen setting is false, or if the check fails
     /// </returns>
-    public static bool IsFullscreenApplicationRunning()
+    public static bool IsFullscreenApplicationRunning(bool disableIfFullscreen)
     {
-        if (!SettingsManager.Current.DisableIfFullscreen) return false;
+        if (!disableIfFullscreen) return false;
         try
         {
             QUERY_USER_NOTIFICATION_STATE state;

@@ -1,6 +1,6 @@
 using FluentFlyout.Classes;
-using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Contracts;
 using MicaWPF.Controls;
 using NLog;
 using System;
@@ -10,12 +10,19 @@ using static FluentFlyoutWPF.Classes.Utils.MonitorUtil;
 
 namespace FluentFlyoutWPF.Classes;
 
-public static class FlyoutAnimationService
+public sealed class FlyoutAnimationService : IFlyoutAnimationService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-    public static int GetDuration()
+    private readonly ISettingsService _settingsService;
+
+    public FlyoutAnimationService(ISettingsService settingsService)
     {
-        int msDuration = SettingsManager.Current.FlyoutAnimationSpeed switch
+        _settingsService = settingsService;
+    }
+
+    public int GetDuration()
+    {
+        int msDuration = _settingsService.Current.FlyoutAnimationSpeed switch
         {
             0 => 0, // off
             1 => 150, // 0.5x
@@ -27,10 +34,10 @@ public static class FlyoutAnimationService
         return msDuration;
     }
 
-    public static EasingFunctionBase? GetEasingStyle(bool easeOut)
+    private EasingFunctionBase? GetEasingStyle(bool easeOut)
     {
         EasingMode easingMode = easeOut ? EasingMode.EaseOut : EasingMode.EaseIn;
-        EasingFunctionBase? easingStyle = SettingsManager.Current.FlyoutAnimationEasingStyle switch
+        EasingFunctionBase? easingStyle = _settingsService.Current.FlyoutAnimationEasingStyle switch
         {
             1 => new SineEase { EasingMode = easingMode }, // sine
             2 => new QuadraticEase { EasingMode = easingMode }, // quadratic
@@ -40,9 +47,9 @@ public static class FlyoutAnimationService
         return easingStyle;
     }
 
-    private static MonitorInfo GetSelectedMonitor()
+    private MonitorInfo GetSelectedMonitor()
     {
-        return MonitorUtil.GetSelectedMonitor(SettingsManager.Current.FlyoutSelectedMonitor);
+        return MonitorUtil.GetSelectedMonitor(_settingsService.Current.FlyoutSelectedMonitor);
     }
 
     private static bool TryGetStoryboardAnimations(
@@ -79,7 +86,7 @@ public static class FlyoutAnimationService
         return true;
     }
 
-    private static void ComputeFlyoutPlacement(
+    private void ComputeFlyoutPlacement(
         MicaWindow window,
         bool alwaysBottom,
         MonitorInfo monitor,
@@ -95,7 +102,7 @@ public static class FlyoutAnimationService
 
         windowLeft = 0;
         toTop = 0;
-        int position = SettingsManager.Current.Position;
+        int position = _settingsService.Current.Position;
 
         if (alwaysBottom == false)
         {
@@ -136,7 +143,7 @@ public static class FlyoutAnimationService
             toTop = workArea.Top + workArea.Height - windowRect.Height - 16;
         }
 
-        if (SettingsManager.Current.FlyoutAnimationSpeed == 0)
+        if (_settingsService.Current.FlyoutAnimationSpeed == 0)
         {
             fromTop = toTop;
         }
@@ -157,7 +164,7 @@ public static class FlyoutAnimationService
         }
     }
 
-    private static void ApplyImmediatePlacement(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
+    private void ApplyImmediatePlacement(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
     {
         try
         {
@@ -182,7 +189,7 @@ public static class FlyoutAnimationService
         }
     }
 
-    public static void OpenAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
+    public void Open(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
     {
         var eventTriggers = window.Triggers.Count > 0 ? window.Triggers[0] as EventTrigger : null;
         var beginStoryboard = eventTriggers?.Actions.Count > 0 ? eventTriggers.Actions[0] as BeginStoryboard : null;
@@ -215,7 +222,7 @@ public static class FlyoutAnimationService
         int msDuration = GetDuration();
         var easing = GetEasingStyle(true);
 
-        opacityAnimation!.From = SettingsManager.Current.FlyoutAnimationSpeed == 0 ? 1 : 0;
+        opacityAnimation!.From = _settingsService.Current.FlyoutAnimationSpeed == 0 ? 1 : 0;
         opacityAnimation!.To = 1;
         opacityAnimation!.Duration = new Duration(TimeSpan.FromMilliseconds(msDuration));
         opacityAnimation!.EasingFunction = easing;
@@ -225,12 +232,12 @@ public static class FlyoutAnimationService
 
         if (scaleXAnimation != null && scaleYAnimation != null)
         {
-            scaleXAnimation.From = SettingsManager.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
+            scaleXAnimation.From = _settingsService.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
             scaleXAnimation.To = 1.0;
             scaleXAnimation.Duration = new Duration(TimeSpan.FromMilliseconds(msDuration));
             scaleXAnimation.EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseOut };
 
-            scaleYAnimation.From = SettingsManager.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
+            scaleYAnimation.From = _settingsService.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
             scaleYAnimation.To = 1.0;
             scaleYAnimation.Duration = new Duration(TimeSpan.FromMilliseconds(msDuration));
             scaleYAnimation.EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseOut };
@@ -240,7 +247,7 @@ public static class FlyoutAnimationService
         WindowHelper.SetTopmost(window);
     }
 
-    public static void CloseAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
+    public void Close(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
     {
         var eventTriggers = window.Triggers.Count > 0 ? window.Triggers[0] as EventTrigger : null;
         var beginStoryboard = eventTriggers?.Actions.Count > 0 ? eventTriggers.Actions[0] as BeginStoryboard : null;
@@ -263,7 +270,7 @@ public static class FlyoutAnimationService
         var easing = GetEasingStyle(false);
 
         opacityAnimation!.From = 1;
-        opacityAnimation!.To = SettingsManager.Current.FlyoutAnimationSpeed == 0 ? 1 : 0;
+        opacityAnimation!.To = _settingsService.Current.FlyoutAnimationSpeed == 0 ? 1 : 0;
         opacityAnimation!.Duration = new Duration(TimeSpan.FromMilliseconds(msDuration));
         opacityAnimation!.EasingFunction = easing;
 
@@ -273,12 +280,12 @@ public static class FlyoutAnimationService
         if (scaleXAnimation != null && scaleYAnimation != null)
         {
             scaleXAnimation.From = 1.0;
-            scaleXAnimation.To = SettingsManager.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
+            scaleXAnimation.To = _settingsService.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
             scaleXAnimation.Duration = new Duration(TimeSpan.FromMilliseconds(msDuration));
             scaleXAnimation.EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseIn };
 
             scaleYAnimation.From = 1.0;
-            scaleYAnimation.To = SettingsManager.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
+            scaleYAnimation.To = _settingsService.Current.FlyoutAnimationSpeed == 0 ? 1 : 0.95;
             scaleYAnimation.Duration = new Duration(TimeSpan.FromMilliseconds(msDuration));
             scaleYAnimation.EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseIn };
         }

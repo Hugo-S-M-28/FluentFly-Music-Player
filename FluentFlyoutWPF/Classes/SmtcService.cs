@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using Windows.Media;
@@ -11,11 +12,72 @@ namespace FluentFlyoutWPF.Classes;
 public class SmtcService
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static SmtcService? _instance;
-    private static readonly object _instanceLock = new();
-
     private SystemMediaTransportControls? _smtc;
     private bool _initialized;
+
+    // ── WinRT activation P/Invoke ──────────────────────────────────────────────
+    // WindowsRuntimeMarshal was removed in .NET 5+; use combase.dll directly.
+    // RoGetActivationFactory with IID_ISystemMediaTransportControlsInterop returns
+    // a factory pointer whose vtable we can call directly via unsafe code.
+
+    [DllImport("combase.dll", PreserveSig = true, CharSet = CharSet.Unicode)]
+    private static extern int WindowsCreateString(string src, int len, out IntPtr hstring);
+
+    [DllImport("combase.dll", PreserveSig = true)]
+    private static extern int WindowsDeleteString(IntPtr hstring);
+
+    [DllImport("combase.dll", PreserveSig = true)]
+    private static extern int RoGetActivationFactory(IntPtr hstring, ref Guid iid, out IntPtr factory);
+
+    // IID of ISystemMediaTransportControlsInterop (Windows SDK)
+    private static readonly Guid s_iidSmtcInterop = new("ddb0472d-c911-4a1f-86d9-dc3d71a95f5a");
+    // IID of IInspectable — requested from GetForWindow so we get a pointer FromAbi can use
+    private static readonly Guid s_iidIInspectable = new("AF86E2E0-B12D-4c6a-9C5A-D7AA65101E90");
+
+    /// <summary>
+    /// Obtains a <see cref="SystemMediaTransportControls"/> bound to <paramref name="hwnd"/>
+    /// via direct vtable calling on ISystemMediaTransportControlsInterop.
+    /// This avoids COM RCW marshalling (which doesn't support IInspectable in .NET 5+).
+    /// </summary>
+    private static unsafe SystemMediaTransportControls? GetSmtcForWindow(IntPtr hwnd)
+    {
+        const string cls = "Windows.Media.SystemMediaTransportControls";
+        if (WindowsCreateString(cls, cls.Length, out var hstring) != 0) return null;
+        try
+        {
+            var iid = s_iidSmtcInterop;
+            // factoryPtr is already an ISystemMediaTransportControlsInterop* pointer.
+            if (RoGetActivationFactory(hstring, ref iid, out var factoryPtr) != 0 || factoryPtr == IntPtr.Zero)
+                return null;
+            try
+            {
+                // ISystemMediaTransportControlsInterop vtable layout:
+                //   [0] QueryInterface  [1] AddRef  [2] Release      (IUnknown)
+                //   [3] GetIids  [4] GetRuntimeClassName  [5] GetTrustLevel  (IInspectable)
+                //   [6] GetForWindow(HWND, REFIID, void**)  -> HRESULT
+                var vtable = *(nint**)factoryPtr;
+                var fn = (delegate* unmanaged[Stdcall]<nint, nint, Guid*, nint*, int>)vtable[6];
+
+                var smtcIid = s_iidIInspectable;
+                nint smtcPtr = 0;
+                int hr = fn((nint)factoryPtr, (nint)hwnd, &smtcIid, &smtcPtr);
+                if (hr < 0 || smtcPtr == 0) return null;
+
+                // FromAbi adopts the reference (no extra AddRef); do NOT Release after this call.
+                return SystemMediaTransportControls.FromAbi(smtcPtr);
+            }
+            finally
+            {
+                Marshal.Release(factoryPtr);
+            }
+        }
+        finally
+        {
+            WindowsDeleteString(hstring);
+        }
+    }
+
+    // ── Service members ────────────────────────────────────────────────────────
 
     public event EventHandler? PlayRequested;
     public event EventHandler? PauseRequested;
@@ -23,22 +85,7 @@ public class SmtcService
     public event EventHandler? PreviousRequested;
     public event EventHandler<TimeSpan>? PositionChangeRequested;
 
-    public static SmtcService Instance
-    {
-        get
-        {
-            if (_instance == null)
-            {
-                lock (_instanceLock)
-                {
-                    _instance ??= new SmtcService();
-                }
-            }
-            return _instance;
-        }
-    }
-
-    private SmtcService()
+    public SmtcService()
     {
         // SMTC initialization is deferred: it must be invoked explicitly with a valid
         // HWND via Initialize(IntPtr hwnd) once the main window has been shown.
@@ -49,12 +96,10 @@ public class SmtcService
     /// given window handle. Safe to call multiple times; subsequent calls are no-ops.
     /// Must be called from the UI thread after the owning window has a valid HWND.
     /// </summary>
-    public static void Initialize(IntPtr hwnd)
+    public void Initialize(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero) return;
 
-        // Ensure the singleton exists on the UI thread (events are subscribed on the
-        // SMTC instance, so the same dispatcher must own it).
         var app = Application.Current;
         if (app == null) return;
         if (!app.Dispatcher.CheckAccess())
@@ -63,51 +108,40 @@ public class SmtcService
             return;
         }
 
-        if (_instance == null)
-        {
-            lock (_instanceLock)
-            {
-                _instance ??= new SmtcService();
-            }
-        }
-        var service = _instance!;
-        if (service._initialized) return;
+        if (_initialized) return;
 
         try
         {
-            service._smtc = SystemMediaTransportControls.GetForCurrentView();
-            if (service._smtc == null) return;
+            _smtc = GetSmtcForWindow(hwnd);
+            if (_smtc == null)
+            {
+                Logger.Warn("SMTC not available for this window; system media controls will be disabled.");
+                return;
+            }
 
-            // GetForCurrentView() returns a CoreWindow-backed SMTC that requires an
-            // explicit HWND association in desktop (WPF) hosts. Without this call the
-            // API throws 0x80070578 (Invalid window handle) the first time the
-            // controls are touched.
-            WinRT.Interop.InitializeWithWindow.Initialize(service._smtc, hwnd);
+            _smtc.IsEnabled = true;
+            _smtc.IsPlayEnabled = true;
+            _smtc.IsPauseEnabled = true;
+            _smtc.IsNextEnabled = true;
+            _smtc.IsPreviousEnabled = true;
+            _smtc.IsStopEnabled = true;
 
-            service._smtc.IsEnabled = true;
-            service._smtc.IsPlayEnabled = true;
-            service._smtc.IsPauseEnabled = true;
-            service._smtc.IsNextEnabled = true;
-            service._smtc.IsPreviousEnabled = true;
-            service._smtc.IsStopEnabled = true;
+            _smtc.ButtonPressed += Smtc_ButtonPressed;
+            _smtc.PlaybackPositionChangeRequested += Smtc_PlaybackPositionChangeRequested;
+            _smtc.ShuffleEnabledChangeRequested += Smtc_ShuffleEnabledChangeRequested;
+            _smtc.AutoRepeatModeChangeRequested += Smtc_AutoRepeatModeChangeRequested;
 
-            service._smtc.ButtonPressed += service.Smtc_ButtonPressed;
-            service._smtc.PlaybackPositionChangeRequested += service.Smtc_PlaybackPositionChangeRequested;
-            service._smtc.ShuffleEnabledChangeRequested += service.Smtc_ShuffleEnabledChangeRequested;
-            service._smtc.AutoRepeatModeChangeRequested += service.Smtc_AutoRepeatModeChangeRequested;
-
-            service._initialized = true;
-            Logger.Info("SMTC initialized successfully");
+            _initialized = true;
+            Logger.Info("SMTC initialized successfully via Win32 HWND vtable interop");
         }
         catch (Exception ex)
         {
-            // Any failure here (missing UWP context, no HWND, COM interop) leaves SMTC
-            // disabled. The rest of the app keeps working — the public methods below
-            // no-op when _smtc is null.
-            service._smtc = null;
+            // Failure leaves SMTC disabled; all public methods no-op when _smtc is null.
+            _smtc = null;
             Logger.Warn(ex, "Failed to initialize SMTC; system media controls will be disabled.");
         }
     }
+
 
     public event EventHandler<bool>? ShuffleChangeRequested;
     public event EventHandler<MediaPlaybackAutoRepeatMode>? RepeatModeChangeRequested;

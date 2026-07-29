@@ -1,4 +1,3 @@
-using FluentFlyout.Classes.Settings;
 using System.IO;
 using Windows.Storage;
 
