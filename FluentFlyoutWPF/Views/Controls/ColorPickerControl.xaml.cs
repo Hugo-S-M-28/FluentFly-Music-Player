@@ -10,13 +10,6 @@ namespace FluentFlyoutWPF.Controls;
 
 public partial class ColorPickerControl : UserControl
 {
-    public static readonly DependencyProperty ViewModelProperty =
-        DependencyProperty.Register(
-            nameof(ViewModel),
-            typeof(ColorPickerControlViewModel),
-            typeof(ColorPickerControl),
-            new PropertyMetadata(null, OnViewModelChanged));
-
     public static readonly DependencyProperty SelectedColorHexProperty =
         DependencyProperty.Register(
             nameof(SelectedColorHex),
@@ -28,20 +21,39 @@ public partial class ColorPickerControl : UserControl
                 OnSelectedColorHexChanged));
 
     private bool _isSynchronizingDependencyProperty;
-    private ColorPickerControlViewModel? _subscribedViewModel;
-
+    private ColorPickerControlViewModel? _activeViewModel;
     public ColorPickerControl()
     {
         InitializeComponent();
+        DataContextChanged += ColorPickerControl_DataContextChanged;
         Loaded += ColorPickerControl_Loaded;
         Unloaded += ColorPickerControl_Unloaded;
         IsVisibleChanged += ColorPickerControl_IsVisibleChanged;
     }
 
-    public ColorPickerControlViewModel? ViewModel
+    private void ColorPickerControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        get => (ColorPickerControlViewModel?)GetValue(ViewModelProperty);
-        set => SetValue(ViewModelProperty, value);
+        if (e.OldValue is ColorPickerControlViewModel oldViewModel)
+        {
+            oldViewModel.ConfirmRequested -= ViewModelOnConfirmRequested;
+            oldViewModel.CancelRequested -= ViewModelOnCancelRequested;
+            if (ReferenceEquals(_activeViewModel, oldViewModel))
+            {
+                oldViewModel.EndInteraction();
+                oldViewModel.Deactivate();
+                _activeViewModel = null;
+            }
+        }
+
+        if (e.NewValue is ColorPickerControlViewModel newViewModel)
+        {
+            newViewModel.ConfirmRequested += ViewModelOnConfirmRequested;
+            newViewModel.CancelRequested += ViewModelOnCancelRequested;
+            if (IsLoaded)
+            {
+                Activate(newViewModel);
+            }
+        }
     }
 
     public string SelectedColorHex
@@ -52,69 +64,36 @@ public partial class ColorPickerControl : UserControl
 
     private void ColorPickerControl_Loaded(object sender, RoutedEventArgs e)
     {
-        AttachViewModel(ViewModel);
+        if (DataContext is ColorPickerControlViewModel viewModel)
+        {
+            Activate(viewModel);
+        }
     }
 
     private void ColorPickerControl_Unloaded(object sender, RoutedEventArgs e)
     {
         StopDraggingInteractions();
-        DetachViewModel();
+        _activeViewModel?.Deactivate();
+        _activeViewModel = null;
     }
 
     private void ColorPickerControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (e.NewValue is true)
+        if (e.NewValue is true && DataContext is ColorPickerControlViewModel viewModel)
         {
-            ViewModel?.Load(SelectedColorHex);
+            viewModel.Load(SelectedColorHex);
         }
-    }
-
-    private static void OnViewModelChanged(
-        DependencyObject d,
-        DependencyPropertyChangedEventArgs e)
-    {
-        if (d is not ColorPickerControl control || !control.IsLoaded)
-        {
-            return;
-        }
-
-        control.DetachViewModel();
-        control.AttachViewModel(e.NewValue as ColorPickerControlViewModel);
     }
 
     private static void OnSelectedColorHexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is ColorPickerControl control && !control._isSynchronizingDependencyProperty)
         {
-            control.ViewModel?.Load(e.NewValue as string);
+            if (control.DataContext is ColorPickerControlViewModel viewModel)
+            {
+                viewModel.Load(e.NewValue as string);
+            }
         }
-    }
-
-    private void AttachViewModel(ColorPickerControlViewModel? viewModel)
-    {
-        if (viewModel is null || ReferenceEquals(_subscribedViewModel, viewModel))
-        {
-            return;
-        }
-
-        _subscribedViewModel = viewModel;
-        viewModel.ConfirmRequested += ViewModelOnConfirmRequested;
-        viewModel.CancelRequested += ViewModelOnCancelRequested;
-        viewModel.Load(SelectedColorHex);
-        viewModel.Activate();
-    }
-
-    private void DetachViewModel()
-    {
-        if (_subscribedViewModel is not { } viewModel)
-        {
-            return;
-        }
-
-        viewModel.ConfirmRequested -= ViewModelOnConfirmRequested;
-        viewModel.CancelRequested -= ViewModelOnCancelRequested;
-        viewModel.Deactivate();
-        _subscribedViewModel = null;
     }
 
     private void ViewModelOnConfirmRequested(object? sender, string colorHex)
@@ -139,7 +118,7 @@ public partial class ColorPickerControl : UserControl
 
     private void SaturationValueArea_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (ViewModel is not { } viewModel)
+        if (DataContext is not ColorPickerControlViewModel viewModel)
         {
             return;
         }
@@ -153,7 +132,8 @@ public partial class ColorPickerControl : UserControl
 
     private void SaturationValueArea_MouseMove(object sender, MouseEventArgs e)
     {
-        if (ViewModel is not { } viewModel || !viewModel.IsDraggingSaturationValue)
+        if (DataContext is not ColorPickerControlViewModel viewModel ||
+            !viewModel.IsDraggingSaturationValue)
         {
             return;
         }
@@ -170,7 +150,7 @@ public partial class ColorPickerControl : UserControl
 
     private void HueArea_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (ViewModel is not { } viewModel)
+        if (DataContext is not ColorPickerControlViewModel viewModel)
         {
             return;
         }
@@ -181,7 +161,8 @@ public partial class ColorPickerControl : UserControl
 
     private void HueArea_MouseMove(object sender, MouseEventArgs e)
     {
-        if (ViewModel is not { } viewModel || !viewModel.IsDraggingHue)
+        if (DataContext is not ColorPickerControlViewModel viewModel ||
+            !viewModel.IsDraggingHue)
         {
             return;
         }
@@ -195,7 +176,7 @@ public partial class ColorPickerControl : UserControl
 
     private void AlphaArea_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (ViewModel is not { } viewModel)
+        if (DataContext is not ColorPickerControlViewModel viewModel)
         {
             return;
         }
@@ -206,7 +187,8 @@ public partial class ColorPickerControl : UserControl
 
     private void AlphaArea_MouseMove(object sender, MouseEventArgs e)
     {
-        if (ViewModel is not { } viewModel || !viewModel.IsDraggingAlpha)
+        if (DataContext is not ColorPickerControlViewModel viewModel ||
+            !viewModel.IsDraggingAlpha)
         {
             return;
         }
@@ -221,14 +203,29 @@ public partial class ColorPickerControl : UserControl
     private void InteractionSurface_MouseUp(object sender, MouseButtonEventArgs e) => StopDraggingInteractions();
     private void InteractionSurface_LostMouseCapture(object sender, MouseEventArgs e) => StopDraggingInteractions();
 
-    private void SaturationValueArea_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        ViewModel?.UpdateSaturationValueBounds(e.NewSize.Width, e.NewSize.Height);
+    private void SaturationValueArea_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (DataContext is ColorPickerControlViewModel viewModel)
+        {
+            viewModel.UpdateSaturationValueBounds(e.NewSize.Width, e.NewSize.Height);
+        }
+    }
 
-    private void HueArea_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        ViewModel?.UpdateHueBounds(e.NewSize.Height);
+    private void HueArea_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (DataContext is ColorPickerControlViewModel viewModel)
+        {
+            viewModel.UpdateHueBounds(e.NewSize.Height);
+        }
+    }
 
-    private void AlphaArea_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        ViewModel?.UpdateAlphaBounds(e.NewSize.Height);
+    private void AlphaArea_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (DataContext is ColorPickerControlViewModel viewModel)
+        {
+            viewModel.UpdateAlphaBounds(e.NewSize.Height);
+        }
+    }
 
     private void TryCloseContainingPopup()
     {
@@ -252,9 +249,22 @@ public partial class ColorPickerControl : UserControl
 
     private void StopDraggingInteractions()
     {
-        ViewModel?.EndInteraction();
+        (DataContext as ColorPickerControlViewModel ?? _activeViewModel)?.EndInteraction();
         if (SaturationValueArea.IsMouseCaptured) SaturationValueArea.ReleaseMouseCapture();
         if (HueArea.IsMouseCaptured) HueArea.ReleaseMouseCapture();
         if (AlphaArea.IsMouseCaptured) AlphaArea.ReleaseMouseCapture();
+    }
+
+    private void Activate(ColorPickerControlViewModel viewModel)
+    {
+        if (ReferenceEquals(_activeViewModel, viewModel))
+        {
+            return;
+        }
+
+        _activeViewModel?.Deactivate();
+        viewModel.Load(SelectedColorHex);
+        viewModel.Activate();
+        _activeViewModel = viewModel;
     }
 }

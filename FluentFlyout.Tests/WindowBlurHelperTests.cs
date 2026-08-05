@@ -1,6 +1,8 @@
 using System;
 using System.Windows;
 using FluentFlyout.Classes;
+using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
 using Xunit;
 

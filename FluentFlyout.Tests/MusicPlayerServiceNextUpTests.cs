@@ -173,6 +173,46 @@ public class MusicPlayerServiceNextUpTests : IDisposable
         Assert.Same(second, lastArgs?.UpcomingTrack);
     }
 
+    [Fact]
+    public void Seek_UpdatesActiveLyricBeforePublishingPosition()
+    {
+        var service = CreateService();
+        var first = new LyricLine
+        {
+            Time = TimeSpan.FromSeconds(2),
+            Text = "First"
+        };
+        var second = new LyricLine
+        {
+            Time = TimeSpan.FromSeconds(7),
+            Text = "Second"
+        };
+        SetPrivateField(
+            service,
+            "_audioStream",
+            new FakeWaveStream(TimeSpan.FromSeconds(60), TimeSpan.Zero));
+        SetPrivateField(service, "_currentLyrics", new List<LyricLine> { first, second });
+        var notifications = new List<string>();
+        service.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(MusicPlayerService.CurrentLyricLine)
+                or nameof(MusicPlayerService.CurrentPosition))
+            {
+                notifications.Add(args.PropertyName);
+            }
+        };
+
+        service.Seek(TimeSpan.FromSeconds(8));
+
+        Assert.Same(second, service.CurrentLyricLine);
+        Assert.Equal(
+            [
+                nameof(MusicPlayerService.CurrentLyricLine),
+                nameof(MusicPlayerService.CurrentPosition)
+            ],
+            notifications);
+    }
+
     private static TrackModel Track(string title, string artist, string fileName)
         => new()
         {
@@ -190,13 +230,16 @@ public class MusicPlayerServiceNextUpTests : IDisposable
         var library = new LibraryManager(
             settings,
             new Lazy<IPlaybackService>(() =>
-                throw new InvalidOperationException("Playback is not required by this test.")));
+                throw new InvalidOperationException("Playback is not required by this test.")),
+            new ArtworkCache(1024 * 1024));
         var player = new MusicPlayerService(
             settings,
             library,
             volume,
             equalizer,
-            new SmtcService());
+            new SmtcService(),
+            new WpfUiDispatcher(),
+            new LyricsContentService());
         _resources.Add(player);
         _resources.Add(library);
         _resources.Add(equalizer);

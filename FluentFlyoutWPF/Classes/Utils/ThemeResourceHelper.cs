@@ -11,9 +11,6 @@ internal static class ThemeResourceHelper
     public static Brush GetPrimaryTextBrush()
         => GetBrush("TextFillColorPrimaryBrush", SystemColors.ControlTextBrush);
 
-    public static Brush GetSecondaryTextBrush()
-        => GetBrush("TextFillColorSecondaryBrush", SystemColors.GrayTextBrush);
-
     public static SolidColorBrush GetPrimaryTextSolidBrush()
         => GetSolidColorBrush("TextFillColorPrimaryBrush", SystemColors.ControlTextBrush);
 
@@ -28,17 +25,6 @@ internal static class ThemeResourceHelper
 
     public static SolidColorBrush GetControlStrokeSolidBrush()
         => GetSolidColorBrush("ControlStrongStrokeColorDefaultBrush", SystemColors.ActiveBorderBrush);
-
-    public static SolidColorBrush GetPlaceholderAccentBrush()
-        => GetSolidColorBrush("SystemAccentColorPrimaryBrush", SystemColors.HighlightBrush);
-
-    public static Color GetAlbumArtShadowColor()
-        => ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark
-            ? Color.FromArgb(255, 255, 255, 255)
-            : Color.FromArgb(255, 0, 0, 0);
-
-    public static double GetAlbumArtShadowOpacity()
-        => ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark ? 0.18 : 0.35;
 
     public static SolidColorBrush GetContrastBrush(Color color)
     {

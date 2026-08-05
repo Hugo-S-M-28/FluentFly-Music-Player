@@ -1,4 +1,6 @@
 using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Models.WindowsModels;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
@@ -104,7 +106,7 @@ public class EqualizerServiceTests
     [InlineData(2.5, "+2.5")]
     public void GainLabel_FormatsZeroAndSignsCorrectly(double gain, string expected)
     {
-        Assert.Equal(expected, EqualizerBandViewModel.FormatGain(gain));
+        Assert.Equal(expected, new EqualizerWindowModel().FormatGain(gain));
     }
 
     private static UserSettings CreateIsolatedSettings()

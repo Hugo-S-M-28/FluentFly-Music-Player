@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using FluentFlyout.Classes;
 using Xunit;
 
@@ -23,12 +24,16 @@ public class LocalizationCoverageTests
         "General_No",
         "General_Separator",
         "License_Error",
+        "LogViewer_FilterDebug",
+        "LogViewer_FilterError",
+        "LogViewer_FilterInfo",
+        "LogViewer_FilterTrace",
+        "LogViewer_FilterWarn",
         "MillisecondsUnit",
         "Playlist_DurationHoursMinutesFormat",
         "Playlist_DurationMinutesSecondsFormat",
         "PixelsUnit",
     ];
-
     [Fact]
     public void BaseAndEnglishDictionaries_ContainCriticalLocalizationKeys()
     {
@@ -110,6 +115,80 @@ public class LocalizationCoverageTests
     }
 
     [Fact]
+    public void LocalizationUpdateSource_MatchesGeneratedDictionaries()
+    {
+        string repositoryRoot = GetRepositoryRoot();
+        string script = File.ReadAllText(
+            Path.Combine(repositoryRoot, "tools", "Sync-Localization.ps1"));
+        Match keysBlock = Regex.Match(
+            script,
+            @"\$keys\s*=\s*@\((?<body>.*?)\)",
+            RegexOptions.Singleline);
+
+        Assert.True(keysBlock.Success, "Could not find the localization key list.");
+
+        string[] keys = Regex.Matches(keysBlock.Groups["body"].Value, @"""([^""]+)""")
+            .Select(match => match.Groups[1].Value)
+            .ToArray();
+        using JsonDocument updates = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(repositoryRoot, "tools", "LocalizationUpdates.json")));
+
+        string[] expectedLocales = Directory
+            .EnumerateFiles(GetLocalizationDirectory(), "Dictionary-*.xaml")
+            .Select(Path.GetFileNameWithoutExtension)
+            .Select(fileName => fileName!["Dictionary-".Length..])
+            .Where(locale => locale is not "en-US" and not "es")
+            .OrderBy(locale => locale, StringComparer.Ordinal)
+            .ToArray();
+        string[] updateLocales = updates.RootElement
+            .EnumerateObject()
+            .Select(locale => locale.Name)
+            .OrderBy(locale => locale, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(expectedLocales, updateLocales);
+
+        foreach (JsonProperty locale in updates.RootElement.EnumerateObject())
+        {
+            JsonElement[] values = locale.Value.EnumerateArray().ToArray();
+            Assert.Equal(keys.Length, values.Length);
+
+            var dictionary = LoadDictionary($"Dictionary-{locale.Name}.xaml");
+            for (int index = 0; index < keys.Length; index++)
+            {
+                Assert.Equal(values[index].GetString(), dictionary[keys[index]]);
+            }
+        }
+    }
+
+    [Fact]
+    public void DiagnosticResources_DoNotRetainEnglishFallbackText()
+    {
+        var english = LoadDictionary("Dictionary-en-US.xaml");
+        string[] representativeKeys =
+        [
+            "DevMode_Description",
+            "LogViewer_ClearConfirmMessage",
+            "Diagnostics_ExportErrorMessage",
+        ];
+
+        foreach (string path in Directory.EnumerateFiles(
+                     GetLocalizationDirectory(),
+                     "Dictionary-*.xaml",
+                     SearchOption.TopDirectoryOnly)
+                 .Where(path => Path.GetFileName(path)
+                     is not "Dictionary-en-US.xaml"
+                     and not "Dictionary-es.xaml"))
+        {
+            var localized = LoadDictionary(Path.GetFileName(path));
+            foreach (string key in representativeKeys)
+            {
+                Assert.NotEqual(english[key], localized[key]);
+            }
+        }
+    }
+
+    [Fact]
     public void EnglishDictionary_DoesNotInheritSpanishValues_OutsideInvariantKeys()
     {
         var spanish = LoadDictionary("Dictionary-es.xaml");
@@ -125,6 +204,7 @@ public class LocalizationCoverageTests
         Assert.Empty(inherited);
     }
 
+#if DEBUG
     [Fact]
     public void DebugHighlighting_FlagsMissingOrInheritedSpanishTranslations()
     {
@@ -147,6 +227,7 @@ public class LocalizationCoverageTests
         Assert.False(LocalizationManager.ShouldHighlightMissingTranslation("TaskbarVisualizerStereoModeTitle", "pt-PT", new Dictionary<string, string> { ["TaskbarVisualizerStereoModeTitle"] = "Modo estéreo" }, new Dictionary<string, string> { ["TaskbarVisualizerStereoModeTitle"] = "Modo estéreo" }));
         Assert.False(LocalizationManager.ShouldHighlightMissingTranslation("Edit_ArtistLabel", "it", new Dictionary<string, string> { ["Edit_ArtistLabel"] = "Artista" }, new Dictionary<string, string> { ["Edit_ArtistLabel"] = "Artista" }));
     }
+#endif
 
     private static Dictionary<string, string> LoadDictionary(string fileName)
     {
@@ -171,6 +252,13 @@ public class LocalizationCoverageTests
             .ToArray();
 
     private static string GetLocalizationDirectory()
+        => Path.Combine(
+            GetRepositoryRoot(),
+            "FluentFlyoutWPF",
+            "Resources",
+            "Localization");
+
+    private static string GetRepositoryRoot()
     {
         DirectoryInfo? current = new(AppContext.BaseDirectory);
         while (current != null && !File.Exists(Path.Combine(current.FullName, "FluentFlyout.sln")))
@@ -183,6 +271,6 @@ public class LocalizationCoverageTests
             throw new DirectoryNotFoundException("Could not locate FluentFlyout.sln");
         }
 
-        return Path.Combine(current.FullName, "FluentFlyoutWPF", "Resources", "Localization");
+        return current.FullName;
     }
 }

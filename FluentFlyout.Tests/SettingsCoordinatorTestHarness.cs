@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyoutWPF.Classes.Coordinators;
 using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using Windows.Media.Control;
@@ -51,10 +52,26 @@ internal static class SettingsCoordinatorTestHarness
     private sealed class NoopExternalMediaService : IExternalMediaService
     {
         public MediaManager? MediaManager => null;
-        public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionMediaProperties>? MediaPropertyChanged;
-        public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionPlaybackInfo?>? PlaybackStateChanged;
-        public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties>? TimelinePropertyChanged;
-        public event Action<MediaSession>? SessionClosed;
+        public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionMediaProperties>? MediaPropertyChanged
+        {
+            add { }
+            remove { }
+        }
+        public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionPlaybackInfo?>? PlaybackStateChanged
+        {
+            add { }
+            remove { }
+        }
+        public event Action<MediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties>? TimelinePropertyChanged
+        {
+            add { }
+            remove { }
+        }
+        public event Action<MediaSession>? SessionClosed
+        {
+            add { }
+            remove { }
+        }
         public void Initialize() { }
         public void UpdateStateFromSettings() { }
         public void Start() { }
@@ -63,12 +80,6 @@ internal static class SettingsCoordinatorTestHarness
         public bool IsInternalSession(MediaSession session) => false;
         public bool IsSessionPlaying(MediaSession? session) => false;
         public Task PauseOtherSessions(MediaSession currentMediaSession) => Task.CompletedTask;
-        public void Dispose()
-        {
-            MediaPropertyChanged = null;
-            PlaybackStateChanged = null;
-            TimelinePropertyChanged = null;
-            SessionClosed = null;
-        }
+        public void Dispose() { }
     }
 }

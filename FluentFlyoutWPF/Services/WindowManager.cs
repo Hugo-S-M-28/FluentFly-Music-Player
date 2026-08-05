@@ -8,6 +8,7 @@ using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using FluentFlyoutWPF.Diagnostics;
 using FluentFlyoutWPF.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +17,7 @@ namespace FluentFlyoutWPF.Services;
 public sealed class WindowManager : IWindowManager, IDisposable
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly PerformanceMeasurementSession _performanceSession;
     private readonly Dictionary<Window, IServiceScope> _windowScopes = [];
     private SettingsWindow? _settingsWindow;
     private EqualizerWindow? _equalizerWindow;
@@ -23,38 +25,22 @@ public sealed class WindowManager : IWindowManager, IDisposable
     private LockWindow? _lockWindow;
     private readonly Dictionary<string, EditTrackWindow> _editTrackWindows = [];
 
-    public WindowManager(IServiceScopeFactory scopeFactory)
+    public WindowManager(
+        IServiceScopeFactory scopeFactory,
+        PerformanceMeasurementSession performanceSession)
     {
         _scopeFactory = scopeFactory;
+        _performanceSession = performanceSession;
     }
 
-    public void ShowSettings(string? navigationPage = null)
+    public void ShowSettings(SettingsSection section = SettingsSection.Home)
     {
         Application.Current.Dispatcher.Invoke(() =>
         {
             _settingsWindow ??= CreateSettingsWindow();
             ShowAndActivate(_settingsWindow);
 
-            if (!string.IsNullOrWhiteSpace(navigationPage))
-            {
-                var pageType = System.Reflection.Assembly
-                    .GetExecutingAssembly()
-                    .GetType($"FluentFlyoutWPF.Pages.{navigationPage}");
-                if (pageType != null)
-                {
-                    _settingsWindow.NavigateToPage(pageType);
-                }
-            }
-        });
-    }
-
-    public void NavigateSettings(Type pageType)
-    {
-        Application.Current.Dispatcher.Invoke(() =>
-        {
-            _settingsWindow ??= CreateSettingsWindow();
-            ShowAndActivate(_settingsWindow);
-            _settingsWindow.NavigateToPage(pageType);
+            _settingsWindow.NavigateToSection(section);
         });
     }
 
@@ -79,7 +65,7 @@ public sealed class WindowManager : IWindowManager, IDisposable
             }
 
             IServiceScope scope = _scopeFactory.CreateScope();
-            var viewModel = ActivatorUtilities.CreateInstance<EditTrackViewModel>(
+            var viewModel = ActivatorUtilities.CreateInstance<EditTrackWindowViewModel>(
                 scope.ServiceProvider,
                 track);
             var window = new EditTrackWindow(viewModel)
@@ -118,7 +104,7 @@ public sealed class WindowManager : IWindowManager, IDisposable
         });
     }
 
-    public TaskbarWindow ShowTaskbarWindow()
+    public ITaskbarWindowHost ShowTaskbarWindow()
     {
         return Application.Current.Dispatcher.Invoke(() =>
         {
@@ -132,7 +118,7 @@ public sealed class WindowManager : IWindowManager, IDisposable
         });
     }
 
-    public TaskbarWindow RecreateTaskbarWindow()
+    public ITaskbarWindowHost RecreateTaskbarWindow()
     {
         return Application.Current.Dispatcher.Invoke(() =>
         {
@@ -241,7 +227,16 @@ public sealed class WindowManager : IWindowManager, IDisposable
     private void TrackScope(Window window, IServiceScope scope)
     {
         _windowScopes.Add(window, scope);
+        window.Loaded += ActivateViewModel;
         window.Closed += ReleaseScope;
+    }
+
+    private static void ActivateViewModel(object sender, RoutedEventArgs e)
+    {
+        if (sender is Window { DataContext: IViewLifecycleAware lifecycle })
+        {
+            lifecycle.OnActivated();
+        }
     }
 
     private void ReleaseScope(object? sender, EventArgs e)
@@ -252,9 +247,16 @@ public sealed class WindowManager : IWindowManager, IDisposable
         }
 
         window.Closed -= ReleaseScope;
+        window.Loaded -= ActivateViewModel;
+        if (window.DataContext is IViewLifecycleAware lifecycle)
+        {
+            lifecycle.OnDeactivated();
+            lifecycle.OnClosed();
+        }
         if (_windowScopes.Remove(window, out IServiceScope? scope))
         {
             scope.Dispose();
+            _performanceSession.RecordTransientWindowClosed();
         }
     }
 
@@ -263,6 +265,12 @@ public sealed class WindowManager : IWindowManager, IDisposable
         foreach ((Window window, IServiceScope scope) in _windowScopes.ToArray())
         {
             window.Closed -= ReleaseScope;
+            window.Loaded -= ActivateViewModel;
+            if (window.DataContext is IViewLifecycleAware lifecycle)
+            {
+                lifecycle.OnDeactivated();
+                lifecycle.OnClosed();
+            }
             if (window.IsLoaded)
             {
                 window.Close();

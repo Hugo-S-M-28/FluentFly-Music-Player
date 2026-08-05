@@ -1,8 +1,6 @@
 using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using MicaWPF.Controls;
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media.Animation;
 
@@ -27,45 +25,20 @@ public partial class LockWindow : MicaWindow
         WindowStartupLocation = WindowStartupLocation.Manual;
         Top = -9999; // start off-screen
         Left = SystemParameters.WorkArea.Width / 2 - Width / 2;
-        Loaded += LockWindow_Loaded;
-        Unloaded += LockWindow_Unloaded;
     }
 
-    private void LockWindow_Loaded(object sender, RoutedEventArgs e)
+    public void ApplyVisualState(int animationDuration)
     {
-        ViewModel.PropertyChanged -= ViewModelOnPropertyChanged;
-        ViewModel.PropertyChanged += ViewModelOnPropertyChanged;
-        ApplyVisualState(ViewModel.VisualState);
-    }
-
-    private void LockWindow_Unloaded(object sender, RoutedEventArgs e)
-    {
-        ViewModel.PropertyChanged -= ViewModelOnPropertyChanged;
-        StopVisualAnimations();
-    }
-
-    private void ViewModelOnPropertyChanged(
-        object? sender,
-        PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(LockWindowViewModel.VisualState))
+        Dispatcher.Invoke(() =>
         {
-            ApplyVisualState(ViewModel.VisualState);
-        }
-    }
+            int msDuration = (int)(animationDuration / 1.5);
 
-    private void ApplyVisualState(LockWindowVisualState state)
-    {
-        void Apply()
-        {
-            int msDuration = (int)(state.AnimationDuration / 1.5);
-
-            if (state.UseAnimation)
+            if (ViewModel.UseAnimation)
             {
                 // animate indicator opacity
                 var opacityAnim = new DoubleAnimation
                 {
-                    To = state.IndicatorOpacity,
+                    To = ViewModel.IndicatorOpacity,
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
                 };
@@ -74,7 +47,7 @@ public partial class LockWindow : MicaWindow
                 // animate indicator width
                 var widthAnim = new DoubleAnimation
                 {
-                    To = state.IndicatorWidth,
+                    To = ViewModel.IndicatorWidth,
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
                 };
@@ -83,7 +56,7 @@ public partial class LockWindow : MicaWindow
                 // animate shackle rotation (open/close)
                 var rotationAnim = new DoubleAnimation
                 {
-                    To = state.ShackleAngle,
+                    To = ViewModel.ShackleAngle,
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 };
@@ -103,33 +76,16 @@ public partial class LockWindow : MicaWindow
             }
             else
             {
-                StopVisualAnimations();
-                LockIndicatorRectangle.Opacity = state.IndicatorOpacity;
-                LockIndicatorRectangle.Width = state.IndicatorWidth;
-                ShackleRotation.Angle = state.ShackleAngle;
+                LockIndicatorRectangle.BeginAnimation(OpacityProperty, null);
+                LockIndicatorRectangle.BeginAnimation(WidthProperty, null);
+                ShackleRotation.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                ShackleBounce.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+
+                LockIndicatorRectangle.Opacity = ViewModel.IndicatorOpacity;
+                LockIndicatorRectangle.Width = ViewModel.IndicatorWidth;
+                ShackleRotation.Angle = ViewModel.ShackleAngle;
                 ShackleBounce.Y = 0;
             }
-        }
-
-        if (Dispatcher.CheckAccess())
-        {
-            Apply();
-        }
-        else
-        {
-            _ = Dispatcher.InvokeAsync(Apply);
-        }
-    }
-
-    private void StopVisualAnimations()
-    {
-        LockIndicatorRectangle.BeginAnimation(OpacityProperty, null);
-        LockIndicatorRectangle.BeginAnimation(WidthProperty, null);
-        ShackleRotation.BeginAnimation(
-            System.Windows.Media.RotateTransform.AngleProperty,
-            null);
-        ShackleBounce.BeginAnimation(
-            System.Windows.Media.TranslateTransform.YProperty,
-            null);
+        });
     }
 }

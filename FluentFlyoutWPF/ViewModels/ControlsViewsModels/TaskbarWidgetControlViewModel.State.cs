@@ -28,14 +28,8 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     private readonly ISettingsService _settingsService;
     private readonly IFlyoutAnimationService _animationService;
     private readonly IMessenger _messenger;
-    private readonly TaskbarWidgetControlModel _model;
-    private readonly System.Windows.Threading.DispatcherTimer? _progressTimer;
-    private bool _isActive;
-    private bool _isDisposed;
-
-    [ObservableProperty]
-    private TaskbarWidgetControlsLayout controlsLayout;
-
+    private readonly IUiDispatcher _uiDispatcher;
+    private readonly IDisposable _progressWork;
     [ObservableProperty]
     private Brush titleForeground = Brushes.Transparent;
 
@@ -45,76 +39,37 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     private Brush controlsForeground = Brushes.Transparent;
 
+    public TaskbarWidgetControlModel ControlModel { get; }
+
     public TaskbarWidgetControlViewModel(
         IPlaybackService playbackService,
         IPlaybackSourceResolver playbackSourceResolver,
         ISettingsService settingsService,
         IMessenger messenger,
-        IFlyoutAnimationService? animationService = null,
-        TaskbarWidgetControlModel? model = null)
+        IUiScheduler uiScheduler,
+        IUiDispatcher uiDispatcher,
+        IFlyoutAnimationService animationService,
+        TaskbarWidgetControlModel controlModel)
     {
         _playbackService = playbackService;
         _playbackSourceResolver = playbackSourceResolver;
         _settingsService = settingsService;
         _messenger = messenger;
-        _animationService = animationService ?? new FlyoutAnimationService(settingsService);
-        _model = model ?? new TaskbarWidgetControlModel();
-
-        UpdateAccentColors();
-        RefreshControlsLayout();
-
-        if (System.Windows.Application.Current != null)
-        {
-            _progressTimer = new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(250)
-            };
-            _progressTimer.Tick += OnProgressTimerTick;
-        }
-    }
-
-    public TaskbarWidgetControlViewModel()
-        : this(
-            new DesignPlaybackService(),
-            new DesignPlaybackSourceResolver(),
-            new DesignSettingsService(),
-            new StrongReferenceMessenger())
-    {
-    }
-
-    public void Activate()
-    {
-        if (_isActive || _isDisposed)
-        {
-            return;
-        }
-
+        _uiDispatcher = uiDispatcher;
+        _animationService = animationService;
+        ControlModel = controlModel;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
-        _messenger.Register<UpdateAccentColorMessage>(
-            this,
-            static (recipient, _) =>
-            {
-                var viewModel = (TaskbarWidgetControlViewModel)recipient;
-                System.Windows.Application.Current?.Dispatcher?.Invoke(
-                    viewModel.UpdateAccentColors);
-            });
-        RefreshControlsLayout();
+
         UpdateAccentColors();
-        _progressTimer?.Start();
-        _isActive = true;
-    }
 
-    public void Deactivate()
-    {
-        if (!_isActive)
+        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
         {
-            return;
-        }
-
-        _progressTimer?.Stop();
-        Settings.PropertyChanged -= OnSettingsPropertyChanged;
-        _messenger.UnregisterAll(this);
-        _isActive = false;
+            var viewModel = (TaskbarWidgetControlViewModel)recipient;
+            viewModel._uiDispatcher.Invoke(viewModel.UpdateAccentColors);
+        });
+        _progressWork = uiScheduler.SchedulePeriodic(
+            TimeSpan.FromMilliseconds(250),
+            RefreshProgressFromPlaybackSource);
     }
 
     public void UpdateAccentColors()
@@ -133,67 +88,70 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
 
     public void Dispose()
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        _isDisposed = true;
-        Deactivate();
-        if (_progressTimer is not null)
-        {
-            _progressTimer.Stop();
-            _progressTimer.Tick -= OnProgressTimerTick;
-        }
-        ClearPlayback();
-        BackdropImage = null;
-        _model.ClearCachedTextMetrics();
-        GC.SuppressFinalize(this);
+        Settings.PropertyChanged -= OnSettingsPropertyChanged;
+        _progressWork.Dispose();
+        _messenger.UnregisterAll(this);
     }
 
     public UserSettings Settings => _settingsService.Current;
     public bool TaskbarWidgetAnimated => Settings.TaskbarWidgetAnimated;
     public bool TaskbarWidgetControlsEnabled => Settings.TaskbarWidgetControlsEnabled;
     public int TaskbarWidgetControlsPosition => Settings.TaskbarWidgetControlsPosition;
+    public TaskbarWidgetControlLayout ControlLayout
+    {
+        get
+        {
+            TaskbarWidgetControlLayoutState state = ControlModel.CalculateControlLayout(
+                Settings.TaskbarWidgetControlsEnabled,
+                Settings.TaskbarWidgetControlsPosition);
+            return new(
+                state.ControlsColumn,
+                new GridLength(state.LeftControlsWidth),
+                new GridLength(state.LeftControlsGapWidth),
+                new GridLength(state.RightControlsWidth),
+                new GridLength(state.TextControlsGapWidth));
+        }
+    }
     public bool TaskbarWidgetHideCompletely => Settings.TaskbarWidgetHideCompletely;
+    public Visibility WidgetVisibility =>
+        HasMedia || !Settings.TaskbarWidgetHideCompletely
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     public int AnimationDuration => _animationService.GetDuration();
-
-    private void OnProgressTimerTick(object? sender, EventArgs e) =>
-        RefreshProgressFromPlaybackSource();
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!string.IsNullOrEmpty(e.PropertyName))
         {
             OnPropertyChanged(e.PropertyName);
+            if (e.PropertyName is nameof(UserSettings.TaskbarWidgetControlsEnabled) or
+                nameof(UserSettings.TaskbarWidgetControlsPosition))
+            {
+                OnPropertyChanged(nameof(ControlLayout));
+            }
+            if (e.PropertyName == nameof(UserSettings.TaskbarWidgetHideCompletely))
+            {
+                OnPropertyChanged(nameof(WidgetVisibility));
+            }
         }
-
-        if (e.PropertyName is nameof(UserSettings.TaskbarWidgetControlsEnabled) or
-            nameof(UserSettings.TaskbarWidgetControlsPosition))
-        {
-            RefreshControlsLayout();
-        }
-    }
-
-    public void RefreshControlsLayout()
-    {
-        ControlsLayout = _model.CalculateControlsLayout(
-            Settings.TaskbarWidgetControlsEnabled,
-            Settings.TaskbarWidgetControlsPosition);
     }
 
     public (double LogicalWidth, double LogicalHeight, double AvailableTextWidth) CalculateWidgetSize()
     {
-        _model.UpdateTextMetrics(
-            Title,
-            Artist,
-            static text => StringWidth.GetStringWidth(text, 400));
+        if (!string.Equals(Title, ControlModel.CachedTitleText, StringComparison.Ordinal))
+        {
+            ControlModel.CachedTitleWidth = StringWidth.GetStringWidth(Title, 400);
+            ControlModel.CachedTitleText = Title;
+        }
+        if (!string.Equals(Artist, ControlModel.CachedArtistText, StringComparison.Ordinal))
+        {
+            ControlModel.CachedArtistWidth = StringWidth.GetStringWidth(Artist, 400);
+            ControlModel.CachedArtistText = Artist;
+        }
+
         bool controlsEnabled = Settings.TaskbarWidgetControlsEnabled && ControlsVisibility == Visibility.Visible;
-        TaskbarWidgetLayout layout = _model.CalculateLayout(controlsEnabled);
-        return (
-            layout.LogicalWidth,
-            layout.LogicalHeight,
-            layout.AvailableTextWidth);
+        TaskbarWidgetLayout layout = ControlModel.CalculateLayout(controlsEnabled);
+        return (layout.LogicalWidth, layout.LogicalHeight, layout.AvailableTextWidth);
     }
 
     [ObservableProperty]
@@ -209,6 +167,7 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     private ImageSource? backdropImage;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WidgetVisibility))]
     private bool hasMedia;
 
     [ObservableProperty]
@@ -318,7 +277,6 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         PreviousOpacity = 0.5;
         PlayPauseOpacity = 0.5;
         NextOpacity = 0.5;
-        _model.ClearCachedTextMetrics();
     }
 
     public void UpdateProgress(double currentSeconds, double totalSeconds)
@@ -457,61 +415,11 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         return tooltip;
     }
 
-    private sealed class DesignPlaybackSourceResolver : IPlaybackSourceResolver
-    {
-        public ResolvedPlaybackSource Resolve() => new(PlaybackSourceKind.None);
-    }
-
-    private sealed class DesignSettingsService : ISettingsService
-    {
-        public UserSettings Current { get; } = new();
-        public void Save()
-        {
-        }
-    }
-
-    private sealed class DesignPlaybackService : IPlaybackService
-    {
-        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
-        public event EventHandler? QueueChanged { add { } remove { } }
-        public event EventHandler? TrackChanged { add { } remove { } }
-        public event EventHandler<UpcomingTrackEventArgs>? UpcomingTrackDue { add { } remove { } }
-        public event EventHandler<string>? PlaybackError { add { } remove { } }
-
-        public IReadOnlyList<TrackModel> CurrentQueue => [];
-        public TrackModel? CurrentTrack => null;
-        public int CurrentQueueIndex => -1;
-        public bool CanUndo => false;
-        public QueueUndoActionKind UndoActionKind => QueueUndoActionKind.None;
-        public bool IsShuffleEnabled { get; set; }
-        public bool IsPlaying { get; set; }
-        public TimeSpan CurrentPosition { get; set; }
-        public TimeSpan TotalDuration => TimeSpan.Zero;
-        public float Volume { get; set; }
-        public RepeatMode RepeatMode { get; set; }
-        public bool CanGoNext => false;
-        public bool CanGoPrevious => false;
-        public LyricLine? CurrentLyricLine => null;
-        public List<LyricLine> CurrentLyrics => [];
-
-        public void AddToQueue(TrackModel track) { }
-        public void ClearQueuePreservingCurrent() { }
-        public Task ImportQueueAsync(string filePath) => Task.CompletedTask;
-        public void ExportQueue(string filePath) { }
-        public void MoveTrack(int oldIndex, int newIndex) { }
-        public void MoveTracks(IReadOnlyList<int> oldIndices, int newIndex) { }
-        public void Play(TrackModel track) { }
-        public void PlayAtIndex(int index) { }
-        public void PlayQueue(IReadOnlyList<TrackModel> tracks, int startIndex) { }
-        public void PlaySingle(TrackModel track, IReadOnlyList<TrackModel> visibleTracks) { }
-        public void RemoveFromQueue(TrackModel track) { }
-        public void Undo() { }
-        public void Play() { }
-        public void Pause() { }
-        public void Stop() { }
-        public bool PlayNext() => false;
-        public bool PlayPrevious() => false;
-        public void TogglePlayPause() { }
-        public void Seek(TimeSpan position) { }
-    }
 }
+
+public readonly record struct TaskbarWidgetControlLayout(
+    int ControlsColumn,
+    GridLength LeftControlsWidth,
+    GridLength LeftControlsGapWidth,
+    GridLength RightControlsWidth,
+    GridLength TextControlsGapWidth);

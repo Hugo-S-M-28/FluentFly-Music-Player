@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System.Diagnostics;
+using System.Buffers;
 using System.IO;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
@@ -125,6 +126,7 @@ internal static class BitmapHelper
         if (image == null)
             return 0;
 
+        byte[]? rentedPixels = null;
         try
         {
             var formattedBitmap = new FormatConvertedBitmap();
@@ -137,7 +139,8 @@ internal static class BitmapHelper
             int width = formattedBitmap.PixelWidth;
             int height = formattedBitmap.PixelHeight;
             int stride = width * 4;
-            byte[] pixels = new byte[height * stride];
+            int pixelLength = height * stride;
+            byte[] pixels = rentedPixels = ArrayPool<byte>.Shared.Rent(pixelLength);
             formattedBitmap.CopyPixels(pixels, stride, 0);
 
             using SHA256 sha256 = SHA256.Create();
@@ -145,7 +148,7 @@ internal static class BitmapHelper
             byte[] heightBytes = BitConverter.GetBytes(height);
             sha256.TransformBlock(widthBytes, 0, widthBytes.Length, null, 0);
             sha256.TransformBlock(heightBytes, 0, heightBytes.Length, null, 0);
-            sha256.TransformFinalBlock(pixels, 0, pixels.Length);
+            sha256.TransformFinalBlock(pixels, 0, pixelLength);
 
             return BitConverter.ToInt32(sha256.Hash!, 0);
         }
@@ -153,6 +156,13 @@ internal static class BitmapHelper
         {
             Logger.Info(ex, "Failed to compute bitmap content hash; falling back to object hash");
             return image.GetHashCode();
+        }
+        finally
+        {
+            if (rentedPixels != null)
+            {
+                ArrayPool<byte>.Shared.Return(rentedPixels);
+            }
         }
     }
 
@@ -212,31 +222,10 @@ internal static class BitmapHelper
         }
     }
 
-    private static Stream OpenThumbnailReadStream(IRandomAccessStreamReference thumbnail)
-        => OpenThumbnailReadStreamAsync(thumbnail).GetAwaiter().GetResult();
-
     private static async Task<Stream> OpenThumbnailReadStreamAsync(IRandomAccessStreamReference thumbnail)
     {
         var stream = await thumbnail.OpenReadAsync().AsTask().ConfigureAwait(false);
         return stream.AsStreamForRead();
-    }
-
-    internal static CroppedBitmap? CropToSquare(BitmapImage? sourceImage)
-    {
-        if (sourceImage == null)
-            return null;
-
-        int size = (int)Math.Min(sourceImage.PixelWidth, sourceImage.PixelHeight);
-        int x = (sourceImage.PixelWidth - size) / 2;
-        int y = (sourceImage.PixelHeight - size) / 2;
-
-        var rect = new Int32Rect(x, y, size, size);
-
-        // create a CroppedBitmap (this is a lightweight object)
-        var croppedBitmap = new CroppedBitmap(sourceImage, rect);
-
-        croppedBitmap.Freeze();
-        return croppedBitmap;
     }
 
     /// <summary>
@@ -283,6 +272,7 @@ internal static class BitmapHelper
         Stopwatch stopwatch = Stopwatch.StartNew();
 #endif
 
+        byte[]? rentedPixels = null;
         try
         {
             var formattedBitmap = new FormatConvertedBitmap();
@@ -296,7 +286,7 @@ internal static class BitmapHelper
             int height = formattedBitmap.PixelHeight;
             int stride = width * 4;
 
-            byte[] pixels = new byte[height * stride];
+            byte[] pixels = rentedPixels = ArrayPool<byte>.Shared.Rent(height * stride);
             formattedBitmap.CopyPixels(pixels, stride, 0);
 
             bool darkTheme = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
@@ -337,6 +327,13 @@ internal static class BitmapHelper
         {
             Logger.Error(ex, $"Error extracting dominant colors for key {cacheKey}");
             return [];
+        }
+        finally
+        {
+            if (rentedPixels != null)
+            {
+                ArrayPool<byte>.Shared.Return(rentedPixels);
+            }
         }
     }
 

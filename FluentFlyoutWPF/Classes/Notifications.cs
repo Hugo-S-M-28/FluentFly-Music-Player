@@ -1,6 +1,8 @@
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
 using Microsoft.Toolkit.Uwp.Notifications;
 using NLog;
+using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 
@@ -61,26 +63,12 @@ internal static class Notifications
         {
             // first run
             return;
-
-            //new ToastContentBuilder()
-            //    .AddText("Welcome to FluentFlyout!")
-            //    .AddText("Thank you for installing FluentFlyout. You can access the settings at any time by clicking the tray icon.")
-            //    .Show();
-
-            //return;
         }
 
         if (currentVersion == "debug")
         {
             // when on debug build
             return;
-
-            //new ToastContentBuilder()
-            //    .AddText("FluentFlyout Debug Build")
-            //    .AddText("You are running a debug build.")
-            //    .Show();
-
-            //return;
         }
 
         if (lastKnownVersion != currentVersion)
@@ -158,19 +146,6 @@ internal static class Notifications
 
     public static void OpenUrlInBrowser(string url)
     {
-        if (string.IsNullOrEmpty(url)) return;
-
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to open URL in browser");
-        }
+        new FluentFlyoutWPF.Services.SystemShellService().OpenUrl(url);
     }
 }

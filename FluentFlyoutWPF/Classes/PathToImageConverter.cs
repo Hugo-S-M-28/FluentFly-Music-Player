@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 
@@ -17,12 +15,6 @@ namespace FluentFlyoutWPF.Classes;
 /// </summary>
 public class PathToImageConverter : IValueConverter
 {
-    // Thread-safe cache: path+size -> frozen BitmapImage
-    private static readonly ConcurrentDictionary<string, BitmapImage> _cache = new();
-
-    // Maximum cache size to prevent unbounded memory growth
-    private const int MaxCacheSize = 500;
-
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not string path || !File.Exists(path))
@@ -39,54 +31,12 @@ public class PathToImageConverter : IValueConverter
             decodeWidth = pi;
         }
 
-        string cacheKey = $"{path}|{decodeWidth}";
-
-        if (_cache.TryGetValue(cacheKey, out var cached))
-            return cached;
-
-        try
-        {
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.UriSource = new Uri(path);
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = decodeWidth;
-            image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            image.EndInit();
-            image.Freeze();
-
-            // Evict oldest entries if cache is too large
-            if (_cache.Count >= MaxCacheSize)
-            {
-                // Simple eviction: clear half the cache
-                int toRemove = MaxCacheSize / 2;
-                foreach (var key in _cache.Keys)
-                {
-                    if (toRemove-- <= 0) break;
-                    _cache.TryRemove(key, out _);
-                }
-            }
-
-            _cache.TryAdd(cacheKey, image);
-            return image;
-        }
-        catch
-        {
-            return null;
-        }
+        return ArtworkCache.Shared.GetFromFile(path, decodeWidth);
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         throw new NotImplementedException();
-    }
-
-    /// <summary>
-    /// Clear the entire image cache (useful when library is re-scanned).
-    /// </summary>
-    public static void ClearCache()
-    {
-        _cache.Clear();
     }
 
     public static void InvalidatePath(string path)
@@ -96,10 +46,6 @@ public class PathToImageConverter : IValueConverter
             return;
         }
 
-        string prefix = $"{path}|";
-        foreach (var key in _cache.Keys.Where(key => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
-        {
-            _cache.TryRemove(key, out _);
-        }
+        ArtworkCache.Shared.Invalidate(path);
     }
 }

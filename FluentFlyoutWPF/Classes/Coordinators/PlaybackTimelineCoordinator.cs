@@ -82,7 +82,7 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         {
             var maximum = TimeSpan.FromSeconds(_viewModel.NowPlaying.SeekMaximum);
             _viewModel.NowPlaying.UpdateTimeline(position, maximum);
-            _taskbarCoordinator.TaskbarWindow?.Widget?.UpdateProgress(
+            _taskbarCoordinator.TaskbarWindow?.UpdateProgress(
                 position.TotalSeconds,
                 _viewModel.NowPlaying.SeekMaximum);
         }

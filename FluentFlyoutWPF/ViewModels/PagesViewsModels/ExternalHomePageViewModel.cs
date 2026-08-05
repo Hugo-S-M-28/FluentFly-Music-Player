@@ -3,8 +3,10 @@ using System.Diagnostics;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.Services;
+using System.Windows;
 using Wpf.Ui.Controls;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
@@ -14,6 +16,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IExternalPlaybackCatalog _catalog;
     private readonly IUiDispatcher _uiDispatcher;
+    private readonly ISystemShellService _systemShellService;
+    private readonly IPlaybackPresentationRefresher _playbackPresentationRefresher;
     private CancellationTokenSource? _refreshCts;
     private bool _isActive;
     private bool _isApplyingCatalogState;
@@ -22,13 +26,17 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
         ExternalHomePageModel model,
         NowPlayingViewModel player,
         IExternalPlaybackCatalog catalog,
-        IUiDispatcher uiDispatcher)
+        IUiDispatcher uiDispatcher,
+        ISystemShellService systemShellService,
+        IPlaybackPresentationRefresher playbackPresentationRefresher)
     {
         Model = model;
         Player = player;
         _catalog = catalog;
         _uiDispatcher = uiDispatcher;
-        Layout = Model.CalculateLayout(1200, 800);
+        _systemShellService = systemShellService;
+        _playbackPresentationRefresher = playbackPresentationRefresher;
+        Layout = ProjectLayout(Model.CalculateLayout(1200, 800));
     }
 
     public ExternalHomePageModel Model { get; }
@@ -73,30 +81,81 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
     public bool ShowLoadErrorState => !HasSessions && !IsLoading && HasLoadError;
     public bool ShowLoadErrorBanner => HasSessions && HasLoadError;
 
-    public ObservableCollection<SuggestedAppModel> SuggestedApps { get; } = [];
+    public ObservableCollection<SuggestedAppPresentation> SuggestedApps { get; } = [];
 
     public void UpdateLayout(double availableWidth, double availableHeight)
     {
-        Layout = Model.CalculateLayout(availableWidth, availableHeight);
+        Layout = ProjectLayout(Model.CalculateLayout(availableWidth, availableHeight));
         IsCompact = Layout.IsCompact;
     }
+
+    private static ExternalHomePageLayout ProjectLayout(ExternalHomePageLayoutState state) => new(
+        state.IsCompact,
+        state.IsNarrow,
+        state.IsShort,
+        state.SessionColumnWidth,
+        ToGridLength(state.SessionColumnDefinitionWidth),
+        ToGridLength(state.DetailColumnWidth),
+        state.SessionRowHeight,
+        ToGridLength(state.SessionRowDefinitionHeight),
+        state.PagePadding,
+        ToThickness(state.PageMargin),
+        state.LayoutGap,
+        state.ArtworkSize,
+        state.CardPadding,
+        ToThickness(state.CardPaddingThickness),
+        state.HeaderIconSize,
+        state.HeaderTitleSize,
+        state.PlayerTitleSize,
+        state.ContentHeight,
+        state.MaxContentWidth,
+        state.SessionListRow,
+        state.SessionListColumn,
+        state.SessionListRowSpan,
+        ToThickness(state.SessionListMargin),
+        state.DetailRow,
+        state.DetailColumn,
+        state.DetailRowSpan,
+        ToGridLength(state.DetailArtworkRowHeight),
+        ToGridLength(state.DetailInfoRowHeight),
+        ToGridLength(state.DetailArtworkColumnWidth),
+        ToGridLength(state.DetailInfoColumnWidth),
+        state.DetailArtworkHorizontalAlignment switch
+        {
+            LayoutHorizontalAlignment.Center => HorizontalAlignment.Center,
+            LayoutHorizontalAlignment.Right => HorizontalAlignment.Right,
+            LayoutHorizontalAlignment.Stretch => HorizontalAlignment.Stretch,
+            _ => HorizontalAlignment.Left
+        },
+        state.PlaybackDetailsRow,
+        state.PlaybackDetailsColumn,
+        ToThickness(state.PlaybackDetailsMargin));
+
+    private static GridLength ToGridLength(LayoutLength length) => length.Unit switch
+    {
+        LayoutLengthUnit.Star => new GridLength(length.Value, GridUnitType.Star),
+        LayoutLengthUnit.Auto => GridLength.Auto,
+        _ => new GridLength(length.Value)
+    };
+
+    private static Thickness ToThickness(LayoutInsets insets) =>
+        new(insets.Left, insets.Top, insets.Right, insets.Bottom);
 
     [RelayCommand]
     private void ClearManualSelection()
     {
         _catalog.ClearSelection();
         IsManualSelectionActive = false;
-        if (System.Windows.Application.Current is not null)
-            Player.RefreshFromServices();
+        _playbackPresentationRefresher.RefreshFromServices();
         _ = RefreshSafelyAsync();
     }
 
     [RelayCommand]
-    private void LaunchApp(SuggestedAppModel app)
+    private void LaunchApp(SuggestedAppPresentation app)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(app.ActionUrl) { UseShellExecute = true });
+            _systemShellService.OpenUrl(app.ActionUrl);
         }
         catch (Exception ex)
         {
@@ -147,8 +206,7 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
 
         if (_catalog.SelectSession(value.SessionId))
         {
-            if (System.Windows.Application.Current is not null)
-                Player.RefreshFromServices();
+            _playbackPresentationRefresher.RefreshFromServices();
         }
         else
         {
@@ -287,7 +345,7 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
 
     private void UpdateSuggestedApps()
     {
-        var suggestions = new List<SuggestedAppModel>(4);
+        var suggestions = new List<SuggestedAppPresentation>(4);
 
         // 1. Spotify
         bool isSpotifyRunning = Applications.Any(a => 
@@ -295,7 +353,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
             a.SessionId.Contains("Spotify", StringComparison.OrdinalIgnoreCase));
         if (!isSpotifyRunning)
         {
-            suggestions.Add(new SuggestedAppModel("Spotify", SymbolRegular.MusicNote220, "spotify:"));
+            suggestions.Add(CreateSuggestion(
+                new SuggestedAppModel("Spotify", "spotify:", SuggestedAppIconKind.Music)));
         }
 
         // 2. VLC Media Player
@@ -304,7 +363,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
             a.SessionId.Contains("vlc", StringComparison.OrdinalIgnoreCase));
         if (!isVlcRunning)
         {
-            suggestions.Add(new SuggestedAppModel("VLC Media Player", SymbolRegular.Video24, "vlc:"));
+            suggestions.Add(CreateSuggestion(
+                new SuggestedAppModel("VLC Media Player", "vlc:", SuggestedAppIconKind.Video)));
         }
 
         // 3. YouTube Music
@@ -313,7 +373,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
             a.ApplicationName.Contains("YouTube Music", StringComparison.OrdinalIgnoreCase));
         if (!isYtRunning)
         {
-            suggestions.Add(new SuggestedAppModel("YouTube Music", SymbolRegular.Globe24, "https://music.youtube.com"));
+            suggestions.Add(CreateSuggestion(
+                new SuggestedAppModel("YouTube Music", "https://music.youtube.com", SuggestedAppIconKind.Web)));
         }
 
         // 4. Windows Media Player
@@ -325,19 +386,78 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
             a.SessionId.Contains("ZuneMusic", StringComparison.OrdinalIgnoreCase));
         if (!isWmpRunning)
         {
-            suggestions.Add(new SuggestedAppModel("Windows Media Player", SymbolRegular.Play24, "microsoft-media-player:"));
+            suggestions.Add(CreateSuggestion(
+                new SuggestedAppModel(
+                    "Windows Media Player",
+                    "microsoft-media-player:",
+                    SuggestedAppIconKind.MediaPlayer)));
         }
 
         if (SuggestedApps.Select(app => app.ActionUrl).SequenceEqual(suggestions.Select(app => app.ActionUrl)))
             return;
 
         SuggestedApps.Clear();
-        foreach (SuggestedAppModel suggestion in suggestions)
+        foreach (SuggestedAppPresentation suggestion in suggestions)
             SuggestedApps.Add(suggestion);
     }
+
+    private static SuggestedAppPresentation CreateSuggestion(SuggestedAppModel model) =>
+        new(
+            model,
+            model.IconKind switch
+            {
+                SuggestedAppIconKind.Music => SymbolRegular.MusicNote220,
+                SuggestedAppIconKind.Video => SymbolRegular.Video24,
+                SuggestedAppIconKind.Web => SymbolRegular.Globe24,
+                _ => SymbolRegular.Play24
+            });
 
     public void Dispose()
     {
         Deactivate();
     }
 }
+
+public sealed record SuggestedAppPresentation(
+    SuggestedAppModel Model,
+    SymbolRegular IconSymbol)
+{
+    public string Name => Model.Name;
+    public string ActionUrl => Model.ActionUrl;
+}
+
+public sealed record ExternalHomePageLayout(
+    bool IsCompact,
+    bool IsNarrow,
+    bool IsShort,
+    double SessionColumnWidth,
+    GridLength SessionColumnDefinitionWidth,
+    GridLength DetailColumnWidth,
+    double SessionRowHeight,
+    GridLength SessionRowDefinitionHeight,
+    double PagePadding,
+    Thickness PageMargin,
+    double LayoutGap,
+    double ArtworkSize,
+    double CardPadding,
+    Thickness CardPaddingThickness,
+    double HeaderIconSize,
+    double HeaderTitleSize,
+    double PlayerTitleSize,
+    double ContentHeight,
+    double MaxContentWidth,
+    int SessionListRow,
+    int SessionListColumn,
+    int SessionListRowSpan,
+    Thickness SessionListMargin,
+    int DetailRow,
+    int DetailColumn,
+    int DetailRowSpan,
+    GridLength DetailArtworkRowHeight,
+    GridLength DetailInfoRowHeight,
+    GridLength DetailArtworkColumnWidth,
+    GridLength DetailInfoColumnWidth,
+    HorizontalAlignment DetailArtworkHorizontalAlignment,
+    int PlaybackDetailsRow,
+    int PlaybackDetailsColumn,
+    Thickness PlaybackDetailsMargin);

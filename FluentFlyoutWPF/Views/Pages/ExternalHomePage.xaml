@@ -88,16 +88,14 @@
           Background="{DynamicResource ApplicationBackgroundBrush}"
           ClipToBounds="True">
         <Image x:Name="BackgroundBlurImage"
-               Stretch="UniformToFill"
+               Stretch="Fill"
                IsHitTestVisible="False"
+               HorizontalAlignment="Stretch"
+               VerticalAlignment="Stretch"
                RenderTransformOrigin="0.5,0.5"
                behaviors:MediaBackdropBehavior.Source="{Binding SelectedSession.Artwork}"
                behaviors:MediaBackdropBehavior.Preset="{Binding Player.Settings.MediaFlyoutBackgroundBlur}"
-               behaviors:MediaBackdropBehavior.Surface="Home">
-            <Image.CacheMode>
-                <BitmapCache/>
-            </Image.CacheMode>
-        </Image>
+               behaviors:MediaBackdropBehavior.Surface="Home"/>
 
         <Grid x:Name="SurfaceContent"
               Margin="{Binding Layout.PageMargin}">

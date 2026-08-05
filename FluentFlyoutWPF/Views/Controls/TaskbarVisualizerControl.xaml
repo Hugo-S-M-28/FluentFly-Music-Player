@@ -14,7 +14,7 @@
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="Segoe UI Variable, Microsoft YaHei, Microsoft JhengHei, MS Gothic"
-    FlowDirection="{Binding Settings.FlowDirection}"
+    FlowDirection="{Binding Settings.FlowDirection, Converter={StaticResource LayoutFlowDirectionConverter}}"
     HorizontalAlignment="Center"
     VerticalAlignment="Center">
     <Grid DataContext="{Binding ViewModel, ElementName=RootControl}"

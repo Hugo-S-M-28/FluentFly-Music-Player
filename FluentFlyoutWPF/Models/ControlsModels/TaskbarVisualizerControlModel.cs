@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace FluentFlyoutWPF.Models;
+namespace FluentFlyoutWPF.Models.ControlsModels;
 
 public partial class TaskbarVisualizerControlModel : ObservableObject
 {
@@ -15,4 +15,5 @@ public partial class TaskbarVisualizerControlModel : ObservableObject
 
     [ObservableProperty]
     private double calibratedLevel;
+
 }

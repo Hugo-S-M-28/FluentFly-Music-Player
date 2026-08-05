@@ -5,18 +5,18 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
 public partial class TaskbarVisualizerControlViewModel : ObservableObject, IDisposable
 {
-    private readonly IWindowManager? _windowManager;
+    private readonly IAppNavigationService? _navigationService;
     private readonly ISettingsService _settingsService;
     private readonly Visualizer? _visualizer;
     private readonly IMessenger _messenger;
     private bool _isActive;
-    private bool _isDisposed;
 
     public UserSettings Settings => _settingsService.Current;
 
@@ -29,37 +29,37 @@ public partial class TaskbarVisualizerControlViewModel : ObservableObject, IDisp
     [ObservableProperty]
     private ImageSource? backdropImage;
 
+    public TaskbarVisualizerControlModel ControlModel { get; }
+
     public TaskbarVisualizerControlViewModel(
-        IWindowManager windowManager,
+        IAppNavigationService navigationService,
         ISettingsService settingsService,
         Visualizer visualizer,
-        IMessenger messenger)
+        IMessenger messenger,
+        TaskbarVisualizerControlModel controlModel)
     {
-        _windowManager = windowManager;
+        _navigationService = navigationService;
         _settingsService = settingsService;
         _visualizer = visualizer;
         _messenger = messenger;
+        ControlModel = controlModel;
     }
 
     public TaskbarVisualizerControlViewModel(
-        IWindowManager windowManager,
+        IAppNavigationService navigationService,
         ISettingsService settingsService,
-        IMessenger messenger)
+        IMessenger messenger,
+        TaskbarVisualizerControlModel controlModel)
     {
-        _windowManager = windowManager;
+        _navigationService = navigationService;
         _settingsService = settingsService;
         _messenger = messenger;
-    }
-
-    public TaskbarVisualizerControlViewModel()
-    {
-        _settingsService = new DesignSettingsService();
-        _messenger = new StrongReferenceMessenger();
+        ControlModel = controlModel;
     }
 
     public void Activate()
     {
-        if (_isActive || _isDisposed)
+        if (_isActive)
         {
             return;
         }
@@ -139,53 +139,12 @@ public partial class TaskbarVisualizerControlViewModel : ObservableObject, IDisp
             return;
         }
 
-        _windowManager?.ShowSettings("TaskbarVisualizerPage");
+        _navigationService?.OpenSettings(SettingsSection.TaskbarVisualizer);
     }
 
     public void Dispose()
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
         Deactivate();
-        _isDisposed = true;
-        BackdropImage = null;
-        VisualRefreshRequested = null;
         GC.SuppressFinalize(this);
-    }
-
-    private sealed class DesignSettingsService : ISettingsService
-    {
-        public UserSettings Current { get; } = new();
-        public void Save()
-        {
-        }
-    }
-}
-
-// Alias for backwards compatibility during migration
-public class TaskbarVisualizerViewModel : TaskbarVisualizerControlViewModel
-{
-    public TaskbarVisualizerViewModel(
-        IWindowManager windowManager,
-        ISettingsService settingsService,
-        Visualizer visualizer,
-        IMessenger messenger)
-        : base(windowManager, settingsService, visualizer, messenger)
-    {
-    }
-
-    public TaskbarVisualizerViewModel(
-        IWindowManager windowManager,
-        ISettingsService settingsService,
-        IMessenger messenger)
-        : base(windowManager, settingsService, messenger)
-    {
-    }
-
-    public TaskbarVisualizerViewModel() : base()
-    {
     }
 }

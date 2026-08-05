@@ -34,11 +34,15 @@ public enum QueueUndoActionKind
 public class MusicPlayerService : ObservableObject, IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    internal static DispatcherPriority PositionTimerPriority =>
+        DispatcherPriority.DataBind;
     private readonly ISettingsService _settingsService;
     private readonly LibraryManager _libraryManager;
     private readonly AppVolumeService _appVolumeService;
     private readonly EqualizerService _equalizerService;
     private readonly SmtcService _smtcService;
+    private readonly IUiDispatcher _uiDispatcher;
+    private readonly ILyricsContentService _lyricsContentService;
 
     private IWavePlayer? _waveOut;
     private WaveStream? _audioStream;
@@ -52,6 +56,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
 
     // Lyrics
     private readonly LyricsService _lyricsService = new();
+    private readonly LyricsTimelineModel _lyricsTimeline = new();
     private List<LyricLine> _currentLyrics = new();
     private LyricLine? _currentLyricLine;
 
@@ -89,7 +94,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
         get => _currentLyricLine;
         private set
         {
-            if (_currentLyricLine?.Text != value?.Text)
+            if (!ReferenceEquals(_currentLyricLine, value))
             {
                 _currentLyricLine = value;
                 OnPropertyChanged(nameof(CurrentLyricLine));
@@ -109,10 +114,6 @@ public class MusicPlayerService : ObservableObject, IDisposable
             {
                 _currentTrack = value;
                 _lastFiredUpcomingTrackKey = ""; // Reset upcoming tracking key
-                if (value != null && value.AlbumArt == null)
-                {
-                    value.AlbumArt = _libraryManager.GetAlbumArt(value, 400);
-                }
                 OnPropertyChanged(nameof(CurrentTrack));
                 _ = _smtcService.UpdateMetadataAsync(value, CurrentPosition, TotalDuration);
                 LoadLyrics(value);
@@ -151,6 +152,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             if (_audioStream != null)
             {
                 _audioStream.CurrentTime = NormalizeSeekPosition(value);
+                UpdateCurrentLyricLine(_audioStream.CurrentTime);
                 OnPropertyChanged(nameof(CurrentPosition));
             }
         }
@@ -272,63 +274,6 @@ public class MusicPlayerService : ObservableObject, IDisposable
     // ═══════════════════════════════════════════
     // Bulk Operations
     // ═══════════════════════════════════════════
-
-    public void RemoveTracksFromQueue(IEnumerable<TrackModel> tracks)
-    {
-        var tracksList = tracks.ToList();
-        if (tracksList.Count == 0) return;
-
-        SaveUndoState(tracksList.Count == 1 ? QueueUndoActionKind.TrackRemoved : QueueUndoActionKind.TracksRemoved);
-
-        var currentTrackRef = CurrentTrack;
-        bool isCurrentTrackRemoved = false;
-        if (currentTrackRef != null)
-        {
-            isCurrentTrackRemoved = tracksList.Any(t => ReferenceEquals(t, currentTrackRef) || t.FilePath == currentTrackRef.FilePath);
-        }
-
-        foreach (var track in tracksList)
-        {
-            _originalQueue.RemoveAll(t => ReferenceEquals(t, track) || t.FilePath == track.FilePath);
-            _shuffledQueue.RemoveAll(t => ReferenceEquals(t, track) || t.FilePath == track.FilePath);
-        }
-
-        var activeQueue = _isShuffleEnabled ? _shuffledQueue : _originalQueue;
-
-        if (isCurrentTrackRemoved)
-        {
-            if (_currentQueueIndex >= activeQueue.Count)
-                _currentQueueIndex = activeQueue.Count - 1;
-
-            if (_currentQueueIndex >= 0 && activeQueue.Count > 0)
-            {
-                QueueChanged?.Invoke(this, EventArgs.Empty);
-                PlayTrackDirectly(activeQueue[_currentQueueIndex]);
-            }
-            else
-            {
-                Stop();
-                CurrentTrack = null;
-                QueueChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
-        else
-        {
-            if (currentTrackRef != null)
-            {
-                int newIndex = activeQueue.FindIndex(t => ReferenceEquals(t, currentTrackRef));
-                if (newIndex >= 0)
-                {
-                    _currentQueueIndex = newIndex;
-                }
-                else
-                {
-                    _currentQueueIndex = activeQueue.FindIndex(t => t.FilePath == currentTrackRef.FilePath);
-                }
-            }
-            QueueChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
 
     public void MoveTracks(List<int> oldIndices, int newIndex)
     {
@@ -527,14 +472,18 @@ public class MusicPlayerService : ObservableObject, IDisposable
         LibraryManager libraryManager,
         AppVolumeService appVolumeService,
         EqualizerService equalizerService,
-        SmtcService smtcService)
+        SmtcService smtcService,
+        IUiDispatcher uiDispatcher,
+        ILyricsContentService lyricsContentService)
     {
         _settingsService = settingsService;
         _libraryManager = libraryManager;
         _appVolumeService = appVolumeService;
         _equalizerService = equalizerService;
         _smtcService = smtcService;
-        _positionTimer = new DispatcherTimer
+        _uiDispatcher = uiDispatcher;
+        _lyricsContentService = lyricsContentService;
+        _positionTimer = new DispatcherTimer(PositionTimerPriority)
         {
             Interval = TimeSpan.FromMilliseconds(100)
         };
@@ -567,27 +516,27 @@ public class MusicPlayerService : ObservableObject, IDisposable
         _lastFiredUpcomingTrackKey = "";
 
     private void OnSmtcPlayRequested(object? sender, EventArgs e) =>
-        System.Windows.Application.Current.Dispatcher.Invoke(Play);
+        _uiDispatcher.Invoke(Play);
 
     private void OnSmtcPauseRequested(object? sender, EventArgs e) =>
-        System.Windows.Application.Current.Dispatcher.Invoke(Pause);
+        _uiDispatcher.Invoke(Pause);
 
     private void OnSmtcNextRequested(object? sender, EventArgs e) =>
-        System.Windows.Application.Current.Dispatcher.Invoke(() => PlayNext());
+        _uiDispatcher.Invoke(() => PlayNext());
 
     private void OnSmtcPreviousRequested(object? sender, EventArgs e) =>
-        System.Windows.Application.Current.Dispatcher.Invoke(() => PlayPrevious());
+        _uiDispatcher.Invoke(() => PlayPrevious());
 
     private void OnSmtcPositionChangeRequested(object? sender, TimeSpan position) =>
-        System.Windows.Application.Current.Dispatcher.Invoke(() => Seek(position));
+        _uiDispatcher.Invoke(() => Seek(position));
 
     private void OnSmtcShuffleChangeRequested(object? sender, bool shuffle) =>
-        System.Windows.Application.Current.Dispatcher.Invoke(() => IsShuffleEnabled = shuffle);
+        _uiDispatcher.Invoke(() => IsShuffleEnabled = shuffle);
 
     private void OnSmtcRepeatModeChangeRequested(
         object? sender,
         MediaPlaybackAutoRepeatMode mode) =>
-        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        _uiDispatcher.Invoke(() =>
         {
             RepeatMode = mode switch
             {
@@ -686,25 +635,21 @@ public class MusicPlayerService : ObservableObject, IDisposable
             _currentLyrics = _lyricsService.ParseLrc(lrcPath);
         }
         
-        // If no external lyrics, try to parse internal lyrics from metadata
-        if (_currentLyrics.Count == 0 && !string.IsNullOrWhiteSpace(track.Lyrics))
+        // Embedded lyrics are loaded only for the active track.
+        if (_currentLyrics.Count == 0)
         {
-            _currentLyrics = _lyricsService.ParseLrcText(track.Lyrics);
+            string lyricsText = _lyricsContentService.LoadText(track);
+            _currentLyrics = _lyricsService.ParseLrcText(lyricsText);
             
             // If still no lines (maybe it was plain text), create a single line at 0:00
-            if (_currentLyrics.Count == 0 && !string.IsNullOrWhiteSpace(track.Lyrics))
+            if (_currentLyrics.Count == 0 && !string.IsNullOrWhiteSpace(lyricsText))
             {
-                _currentLyrics.Add(new LyricLine { Time = TimeSpan.Zero, Text = track.Lyrics });
+                _currentLyrics.Add(new LyricLine { Time = TimeSpan.Zero, Text = lyricsText });
             }
         }
     }
 
-
-
-
-
     private long _lastPosition;
-    private int _stallCount;
     private DateTime _playbackActivatedUtc = DateTime.MinValue;
     private DateTime _lastPlaybackProgressUtc = DateTime.MinValue;
     private static readonly TimeSpan PlaybackStartupGracePeriod = TimeSpan.FromSeconds(3);
@@ -716,10 +661,13 @@ public class MusicPlayerService : ObservableObject, IDisposable
         if (IsPlaying && stream != null)
         {
             var nowUtc = DateTime.UtcNow;
-            OnPropertyChanged(nameof(CurrentPosition));
+            var currentPosition = stream.CurrentTime;
 
-            // Update Lyrics
-            UpdateCurrentLyricLine();
+            // Keep the lyric selection current before publishing the position.
+            // The DataBind-priority timer is intentionally above WPF rendering:
+            // Alchemy performs synchronous drawing work on CompositionTarget.Rendering.
+            UpdateCurrentLyricLine(currentPosition);
+            OnPropertyChanged(nameof(CurrentPosition));
 
             // Update SMTC Timeline occasionally
             if (_settingsService.Current.SystemMediaControlEnabled)
@@ -734,7 +682,6 @@ public class MusicPlayerService : ObservableObject, IDisposable
             // treat a lack of forward progress as an error after a real timeout.
             if (stream.Position == _lastPosition && IsPlaying)
             {
-                _stallCount++;
                 bool startupGraceElapsed = _playbackActivatedUtc != DateTime.MinValue &&
                     nowUtc - _playbackActivatedUtc >= PlaybackStartupGracePeriod;
                 bool progressTimedOut = _lastPlaybackProgressUtc != DateTime.MinValue &&
@@ -745,25 +692,23 @@ public class MusicPlayerService : ObservableObject, IDisposable
                     Logger.Warn("Playback stall detected after {StallDuration} without progress", nowUtc - _lastPlaybackProgressUtc);
                     PlaybackError?.Invoke(this, "Playback stall detected. The audio file might be corrupted or format is unsupported.");
                     Stop();
-                    _stallCount = 0;
                 }
             }
             else
             {
                 _lastPosition = stream.Position;
-                _stallCount = 0;
                 _lastPlaybackProgressUtc = nowUtc;
             }
         }
     }
 
-    private void UpdateCurrentLyricLine()
+    private void UpdateCurrentLyricLine(TimeSpan currentPosition)
     {
         if (_currentLyrics.Count == 0) return;
 
-        var currentTime = CurrentPosition;
-        var line = _currentLyrics.LastOrDefault(l => l.Time <= currentTime);
-        CurrentLyricLine = line.Text != null ? line : null;
+        CurrentLyricLine = _lyricsTimeline.ResolveActiveLine(
+            _currentLyrics,
+            currentPosition);
     }
 
     /// <summary>
@@ -868,7 +813,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
     /// <summary>
     /// Play a queue of tracks starting from a specific index
     /// </summary>
-    public void PlayQueue(List<TrackModel> tracks, int startIndex = 0)
+    public void PlayQueue(IReadOnlyList<TrackModel> tracks, int startIndex = 0)
     {
         if (tracks == null || tracks.Count == 0 || startIndex < 0 || startIndex >= tracks.Count)
         {
@@ -876,7 +821,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             return;
         }
 
-        _originalQueue = new List<TrackModel>(tracks);
+        _originalQueue = tracks as List<TrackModel> ?? new List<TrackModel>(tracks);
         _currentQueueIndex = startIndex;
 
         if (_isShuffleEnabled)
@@ -901,11 +846,11 @@ public class MusicPlayerService : ObservableObject, IDisposable
     /// Play a single track and set the queue context.
     /// The allTracks list is always stored as the original (unshuffled) queue.
     /// </summary>
-    public void PlaySingle(TrackModel track, List<TrackModel>? allTracks = null)
+    public void PlaySingle(TrackModel track, IReadOnlyList<TrackModel>? allTracks = null)
     {
         if (allTracks != null)
         {
-            _originalQueue = new List<TrackModel>(allTracks);
+            _originalQueue = allTracks as List<TrackModel> ?? new List<TrackModel>(allTracks);
             // Use reference equality first, then fall back to FilePath
             _currentQueueIndex = _originalQueue.FindIndex(t => ReferenceEquals(t, track));
             if (_currentQueueIndex < 0)
@@ -914,8 +859,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             }
             if (_currentQueueIndex < 0)
             {
-                _originalQueue.Clear();
-                _originalQueue.Add(track);
+                _originalQueue = new List<TrackModel> { track };
                 _currentQueueIndex = 0;
             }
 
@@ -1100,7 +1044,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
         if (e.Exception != null)
         {
             Logger.Error(e.Exception, "Playback stopped due to error");
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+            _ = _uiDispatcher.InvokeAsync(() =>
             {
                 IsPlaying = false;
                 _positionTimer?.Stop();
@@ -1115,7 +1059,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
         // This eliminates the race condition that caused random songs to play.
         if (!_manualStop)
         {
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+            _ = _uiDispatcher.InvokeAsync(() =>
             {
                 // Re-check _manualStop on the UI thread: a button click may have
                 // set it between the time the callback was queued and now.
@@ -1129,7 +1073,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
         }
         else
         {
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+            _ = _uiDispatcher.InvokeAsync(() =>
             {
                 IsPlaying = false;
                 _positionTimer?.Stop();
@@ -1465,6 +1409,7 @@ public class MusicPlayerService : ObservableObject, IDisposable
             finally
             {
                 ResetStallDetection();
+                UpdateCurrentLyricLine(_audioStream.CurrentTime);
                 OnPropertyChanged(nameof(CurrentPosition));
 
                 if (_settingsService.Current.SystemMediaControlEnabled)
@@ -1532,27 +1477,10 @@ public class MusicPlayerService : ObservableObject, IDisposable
     {
         long streamPosition = _audioStream?.Position ?? 0;
         _lastPosition = streamPosition;
-        _stallCount = 0;
 
         DateTime nowUtc = DateTime.UtcNow;
         _playbackActivatedUtc = nowUtc;
         _lastPlaybackProgressUtc = nowUtc;
-    }
-
-    /// <summary>
-    /// Get tracks from current queue after current position
-    /// </summary>
-    public List<TrackModel> GetUpcomingTracks(int count = 10)
-    {
-        var queue = _isShuffleEnabled ? _shuffledQueue : _originalQueue;
-        var result = new List<TrackModel>();
-
-        for (int i = _currentQueueIndex + 1; i < queue.Count && result.Count < count; i++)
-        {
-            result.Add(queue[i]);
-        }
-
-        return result;
     }
 
     public void Dispose()

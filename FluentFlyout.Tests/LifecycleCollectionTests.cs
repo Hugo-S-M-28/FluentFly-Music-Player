@@ -1,12 +1,9 @@
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Windows;
-using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Models.WindowsModels;
-using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
-using FluentFlyoutWPF.ViewModels;
-using FluentFlyoutWPF.Windows;
-using System.Runtime.CompilerServices;
+using FluentFlyoutWPF.Models.ControlsModels;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FluentFlyout.Tests;
@@ -25,59 +22,51 @@ public sealed class LifecycleCollectionTests
     }
 
     [Fact]
-    public void TaskbarWidget_AfterDispose_IsCollectable()
+    public void StatefulControlScopes_AreCollectableAfterTwentyActivationCycles()
     {
-        var messenger = new StrongReferenceMessenger();
-        WeakReference reference = CreateTaskbarWidgetReference(messenger);
+        var services = new ServiceCollection();
+        services.AddSingleton<IMessenger, StrongReferenceMessenger>();
+        services.AddSingleton<ISettingsService, FakeSettingsService>();
+        services.AddSingleton<IAppNavigationService, TestAppNavigationService>();
+        services.AddScoped<TaskbarVisualizerControlModel>();
+        services.AddScoped<TaskbarVisualizerControlViewModel>();
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        });
 
+        IReadOnlyList<WeakReference> references = CreateScopedVisualizerReferences(provider);
         ForceCollection();
 
-        Assert.False(reference.IsAlive);
+        Assert.All(references, reference => Assert.False(reference.IsAlive));
     }
 
-    [Fact]
-    public void TaskbarVisualizer_AfterDispose_IsCollectable()
-    {
-        var messenger = new StrongReferenceMessenger();
-        WeakReference reference = CreateTaskbarVisualizerReference(messenger);
-
-        ForceCollection();
-
-        Assert.False(reference.IsAlive);
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference CreateColorPickerReference(IMessenger messenger)
     {
-        var viewModel = new ColorPickerControlViewModel(messenger);
+        var viewModel = new ColorPickerControlViewModel(messenger, new ColorPickerControlModel());
         viewModel.Activate();
         viewModel.Deactivate();
         return new WeakReference(viewModel);
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference CreateTaskbarWidgetReference(IMessenger messenger)
+    private static IReadOnlyList<WeakReference> CreateScopedVisualizerReferences(
+        ServiceProvider provider)
     {
-        var viewModel = new TaskbarWidgetControlViewModel(
-            new FakePlaybackService(),
-            new FakePlaybackSourceResolver(),
-            new LifecycleSettingsService(),
-            messenger);
-        viewModel.Activate();
-        viewModel.Dispose();
-        return new WeakReference(viewModel);
-    }
+        var references = new List<WeakReference>();
+        for (int cycle = 0; cycle < 20; cycle++)
+        {
+            using IServiceScope scope = provider.CreateScope();
+            var viewModel = scope.ServiceProvider.GetRequiredService<TaskbarVisualizerControlViewModel>();
+            var model = scope.ServiceProvider.GetRequiredService<TaskbarVisualizerControlModel>();
+            Assert.Same(model, viewModel.ControlModel);
+            viewModel.Activate();
+            viewModel.Deactivate();
+            references.Add(new WeakReference(viewModel));
+            references.Add(new WeakReference(model));
+        }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference CreateTaskbarVisualizerReference(IMessenger messenger)
-    {
-        var viewModel = new TaskbarVisualizerControlViewModel(
-            new NoopWindowManager(),
-            new LifecycleSettingsService(),
-            messenger);
-        viewModel.Activate();
-        viewModel.Dispose();
-        return new WeakReference(viewModel);
+        return references;
     }
 
     private static void ForceCollection()
@@ -88,48 +77,5 @@ public sealed class LifecycleCollectionTests
             GC.WaitForPendingFinalizers();
             GC.Collect();
         }
-    }
-
-    private sealed class LifecycleSettingsService : ISettingsService
-    {
-        public UserSettings Current { get; } = new();
-        public void Save()
-        {
-        }
-    }
-
-    private sealed class NoopWindowManager : IWindowManager
-    {
-        public void ShowSettings(string? navigationPage = null)
-        {
-        }
-
-        public void NavigateSettings(Type pageType)
-        {
-        }
-
-        public void ShowEditTrack(TrackModel track, bool lyricsOnly = false)
-        {
-        }
-
-        public void ShowEqualizer()
-        {
-        }
-
-        public void ShowManageLibrary()
-        {
-        }
-
-        public TaskbarWindow ShowTaskbarWindow() =>
-            throw new NotSupportedException();
-
-        public TaskbarWindow RecreateTaskbarWindow() =>
-            throw new NotSupportedException();
-
-        public NextUpWindow CreateNextUp(NextUpPresentation presentation) =>
-            throw new NotSupportedException();
-
-        public LockWindow GetOrCreateLockWindow() =>
-            throw new NotSupportedException();
     }
 }

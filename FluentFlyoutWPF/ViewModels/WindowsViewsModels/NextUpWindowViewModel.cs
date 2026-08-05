@@ -9,6 +9,8 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
+using FluentFlyoutWPF.Models;
+
 namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 public partial class NextUpWindowViewModel : ObservableObject
@@ -17,15 +19,15 @@ public partial class NextUpWindowViewModel : ObservableObject
 
     public NextUpWindowViewModel(
         ISettingsService settingsService,
-        NextUpWindowModel? model = null)
+        NextUpWindowModel model)
     {
         _settingsService = settingsService;
-        Model = model ?? new NextUpWindowModel();
+        Model = model;
         Layout = Model.CalculateLayout(0, 0, 0);
         WindowWidth = Layout.WindowWidth;
     }
 
-    public FluentFlyoutWPF.ViewModels.UserSettings Settings => _settingsService.Current;
+    public UserSettings Settings => _settingsService.Current;
     public NextUpWindowModel Model { get; }
 
     [ObservableProperty]

@@ -17,85 +17,23 @@ public class ResponsiveCoverSizeConverter : IMultiValueConverter
             width > 0 &&
             height > 0)
         {
-            // Calculate a responsive square size for the album art
-            // Target is 35% of height or 25% of width, clamped between 120 and 320.
-            double sizeByHeight = height * 0.35;
-            double sizeByWidth = width * 0.25;
+
+            bool isCompact = width < 768;
+            double effectiveHeight = isCompact
+                ? Math.Max(120.0, (height * 0.50) - 72.0)
+                : height;
+            double sizeByHeight = effectiveHeight * (isCompact ? 0.86 : 0.42);
+            double sizeByWidth = width * (isCompact ? 0.48 : 0.28);
             
             double targetSize = Math.Min(sizeByHeight, sizeByWidth);
             
             double maximumAvailable = Math.Max(0, Math.Min(width - 32, height - 32));
             double minimum = Math.Min(120, maximumAvailable);
-            double maximum = Math.Min(320, maximumAvailable);
+            double maximum = Math.Min(340, maximumAvailable);
 
             return Math.Clamp(targetSize, minimum, maximum);
         }
         return 300.0;
-    }
-
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
-}
-
-public class ResponsiveCoverColumnWidthConverter : IMultiValueConverter
-{
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-    {
-        if (values.Length >= 2 && values[0] is double width && values[1] is bool isPlaylistVisible)
-        {
-            // Collapse cover column if playlist is open and width < 950, or if width is < 650 generally
-            if ((isPlaylistVisible && width < 950) || width < 650)
-            {
-                return new GridLength(0, GridUnitType.Pixel);
-            }
-            return new GridLength(1, GridUnitType.Star);
-        }
-        return new GridLength(1, GridUnitType.Star);
-    }
-
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
-}
-
-public class ResponsiveLyricsColumnWidthConverter : IMultiValueConverter
-{
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-    {
-        if (values.Length >= 2 && values[0] is double width && values[1] is bool isPlaylistVisible)
-        {
-            // If cover is collapsed, lyrics takes all star space. Otherwise, it takes 2* ratio.
-            if ((isPlaylistVisible && width < 950) || width < 650)
-            {
-                return new GridLength(1, GridUnitType.Star);
-            }
-            return new GridLength(2, GridUnitType.Star);
-        }
-        return new GridLength(2, GridUnitType.Star);
-    }
-
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
-    {
-        throw new NotImplementedException();
-    }
-}
-
-public class ResponsiveCoverVisibilityConverter : IMultiValueConverter
-{
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-    {
-        if (values.Length >= 2 && values[0] is double width && values[1] is bool isPlaylistVisible)
-        {
-            if ((isPlaylistVisible && width < 950) || width < 650)
-            {
-                return Visibility.Collapsed;
-            }
-            return Visibility.Visible;
-        }
-        return Visibility.Visible;
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
@@ -406,11 +344,12 @@ public class ResponsiveColumnsConverter : IValueConverter
     {
         if (value is double width)
         {
-            if (width < 550) return 1;
-            if (width < 900) return 2;
-            return 4;
+            if (width < 540) return 1;
+            if (width < 800) return 2;
+            if (width < 1100) return 3;
+            return 5;
         }
-        return 4;
+        return 5;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

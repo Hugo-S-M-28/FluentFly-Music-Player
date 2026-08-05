@@ -19,7 +19,6 @@ public class HotKeyEventArgs : EventArgs
 
 public class HotKeyService : IDisposable
 {
-    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private IntPtr _hookId = IntPtr.Zero;
     private NativeMethods.LowLevelKeyboardProc? _hookProc;
     private bool _isDisposed;

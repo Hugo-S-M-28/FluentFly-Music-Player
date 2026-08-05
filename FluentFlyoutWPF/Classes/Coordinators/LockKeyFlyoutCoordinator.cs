@@ -71,10 +71,8 @@ public sealed class LockKeyFlyoutCoordinator : IDisposable
                 ? keyText
                 : $"{keyText} {(Application.Current.TryFindResource(request.IsOn ? "LockWindow_LockOn" : "LockWindow_LockOff")?.ToString() ?? (request.IsOn ? "On" : "Off"))}";
 
-            _window.ViewModel.UpdateState(
-                statusText,
-                request.IsOn,
-                _animationService.GetDuration());
+            _window.ViewModel.UpdateState(statusText, request.IsOn);
+            _window.ApplyVisualState(_animationService.GetDuration());
             WindowBlurHelper.ApplyWindowBackdrop(_window, _settingsService.Current);
 
             if (_isHiding)

@@ -7,6 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="clr-namespace:FluentFlyout.Controls"
     xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Classes.Behaviors"
+    xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.WindowsViewsModels"
     xmlns:local="clr-namespace:FluentFlyout.Windows"
@@ -22,7 +23,7 @@
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="{Binding Settings.FontFamily}"
-    FlowDirection="{Binding Settings.FlowDirection}"
+    FlowDirection="{Binding Settings.FlowDirection, Converter={StaticResource LayoutFlowDirectionConverter}}"
     Loaded="Window_Loaded"
     Visibility="Collapsed"
     d:Visibility="Visible"
@@ -40,12 +41,14 @@
             -->
             <Border
                 x:Name="TaskbarBackgroundHost"
-                CornerRadius="6"
+                CornerRadius="{Binding Settings.TaskbarWidgetCornerRadius, Converter={StaticResource DoubleToCornerRadiusConverter}}"
+                behaviors:RoundedClipBehavior.Radius="{Binding Settings.TaskbarWidgetCornerRadius}"
                 ClipToBounds="True"
                 IsHitTestVisible="False">
                 <Image
                     x:Name="TaskbarBackgroundImage"
-                    Stretch="Fill"
+                    behaviors:RoundedClipBehavior.Radius="{Binding Settings.TaskbarWidgetCornerRadius}"
+                    Stretch="{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
                     IsHitTestVisible="False"
                     behaviors:MediaBackdropBehavior.Source="{Binding BackdropImage}"
                     behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"

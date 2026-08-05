@@ -1,11 +1,15 @@
+using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
 public sealed class TaskbarWidgetPageViewModel : SettingsPageViewModel
 {
-    public TaskbarWidgetPageViewModel(SettingsWindowViewModel shell) : base(shell)
+    public TaskbarWidgetPageModel PageModel { get; }
+
+    public TaskbarWidgetPageViewModel(SettingsWindowViewModel shell, TaskbarWidgetPageModel pageModel) : base(shell)
     {
+        PageModel = pageModel;
     }
 
     public string TaskbarWidgetManualPaddingText
@@ -13,20 +17,7 @@ public sealed class TaskbarWidgetPageViewModel : SettingsPageViewModel
         get => Settings.TaskbarWidgetManualPadding.ToString();
         set
         {
-            if (int.TryParse(value, out var result))
-            {
-                Settings.TaskbarWidgetManualPadding = result switch
-                {
-                    > 9999 => 9999,
-                    < -9999 => -9999,
-                    _ => result
-                };
-            }
-            else
-            {
-                Settings.TaskbarWidgetManualPadding = 0;
-            }
-
+            Settings.TaskbarWidgetManualPadding = PageModel.ValidateAndClampManualPadding(value, Settings.TaskbarWidgetManualPadding);
             OnPropertyChanged();
         }
     }

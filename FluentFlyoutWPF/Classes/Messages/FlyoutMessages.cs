@@ -20,9 +20,7 @@ public class RecreateTrayIconMessage { }
 
 public class UpdateTaskbarMessage { }
 
-public class UpdateUILayoutMessage { }
 
-public class ReorderTaskbarWidgetControlsMessage { }
 
 public class TrayIconStateMessage
 {

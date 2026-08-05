@@ -1,6 +1,7 @@
 using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using FluentFlyoutWPF.Classes.Behaviors;
+using System.ComponentModel;
 using MicaWPF.Core.Enums;
 using MicaWPF.Core.Helpers;
 using System.Windows;
@@ -36,13 +37,12 @@ public partial class TaskbarVisualizerControl : UserControl
             nameof(ViewModel),
             typeof(TaskbarVisualizerControlViewModel),
             typeof(TaskbarVisualizerControl),
-            new PropertyMetadata(null, OnViewModelChanged));
+            new PropertyMetadata(null));
 
-    private TaskbarVisualizerControlViewModel? _activeViewModel;
-
-    public TaskbarVisualizerControlViewModel? ViewModel
+    public TaskbarVisualizerControlViewModel ViewModel
     {
-        get => (TaskbarVisualizerControlViewModel?)GetValue(ViewModelProperty);
+        get => (TaskbarVisualizerControlViewModel?)GetValue(ViewModelProperty)
+            ?? throw new InvalidOperationException("TaskbarVisualizerControl requires an injected ViewModel.");
         set => SetValue(ViewModelProperty, value);
     }
 
@@ -59,8 +59,11 @@ public partial class TaskbarVisualizerControl : UserControl
 
         Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
 
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        if (!DesignerProperties.GetIsInDesignMode(this))
+        {
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
 
     }
 
@@ -68,64 +71,29 @@ public partial class TaskbarVisualizerControl : UserControl
     {
         if (d is TaskbarVisualizerControl control)
         {
-            control.ViewModel?.UpdateBackground(e.NewValue as ImageSource);
-        }
-    }
-
-    private static void OnViewModelChanged(
-        DependencyObject d,
-        DependencyPropertyChangedEventArgs e)
-    {
-        if (d is TaskbarVisualizerControl control && control.IsLoaded)
-        {
-            control.ActivateViewModel(
-                e.NewValue as TaskbarVisualizerControlViewModel);
+            control.ViewModel.UpdateBackground(e.NewValue as ImageSource);
         }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        ActivateViewModel(ViewModel);
+        ViewModel.Activate();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        DeactivateViewModel();
-    }
-
-    private void ActivateViewModel(TaskbarVisualizerControlViewModel? viewModel)
-    {
-        if (ReferenceEquals(_activeViewModel, viewModel))
-        {
-            return;
-        }
-
-        DeactivateViewModel();
-        _activeViewModel = viewModel;
-        if (viewModel is null)
-        {
-            return;
-        }
-
-        viewModel.UpdateBackground(BackdropImage);
-        viewModel.Activate();
-    }
-
-    private void DeactivateViewModel()
-    {
-        _activeViewModel?.Deactivate();
-        _activeViewModel = null;
+        ViewModel.Deactivate();
     }
 
     private void Grid_MouseEnter(object sender, MouseEventArgs e)
     {
-        if (ViewModel is not { IsClickable: true, HasContent: true }) return;
+        if (!ViewModel.IsClickable || !ViewModel.HasContent) return;
         TaskbarHoverAnimator.Apply(MainBorder, TopBorder, isPointerOver: true, animated: true);
     }
 
     private void Grid_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (ViewModel is not { IsClickable: true, HasContent: true }) return;
+        if (!ViewModel.IsClickable || !ViewModel.HasContent) return;
         TaskbarHoverAnimator.Apply(MainBorder, TopBorder, isPointerOver: false, animated: true);
     }
 
@@ -133,10 +101,9 @@ public partial class TaskbarVisualizerControl : UserControl
     {
         // only continue when the visualizer is clickable and actually has content
         // otherwise it would show an empty container to click on which is weird
-        if (ViewModel is { } viewModel &&
-            viewModel.OpenSettingsCommand.CanExecute(null))
+        if (ViewModel.OpenSettingsCommand.CanExecute(null))
         {
-            viewModel.OpenSettingsCommand.Execute(null);
+            ViewModel.OpenSettingsCommand.Execute(null);
         }
     }
 
@@ -161,7 +128,7 @@ public partial class TaskbarVisualizerControl : UserControl
             BackdropImage = image;
         }
 
-        ViewModel?.UpdateBackground(image);
+        ViewModel.UpdateBackground(image);
     }
 
 }

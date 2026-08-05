@@ -1,73 +1,72 @@
 using System;
-using System.IO;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading.Tasks;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyout.Classes;
 using FluentFlyoutWPF.Classes.Messages;
 using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Pages;
-using Microsoft.Win32;
 using NLog;
 
 namespace FluentFlyoutWPF.ViewModels;
 
-public partial class SettingsWindowViewModel : ObservableObject, IDisposable
+public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IViewLifecycleAware
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly IFileDialogService _fileDialogService;
     private readonly IDialogService _dialogService;
     private readonly ISystemShellService _systemShellService;
     private readonly IAppShellService _appShellService;
-    private readonly IWindowManager _windowManager;
+    private readonly IAppNavigationService _navigationService;
     private readonly ISettingsService _settingsService;
+    private readonly IAcrylicSupportService _acrylicSupportService;
     private readonly IMessenger _messenger;
     private bool _isNavigationActive;
-    private bool _isDisposed;
 
-    public event EventHandler<Type>? NavigationRequested;
+    public event EventHandler<SettingsNavigationRequest>? NavigationRequested;
     public event EventHandler? ThemeRefreshRequested;
 
-    public Type? CurrentPageType { get; private set; }
+    public SettingsSection CurrentSection { get; private set; } = SettingsSection.Home;
+    public SettingsNavigationRequest CurrentNavigationRequest =>
+        new(CurrentSection, Settings.PlaybackSourceMode);
 
     public UserSettings Settings => _settingsService.Current;
     public ObservableCollection<Models.MonitorOption> MonitorOptions { get; }
+
+    public SettingsWindowModel WindowModel { get; }
 
     public SettingsWindowViewModel(
         IFileDialogService fileDialogService,
         IDialogService dialogService,
         ISystemShellService systemShellService,
         IAppShellService appShellService,
-        IWindowManager windowManager,
+        IAppNavigationService navigationService,
         IMonitorService monitorService,
         ISettingsService settingsService,
-        IMessenger messenger)
+        IAcrylicSupportService acrylicSupportService,
+        IMessenger messenger,
+        SettingsWindowModel windowModel)
     {
         _fileDialogService = fileDialogService;
         _dialogService = dialogService;
         _systemShellService = systemShellService;
         _appShellService = appShellService;
-        _windowManager = windowManager;
+        _navigationService = navigationService;
         _settingsService = settingsService;
+        _acrylicSupportService = acrylicSupportService;
         _messenger = messenger;
+        WindowModel = windowModel;
         MonitorOptions = new ObservableCollection<Models.MonitorOption>(monitorService.GetMonitorOptions());
 
         Settings.PropertyChanged += OnSettingsPropertyChanged;
 
-        WindowBlurHelper.AcrylicSupportChanged += OnAcrylicSupportChanged;
+        _acrylicSupportService.SupportChanged += OnAcrylicSupportChanged;
     }
 
-    public void ActivateNavigation(Type? requestedPageType)
+    public void ActivateNavigation(SettingsSection requestedSection)
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
         if (!_isNavigationActive)
         {
             _messenger.Register<ThemeChangedMessage>(
@@ -79,8 +78,7 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
             _isNavigationActive = true;
         }
 
-        NavigateToPage(requestedPageType ??
-            SettingsHomePageResolver.ResolveHomePage(Settings.PlaybackSourceMode));
+        NavigateToSection(requestedSection);
     }
 
     public void DeactivateNavigation()
@@ -94,19 +92,25 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
         _isNavigationActive = false;
     }
 
-    public void NavigateToPage(Type pageType)
+    public void OnActivated() => ActivateNavigation(CurrentSection);
+
+    public void OnDeactivated()
     {
-        CurrentPageType = SettingsHomePageResolver.Normalize(
-            pageType,
-            Settings.PlaybackSourceMode);
-        NavigationRequested?.Invoke(this, CurrentPageType);
+        DeactivateNavigation();
+        SaveSettings();
     }
 
-    public void AcceptNavigatedPage(Type pageType)
+    public void OnClosed() => Dispose();
+
+    public void NavigateToSection(SettingsSection section)
     {
-        CurrentPageType = SettingsHomePageResolver.Normalize(
-            pageType,
-            Settings.PlaybackSourceMode);
+        CurrentSection = section;
+        NavigationRequested?.Invoke(this, CurrentNavigationRequest);
+    }
+
+    public void AcceptNavigatedSection(SettingsSection section)
+    {
+        CurrentSection = section;
     }
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -130,11 +134,9 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
         }
 
         if (e.PropertyName == nameof(UserSettings.PlaybackSourceMode) &&
-            CurrentPageType is { } current &&
-            (current == typeof(HomePage) || current == typeof(ExternalHomePage)))
+            CurrentSection == SettingsSection.Home)
         {
-            NavigateToPage(SettingsHomePageResolver.ResolveHomePage(
-                Settings.PlaybackSourceMode));
+            NavigateToSection(SettingsSection.Home);
         }
         else if (e.PropertyName == nameof(UserSettings.AppTheme))
         {
@@ -142,13 +144,9 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool IsAcrylicSupported => WindowBlurHelper.IsAcrylicSupported;
+    public bool IsAcrylicSupported => _acrylicSupportService.IsSupported;
     public string AcrylicUnsupportedToolTip =>
-        IsAcrylicSupported
-            ? string.Empty
-            : WindowBlurHelper.LastAcrylicFailureMessage is { Length: > 0 } message
-            ? $"Acrylic no esta disponible; se usara Mica. Detalle: {message}"
-            : "Acrylic no esta disponible en esta version/configuracion de Windows; se usara Mica.";
+        WindowModel.FormatAcrylicToolTip(IsAcrylicSupported, _acrylicSupportService.FailureMessage);
 
     public int TaskbarVisualizerPosition
     {
@@ -218,9 +216,7 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
                     var successContent = LocalizationManager.GetString("SettingsImportedSuccessfully");
                     await _dialogService.ShowMessageAsync(successTitle, successContent);
 
-                    Application.Current.Shutdown();
-                    var exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
-                    if (exePath != null) System.Diagnostics.Process.Start(exePath);
+                    _appShellService.RestartApplication();
                 }
                 catch (Exception ex)
                 {
@@ -245,29 +241,7 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
     {
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
-            if (key == null) return;
-            const string appName = "FluentFlyout";
-            var executablePath = Environment.ProcessPath;
-
-            if (enable)
-            {
-                if (File.Exists(executablePath))
-                {
-                    key.SetValue(appName, executablePath);
-                }
-                else
-                {
-                    throw new FileNotFoundException("Application executable not found");
-                }
-            }
-            else
-            {
-                if (key.GetValue(appName) != null)
-                {
-                    key.DeleteValue(appName, false);
-                }
-            }
+            _appShellService.SetStartupBehavior(enable);
         }
         catch (Exception ex)
         {
@@ -315,7 +289,7 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void NavigateToAdvanced()
     {
-        _windowManager.NavigateSettings(typeof(AdvancedPage));
+        _navigationService.OpenSettings(SettingsSection.Advanced);
     }
 
     private void OnAcrylicSupportChanged(object? sender, EventArgs e)
@@ -326,34 +300,9 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
         DeactivateNavigation();
-        _isDisposed = true;
         Settings.PropertyChanged -= OnSettingsPropertyChanged;
-        WindowBlurHelper.AcrylicSupportChanged -= OnAcrylicSupportChanged;
-        NavigationRequested = null;
-        ThemeRefreshRequested = null;
+        _acrylicSupportService.SupportChanged -= OnAcrylicSupportChanged;
         GC.SuppressFinalize(this);
-    }
-}
-
-// Alias for backwards compatibility during migration
-public class SettingsShellViewModel : SettingsWindowViewModel
-{
-    public SettingsShellViewModel(
-        IFileDialogService fileDialogService,
-        IDialogService dialogService,
-        ISystemShellService systemShellService,
-        IAppShellService appShellService,
-        IWindowManager windowManager,
-        IMonitorService monitorService,
-        ISettingsService settingsService,
-        IMessenger messenger)
-        : base(fileDialogService, dialogService, systemShellService, appShellService, windowManager, monitorService, settingsService, messenger)
-    {
     }
 }

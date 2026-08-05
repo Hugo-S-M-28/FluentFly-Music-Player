@@ -20,7 +20,7 @@
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="{Binding Settings.FontFamily}"
-    FlowDirection="{Binding Settings.FlowDirection}"
+    FlowDirection="{Binding Settings.FlowDirection, Converter={StaticResource LayoutFlowDirectionConverter}}"
     Foreground="{Binding NotificationForeground}"
     d:DataContext="{d:DesignInstance viewModels:LockWindowViewModel, IsDesignTimeCreatable=False}">
     

@@ -2,6 +2,7 @@ namespace FluentFlyoutWPF.Models.ControlsModels;
 
 public sealed class TaskbarWidgetControlModel
 {
+    public const double WidgetScale = 0.9;
     private const double OuterHorizontalMargin = 8;
     private const double CoverWidth = 36;
     private const double CoverTextGap = 8;
@@ -9,28 +10,10 @@ public sealed class TaskbarWidgetControlModel
     private const double ControlsWidth = 96;
     private const double MaxVisualWidth = 216;
 
-    public string CachedTitleText { get; private set; } = string.Empty;
-    public string CachedArtistText { get; private set; } = string.Empty;
-    public double CachedTitleWidth { get; private set; }
-    public double CachedArtistWidth { get; private set; }
-
-    public void UpdateTextMetrics(
-        string title,
-        string artist,
-        Func<string, double> measureText)
-    {
-        if (!string.Equals(CachedTitleText, title, StringComparison.Ordinal))
-        {
-            CachedTitleText = title;
-            CachedTitleWidth = measureText(title);
-        }
-
-        if (!string.Equals(CachedArtistText, artist, StringComparison.Ordinal))
-        {
-            CachedArtistText = artist;
-            CachedArtistWidth = measureText(artist);
-        }
-    }
+    public string CachedTitleText { get; set; } = string.Empty;
+    public string CachedArtistText { get; set; } = string.Empty;
+    public double CachedTitleWidth { get; set; }
+    public double CachedArtistWidth { get; set; }
 
     public TaskbarWidgetLayout CalculateLayout(bool controlsEnabled)
     {
@@ -38,28 +21,25 @@ public sealed class TaskbarWidgetControlModel
         double reserved = OuterHorizontalMargin + CoverWidth + CoverTextGap +
                           (controlsEnabled ? ControlsWidth + TextControlsGap : 0);
         double visualWidth = Math.Min(textWidth + reserved, MaxVisualWidth);
-        return new(visualWidth, 40, Math.Max(0, visualWidth - reserved));
+        // Placement applies WidgetScale to both dimensions. Returning the
+        // reciprocal height keeps the visible widget at the same 40 px height
+        // as TaskbarVisualizerControl without an additional visual transform.
+        return new(visualWidth / WidgetScale, 40 / WidgetScale, Math.Max(0, visualWidth - reserved));
     }
 
-    public TaskbarWidgetControlsLayout CalculateControlsLayout(
+    public TaskbarWidgetControlLayoutState CalculateControlLayout(
         bool controlsEnabled,
         int controlsPosition)
     {
-        bool controlsOnLeft = controlsPosition == 0;
+        bool placeOnLeft = controlsPosition == 0;
+        double controlsWidth = controlsEnabled ? ControlsWidth : 0;
+        double controlsGap = controlsEnabled ? TextControlsGap : 0;
         return new(
-            ControlsColumn: controlsOnLeft ? 0 : 6,
-            LeftControlsWidth: controlsEnabled && controlsOnLeft ? ControlsWidth : 0,
-            LeftControlsGapWidth: controlsEnabled && controlsOnLeft ? TextControlsGap : 0,
-            TextControlsGapWidth: controlsEnabled && !controlsOnLeft ? TextControlsGap : 0,
-            RightControlsWidth: controlsEnabled && !controlsOnLeft ? ControlsWidth : 0);
-    }
-
-    public void ClearCachedTextMetrics()
-    {
-        CachedTitleText = string.Empty;
-        CachedArtistText = string.Empty;
-        CachedTitleWidth = 0;
-        CachedArtistWidth = 0;
+            ControlsColumn: placeOnLeft ? 0 : 6,
+            LeftControlsWidth: placeOnLeft ? controlsWidth : 0,
+            LeftControlsGapWidth: placeOnLeft ? controlsGap : 0,
+            RightControlsWidth: placeOnLeft ? 0 : controlsWidth,
+            TextControlsGapWidth: placeOnLeft ? 0 : controlsGap);
     }
 }
 
@@ -68,9 +48,9 @@ public readonly record struct TaskbarWidgetLayout(
     double LogicalHeight,
     double AvailableTextWidth);
 
-public readonly record struct TaskbarWidgetControlsLayout(
+public readonly record struct TaskbarWidgetControlLayoutState(
     int ControlsColumn,
     double LeftControlsWidth,
     double LeftControlsGapWidth,
-    double TextControlsGapWidth,
-    double RightControlsWidth);
+    double RightControlsWidth,
+    double TextControlsGapWidth);

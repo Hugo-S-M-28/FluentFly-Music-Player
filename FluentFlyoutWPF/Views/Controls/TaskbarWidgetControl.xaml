@@ -6,21 +6,23 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.ControlsViewsModels"
+    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Classes.Behaviors"
     x:Name="RootControl"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance viewModels:TaskbarWidgetControlViewModel}"
     Height="40"
     Width="100"
+    Visibility="{Binding WidgetVisibility}"
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="Segoe UI Variable, Microsoft YaHei, Microsoft JhengHei, MS Gothic"
-    FlowDirection="{Binding Settings.FlowDirection}"
+    FlowDirection="{Binding Settings.FlowDirection, Converter={StaticResource LayoutFlowDirectionConverter}}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}">
 
     <Grid>
         <Border Name="MainBorder"
                 CornerRadius="6"
-                SizeChanged="MainBorder_SizeChanged"
+                behaviors:RoundedClipBehavior.Radius="6"
                 MouseEnter="Grid_MouseEnter"
                 MouseLeave="Grid_MouseLeave"
                 MouseLeftButtonUp="Grid_MouseLeftButtonUp"
@@ -36,9 +38,9 @@
                           VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition x:Name="LeftControlsColumn"
-                                              Width="{Binding ControlsLayout.LeftControlsWidth}"/>
+                                              Width="{Binding ControlLayout.LeftControlsWidth}"/>
                             <ColumnDefinition x:Name="LeftControlsGapColumn"
-                                              Width="{Binding ControlsLayout.LeftControlsGapWidth}"/>
+                                              Width="{Binding ControlLayout.LeftControlsGapWidth}"/>
                             <ColumnDefinition x:Name="CoverColumn"
                                               Width="36"/>
                             <ColumnDefinition x:Name="CoverTextGapColumn"
@@ -47,13 +49,13 @@
                                               Width="*"
                                               MinWidth="0"/>
                             <ColumnDefinition x:Name="TextControlsGapColumn"
-                                              Width="{Binding ControlsLayout.TextControlsGapWidth}"/>
+                                              Width="{Binding ControlLayout.TextControlsGapWidth}"/>
                             <ColumnDefinition x:Name="RightControlsColumn"
-                                              Width="{Binding ControlsLayout.RightControlsWidth}"/>
+                                              Width="{Binding ControlLayout.RightControlsWidth}"/>
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Name="ControlsStackPanel"
-                                    Grid.Column="{Binding ControlsLayout.ControlsColumn}"
+                                    Grid.Column="{Binding ControlLayout.ControlsColumn}"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center"
                                     HorizontalAlignment="Left"
@@ -179,10 +181,14 @@
                 <Rectangle Name="ProgressLine"
                            Height="2"
                            VerticalAlignment="Bottom"
-                           HorizontalAlignment="Left"
-                           Width="0"
+                           HorizontalAlignment="Stretch"
+                           RenderTransformOrigin="0,0.5"
                            Fill="{Binding ControlsForeground}"
-                           Visibility="{Binding ProgressVisibility}"/>
+                           Visibility="{Binding ProgressVisibility}">
+                    <Rectangle.RenderTransform>
+                        <ScaleTransform ScaleX="{Binding ProgressRatio}"/>
+                    </Rectangle.RenderTransform>
+                </Rectangle>
             </Grid>
         </Border>
     </Grid>

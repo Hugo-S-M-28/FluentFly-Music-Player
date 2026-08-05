@@ -5,7 +5,6 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using FluentFlyoutWPF.Classes.Behaviors;
-using System.ComponentModel;
 
 namespace FluentFlyout.Controls;
 
@@ -27,18 +26,16 @@ public partial class TaskbarWidgetControl : UserControl
         set => SetValue(BackdropImageProperty, value);
     }
 
-    private TaskbarWidgetControlViewModel? _subscribedViewModel;
-    public TaskbarWidgetControlViewModel? ViewModel =>
-        DataContext as TaskbarWidgetControlViewModel;
+    public TaskbarWidgetControlViewModel ViewModel =>
+        DataContext as TaskbarWidgetControlViewModel
+        ?? throw new InvalidOperationException("TaskbarWidgetControl requires an injected DataContext.");
 
-    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    private TaskbarWidgetControlViewModel? CurrentViewModel =>
+        DataContext as TaskbarWidgetControlViewModel;
 
     public TaskbarWidgetControl()
     {
         InitializeComponent();
-        DataContextChanged += TaskbarWidgetControl_DataContextChanged;
-        Loaded += TaskbarWidgetControl_Loaded;
-        Unloaded += TaskbarWidgetControl_Unloaded;
 
         // for hover animation
         if (MainBorder.Background is not SolidColorBrush)
@@ -48,184 +45,98 @@ public partial class TaskbarWidgetControl : UserControl
         }
 
         Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+
+        Loaded += OnControlLoaded;
+        DataContextChanged += OnControlDataContextChanged;
+    }
+
+    private void OnControlLoaded(object sender, RoutedEventArgs e)
+    {
+        _ = ViewModel;
+        ApplyViewModelPresentationState();
+    }
+
+    private void OnControlDataContextChanged(
+        object sender,
+        DependencyPropertyChangedEventArgs e)
+    {
+        if (IsLoaded && CurrentViewModel != null)
+        {
+            ApplyViewModelPresentationState();
+        }
+    }
+
+    private void ApplyViewModelPresentationState()
+    {
+        if (CurrentViewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        viewModel.BackdropImage = BackdropImage;
     }
 
     private static void OnBackdropImageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is TaskbarWidgetControl control)
         {
-            if (control.ViewModel is { } viewModel)
+            if (control.CurrentViewModel is { } viewModel)
             {
                 viewModel.BackdropImage = e.NewValue as ImageSource;
             }
         }
     }
 
-    private void TaskbarWidgetControl_Loaded(object sender, RoutedEventArgs e)
-    {
-        AttachViewModel(ViewModel);
-    }
-
-    private void TaskbarWidgetControl_Unloaded(object sender, RoutedEventArgs e)
-    {
-        DetachViewModel();
-    }
-
-    private void TaskbarWidgetControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        DetachViewModel();
-        if (IsLoaded)
-        {
-            AttachViewModel(e.NewValue as TaskbarWidgetControlViewModel);
-        }
-    }
-
-    private void AttachViewModel(TaskbarWidgetControlViewModel? viewModel)
-    {
-        if (viewModel is null || ReferenceEquals(_subscribedViewModel, viewModel))
-        {
-            return;
-        }
-
-        _subscribedViewModel = viewModel;
-        viewModel.PropertyChanged += ViewModelOnPropertyChanged;
-        viewModel.BackdropImage = BackdropImage;
-        viewModel.Activate();
-    }
-
-    private void DetachViewModel()
-    {
-        if (_subscribedViewModel is not { } viewModel)
-        {
-            return;
-        }
-
-        viewModel.PropertyChanged -= ViewModelOnPropertyChanged;
-        viewModel.Deactivate();
-        _subscribedViewModel = null;
-    }
-
-    private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(TaskbarWidgetControlViewModel.ProgressRatio))
-        {
-            Dispatcher.Invoke(UpdateProgressVisual);
-        }
-    }
-
-    public void ReorderControls()
-    {
-        ViewModel?.RefreshControlsLayout();
-    }
-
-    private void MainBorder_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        MainBorder.Clip = new RectangleGeometry(
-            new Rect(0, 0, e.NewSize.Width, e.NewSize.Height),
-            6,
-            6);
-        UpdateProgressVisual();
-    }
-
     private void Grid_MouseEnter(object sender, MouseEventArgs e)
     {
-        if (ViewModel is not { } viewModel ||
-            string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text))
-        {
-            return;
-        }
-
+        if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
         TaskbarHoverAnimator.Apply(
             MainBorder,
             TopBorder,
             isPointerOver: true,
-            animated: viewModel.TaskbarWidgetAnimated);
+            animated: ViewModel.TaskbarWidgetAnimated);
     }
 
     private void Grid_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (ViewModel is not { } viewModel ||
-            string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text))
-        {
-            return;
-        }
-
+        if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
         TaskbarHoverAnimator.Apply(
             MainBorder,
             TopBorder,
             isPointerOver: false,
-            animated: viewModel.TaskbarWidgetAnimated);
+            animated: ViewModel.TaskbarWidgetAnimated);
     }
 
     private void Grid_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
 
-        if (ViewModel is { } viewModel &&
-            viewModel.OpenFlyoutCommand.CanExecute(null))
+        if (ViewModel.OpenFlyoutCommand.CanExecute(null))
         {
-            viewModel.OpenFlyoutCommand.Execute(null);
+            ViewModel.OpenFlyoutCommand.Execute(null);
         }
     }
 
     public (double logicalWidth, double logicalHeight) CalculateSize(double dpiScale)
     {
-        if (ViewModel is not { } viewModel)
-        {
-            return (0, 40);
-        }
-
-        var size = viewModel.CalculateWidgetSize();
+        var size = ViewModel.CalculateWidgetSize();
         SongTitle.Width = size.AvailableTextWidth;
         SongArtist.Width = size.AvailableTextWidth;
         return (size.LogicalWidth, size.LogicalHeight);
     }
 
-    public void ApplyPlaybackState(bool trackChanged)
+    public void PlayEntranceAnimation(bool trackChanged)
     {
-        if (ViewModel is not { } viewModel)
+        if (trackChanged && ViewModel.TaskbarWidgetAnimated)
         {
-            return;
+            AnimateEntrance();
         }
-
-        if (!viewModel.HasMedia)
-        {
-            // no media playing, hide UI
-            Dispatcher.Invoke(() =>
-            {
-                if (viewModel.TaskbarWidgetHideCompletely)
-                {
-                    Visibility = Visibility.Collapsed;
-                    return;
-                }
-
-                MainBorder.Background = new SolidColorBrush(Colors.Transparent);
-                MainBorder.Background.Opacity = 0;
-                TopBorder.BorderBrush = Brushes.Transparent;
-                ProgressLine.Width = 0;
-
-                Visibility = Visibility.Visible;
-            });
-            return;
-        }
-
-        Dispatcher.Invoke(() =>
-        {
-            if (trackChanged && viewModel.TaskbarWidgetAnimated)
-            {
-                AnimateEntrance(viewModel);
-            }
-
-            viewModel.RefreshProgressFromPlaybackSource();
-            UpdateProgressVisual();
-            Visibility = Visibility.Visible;
-        });
     }
 
-    private void AnimateEntrance(TaskbarWidgetControlViewModel viewModel)
+    private void AnimateEntrance()
     {
         try
         {
-            int msDuration = viewModel.AnimationDuration;
+            int msDuration = ViewModel.AnimationDuration;
 
             // opacity and left to right animation for SongInfoStackPanel
             DoubleAnimation opacityAnimation1 = new()
@@ -251,7 +162,7 @@ public partial class TaskbarWidgetControl : UserControl
             translateTransform1.BeginAnimation(TranslateTransform.XProperty, translateAnimation1);
 
             // don't play ControlsStackPanel animation if it's not enabled
-            if (!viewModel.TaskbarWidgetControlsEnabled)
+            if (!ViewModel.TaskbarWidgetControlsEnabled)
                 return;
 
             // Separate animation instances for ControlsStackPanel
@@ -276,37 +187,11 @@ public partial class TaskbarWidgetControl : UserControl
             ControlsStackPanel.RenderTransform = translateTransform2;
             translateTransform2.BeginAnimation(TranslateTransform.XProperty, translateAnimation2);
         }
-        catch (Exception ex)
+        catch
         {
-            Logger.Error(ex, "Taskbar Widget error during entrance animation");
+            SongInfoStackPanel.BeginAnimation(OpacityProperty, null);
+            ControlsStackPanel.BeginAnimation(OpacityProperty, null);
         }
     }
 
-    public void UpdateProgress(double currentSeconds, double totalSeconds)
-    {
-        if (ViewModel is not { } viewModel)
-        {
-            return;
-        }
-
-        viewModel.UpdateProgress(currentSeconds, totalSeconds);
-        Dispatcher.Invoke(UpdateProgressVisual);
-    }
-
-    private void UpdateProgressVisual()
-    {
-        double availableWidth = RootGrid.ActualWidth > 0
-            ? RootGrid.ActualWidth
-            : (ActualWidth > 0 ? ActualWidth : MainBorder.ActualWidth);
-
-        if (ViewModel is not { } viewModel ||
-            viewModel.ProgressRatio <= 0 ||
-            availableWidth <= 0)
-        {
-            ProgressLine.Width = 0;
-            return;
-        }
-
-        ProgressLine.Width = availableWidth * viewModel.ProgressRatio;
-    }
 }

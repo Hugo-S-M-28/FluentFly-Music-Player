@@ -15,14 +15,6 @@ namespace FluentFlyoutWPF.Classes.Coordinators;
 /// </summary>
 public sealed class SettingsChangeCoordinator : IDisposable
 {
-    private static readonly HashSet<string> LayoutProperties =
-    [
-        nameof(UserSettings.CompactLayout),
-        nameof(UserSettings.MediaFlyoutAlwaysDisplay),
-        nameof(UserSettings.CenterTitleArtist),
-        nameof(UserSettings.SeekbarEnabled)
-    ];
-
     private static readonly HashSet<string> TaskbarProperties =
     [
         nameof(UserSettings.TaskbarWidgetEnabled),
@@ -32,6 +24,7 @@ public sealed class SettingsChangeCoordinator : IDisposable
         nameof(UserSettings.TaskbarWidgetBackgroundBlur),
         nameof(UserSettings.TaskbarWidgetHideCompletely),
         nameof(UserSettings.TaskbarWidgetControlsEnabled),
+        nameof(UserSettings.TaskbarWidgetCornerRadius),
         nameof(UserSettings.TaskbarVisualizerPosition),
         nameof(UserSettings.LegacyTaskbarWidthEnabled),
         nameof(UserSettings.TaskbarVisualizerEnabled)
@@ -116,11 +109,6 @@ public sealed class SettingsChangeCoordinator : IDisposable
 
         string propertyName = e.PropertyName;
 
-        if (LayoutProperties.Contains(propertyName))
-        {
-            _messenger.Send(new UpdateUILayoutMessage());
-        }
-
         if (TaskbarProperties.Contains(propertyName))
         {
             _messenger.Send(new UpdateTaskbarMessage());
@@ -167,10 +155,6 @@ public sealed class SettingsChangeCoordinator : IDisposable
 
             case nameof(UserSettings.TaskbarWidgetEnabled):
                 _dispatcher.Invoke(_externalMediaService.UpdateStateFromSettings);
-                break;
-
-            case nameof(UserSettings.TaskbarWidgetControlsPosition):
-                _messenger.Send(new ReorderTaskbarWidgetControlsMessage());
                 break;
 
             case nameof(UserSettings.TaskbarVisualizerBarCount):

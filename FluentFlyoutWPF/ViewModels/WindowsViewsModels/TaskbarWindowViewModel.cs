@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,37 +12,19 @@ using FluentFlyoutWPF.Classes.Messages;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using Windows.Media.Control;
 using Wpf.Ui.Controls;
 
 namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
-public readonly record struct TaskbarLayoutInput(
-    int TaskbarWidth,
-    int TaskbarHeight,
-    double DpiScale,
-    double WidgetLogicalWidth,
-    double WidgetLogicalHeight,
-    double VisualizerLogicalWidth,
-    double VisualizerLogicalHeight,
-    Rect? NativeWidgetBounds,
-    Rect? TrayBounds);
-
-public readonly record struct TaskbarLayoutPlan(
-    Rect WidgetBounds,
-    Rect VisualizerBounds);
-
 public sealed record TaskbarPlaybackVisualEventArgs(
     BitmapImage? Icon,
     bool TrackChanged);
 
-// Alias for backwards compatibility during migration
 public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposable
 {
-    private const double VisualizerGap = 4;
-    private const int DefaultEdgePadding = 20;
-    private const int NativeWidgetsFallbackPadding = 216;
     private readonly ISettingsService _settingsService;
     private readonly IMonitorService _monitorService;
     private readonly TimeProvider _timeProvider;
@@ -79,32 +60,25 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
     public event EventHandler<TaskbarPlaybackVisualEventArgs>? PlaybackVisualRefreshRequested;
     public event EventHandler<bool>? VisibilityRequested;
 
+    public TaskbarWindowModel WindowModel { get; }
+
     public TaskbarWindowViewModel(
         ISettingsService settingsService,
         IMonitorService monitorService,
         TaskbarWidgetControlViewModel widget,
         TaskbarVisualizerControlViewModel visualizer,
         TimeProvider timeProvider,
-        IMessenger messenger)
+        IMessenger messenger,
+        TaskbarWindowModel windowModel)
     {
         _settingsService = settingsService;
         _monitorService = monitorService;
-        _timeProvider = timeProvider;
-        _messenger = messenger;
         Widget = widget;
         Visualizer = visualizer;
+        _timeProvider = timeProvider;
+        _messenger = messenger;
+        WindowModel = windowModel;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
-    }
-
-    public TaskbarWindowViewModel()
-        : this(
-            new WindowDesignSettingsService(),
-            new WindowDesignMonitorService(),
-            new TaskbarWidgetControlViewModel(),
-            new TaskbarVisualizerControlViewModel(),
-            TimeProvider.System,
-            new StrongReferenceMessenger())
-    {
     }
 
     public void StartPositionPolling()
@@ -267,185 +241,15 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
     }
 
     public TaskbarLayoutPlan CalculateLayout(TaskbarLayoutInput input)
-    {
-        int widgetWidth = (int)Math.Round(input.WidgetLogicalWidth * input.DpiScale);
-        int widgetHeight = input.TaskbarHeight;
-        int widgetTop = 0;
-        int visualizerWidth = (int)Math.Round(input.VisualizerLogicalWidth * input.DpiScale);
-        int visualizerHeight = input.TaskbarHeight;
-        int gap = (int)Math.Round(VisualizerGap * input.DpiScale);
-
-        int widgetLeft = TaskbarWidgetPosition switch
-        {
-            1 => (input.TaskbarWidth - widgetWidth) / 2,
-            2 => input.TaskbarWidth - widgetWidth - DefaultEdgePadding,
-            _ => DefaultEdgePadding
-        };
-
-        if (TaskbarWidgetPosition == 0)
-        {
-            if (TaskbarVisualizerEnabled && TaskbarVisualizerPosition == 0)
-            {
-                widgetLeft += visualizerWidth + gap;
-            }
-            if (TaskbarWidgetPadding)
-            {
-                widgetLeft = input.NativeWidgetBounds is { } nativeWidget &&
-                             nativeWidget.Right < input.TaskbarWidth / 2d
-                    ? (int)Math.Round(nativeWidget.Right) + 2
-                    : widgetLeft + NativeWidgetsFallbackPadding + 2;
-            }
-        }
-        else if (TaskbarWidgetPosition == 1)
-        {
-            if (TaskbarVisualizerEnabled)
-            {
-                int offset = (visualizerWidth + gap) / 2;
-                widgetLeft += TaskbarVisualizerPosition == 0 ? offset : -offset;
-            }
-            if (TaskbarWidgetPadding)
-            {
-                widgetLeft = ApplyCenterPadding(
-                    widgetLeft,
-                    widgetTop,
-                    widgetWidth,
-                    widgetHeight,
-                    visualizerWidth,
-                    gap,
-                    input.TaskbarWidth,
-                    input.NativeWidgetBounds,
-                    input.TrayBounds);
-            }
-        }
-        else
-        {
-            if (TaskbarWidgetPadding &&
-                input.NativeWidgetBounds is { } nativeWidget &&
-                nativeWidget.Left > input.TaskbarWidth / 2d)
-            {
-                widgetLeft = (int)Math.Round(nativeWidget.Left) - 1 - widgetWidth;
-            }
-            else if (input.TrayBounds is { } tray)
-            {
-                widgetLeft = (int)Math.Round(tray.Left) - widgetWidth - 1;
-            }
-            if (TaskbarVisualizerEnabled && TaskbarVisualizerPosition == 1)
-            {
-                widgetLeft -= visualizerWidth + gap;
-            }
-        }
-
-        widgetLeft += (int)Math.Round(TaskbarWidgetManualPadding * input.DpiScale);
-        Rect widgetBounds = TaskbarWidgetEnabled
-            ? new Rect(widgetLeft, widgetTop, widgetWidth, widgetHeight)
-            : Rect.Empty;
-        Rect visualizerBounds = TaskbarVisualizerEnabled
-            ? new Rect(
-                TaskbarVisualizerPosition == 0
-                    ? widgetLeft - visualizerWidth - gap
-                    : widgetLeft + widgetWidth + gap,
-                0,
-                visualizerWidth,
-                visualizerHeight)
-            : Rect.Empty;
-        return new TaskbarLayoutPlan(widgetBounds, visualizerBounds);
-    }
-
-    private int ApplyCenterPadding(
-        int widgetLeft,
-        int widgetTop,
-        int widgetWidth,
-        int widgetHeight,
-        int visualizerWidth,
-        int gap,
-        int taskbarWidth,
-        Rect? nativeWidgetBounds,
-        Rect? trayBounds)
-    {
-        Rect group = GetGroupBounds(
-            widgetLeft,
-            widgetTop,
-            widgetWidth,
-            widgetHeight,
-            visualizerWidth,
-            gap);
-        Rect? leftReserved =
-            nativeWidgetBounds is { } leftWidget &&
-            leftWidget.Right < taskbarWidth / 2d
-                ? leftWidget
-                : null;
-        Rect? rightReserved = trayBounds ??
-            (nativeWidgetBounds is { } rightWidget &&
-             rightWidget.Left > taskbarWidth / 2d
-                ? rightWidget
-                : null);
-
-        if (leftReserved is { } left && OverlapsHorizontally(group, left))
-        {
-            widgetLeft += (int)Math.Ceiling(left.Right + 2 - group.Left);
-            group = GetGroupBounds(
-                widgetLeft,
-                widgetTop,
-                widgetWidth,
-                widgetHeight,
-                visualizerWidth,
-                gap);
-        }
-        if (rightReserved is { } right && OverlapsHorizontally(group, right))
-        {
-            widgetLeft -= (int)Math.Ceiling(group.Right - (right.Left - 1));
-            group = GetGroupBounds(
-                widgetLeft,
-                widgetTop,
-                widgetWidth,
-                widgetHeight,
-                visualizerWidth,
-                gap);
-        }
-        if (group.Left < 0)
-        {
-            widgetLeft += (int)Math.Ceiling(-group.Left);
-            group = GetGroupBounds(
-                widgetLeft,
-                widgetTop,
-                widgetWidth,
-                widgetHeight,
-                visualizerWidth,
-                gap);
-        }
-        if (group.Right > taskbarWidth)
-        {
-            widgetLeft -= (int)Math.Ceiling(group.Right - taskbarWidth);
-        }
-        return widgetLeft;
-    }
-
-    private Rect GetGroupBounds(
-        int widgetLeft,
-        int widgetTop,
-        int widgetWidth,
-        int widgetHeight,
-        int visualizerWidth,
-        int gap)
-    {
-        double left = widgetLeft;
-        double right = widgetLeft + widgetWidth;
-        if (TaskbarVisualizerEnabled)
-        {
-            if (TaskbarVisualizerPosition == 0)
-            {
-                left -= visualizerWidth + gap;
-            }
-            else
-            {
-                right += visualizerWidth + gap;
-            }
-        }
-        return new Rect(left, widgetTop, Math.Max(0, right - left), widgetHeight);
-    }
-
-    private static bool OverlapsHorizontally(Rect first, Rect second) =>
-        first.Left < second.Right && first.Right > second.Left;
+        => WindowModel.CalculateLayout(
+            input,
+            new TaskbarLayoutOptions(
+                TaskbarWidgetEnabled,
+                TaskbarWidgetPadding,
+                TaskbarWidgetManualPadding,
+                TaskbarWidgetPosition,
+                TaskbarVisualizerEnabled,
+                TaskbarVisualizerPosition));
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -461,18 +265,13 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
 
     public void Dispose()
     {
+        StopPositionPolling();
         lock (_autoHideSync)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
             _isDisposed = true;
             _autoHideCts?.Cancel();
             _autoHideCts = null;
         }
-        StopPositionPolling();
         DeactivateWindowMessaging();
         Settings.PropertyChanged -= OnSettingsPropertyChanged;
         Widget.Dispose();
@@ -480,27 +279,4 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         _messenger.UnregisterAll(this);
     }
 
-    private sealed class WindowDesignSettingsService : ISettingsService
-    {
-        public UserSettings Current { get; } = new();
-        public void Save()
-        {
-        }
-    }
-
-    private sealed class WindowDesignMonitorService : IMonitorService
-    {
-        private static readonly MonitorUtil.MonitorInfo Monitor = new()
-        {
-            deviceId = "DesignMonitor",
-            deviceName = "Design monitor",
-            isPrimary = true,
-            dpiX = 96,
-            dpiY = 96
-        };
-
-        public IReadOnlyList<MonitorOption> GetMonitorOptions() => [];
-        public IReadOnlyList<MonitorUtil.MonitorInfo> GetMonitors() => [Monitor];
-        public MonitorUtil.MonitorInfo GetSelectedMonitor(int index) => Monitor;
-    }
 }

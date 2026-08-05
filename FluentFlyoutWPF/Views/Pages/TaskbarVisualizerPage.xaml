@@ -109,8 +109,8 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Slider Grid.Column="0"
-                                    Minimum="1"
-                                    Maximum="20"
+                                    Minimum="{Binding DataContext.PageModel.MinimumBarCount, ElementName=PageRoot}"
+                                    Maximum="{Binding DataContext.PageModel.MaximumBarCount, ElementName=PageRoot}"
                                     Value="{Binding TaskbarVisualizerBarCount, Mode=TwoWay}"
                                     TickFrequency="1"
                                     IsSnapToTickEnabled="True"
@@ -199,8 +199,8 @@
                                 <Border Background="{DynamicResource ControlFillColorDefaultBrush}"
                                         CornerRadius="6"/>
                                 <ProgressBar Value="{Binding TaskbarVisualizerCurrentLevel}"
-                                             Minimum="0"
-                                             Maximum="100"
+                                             Minimum="{Binding DataContext.PageModel.MinimumCalibrationLevel, ElementName=PageRoot}"
+                                             Maximum="{Binding DataContext.PageModel.MaximumCalibrationLevel, ElementName=PageRoot}"
                                              Height="16"
                                              VerticalAlignment="Center"
                                              Margin="8,0"
@@ -210,8 +210,8 @@
                                              Opacity="0.5"/>
 
                                 <ProgressBar Value="{Binding TaskbarVisualizerCalibratedLevel}"
-                                             Minimum="0"
-                                             Maximum="100"
+                                             Minimum="{Binding DataContext.PageModel.MinimumCalibrationLevel, ElementName=PageRoot}"
+                                             Maximum="{Binding DataContext.PageModel.MaximumCalibrationLevel, ElementName=PageRoot}"
                                              Height="6"
                                              VerticalAlignment="Center"
                                              Margin="8,0"
@@ -291,8 +291,8 @@
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             <Slider Grid.Column="1"
-                                    Minimum="1"
-                                    Maximum="10"
+                                    Minimum="{Binding DataContext.PageModel.MinimumAudioSensitivity, ElementName=PageRoot}"
+                                    Maximum="{Binding DataContext.PageModel.MaximumAudioSensitivity, ElementName=PageRoot}"
                                     Value="{Binding TaskbarVisualizerAudioSensitivity, Mode=TwoWay}"
                                     TickFrequency="1"
                                     TickPlacement="Both"
@@ -339,8 +339,8 @@
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             <Slider Grid.Column="1"
-                                    Minimum="1"
-                                    Maximum="10"
+                                    Minimum="{Binding DataContext.PageModel.MinimumAudioPeakLevel, ElementName=PageRoot}"
+                                    Maximum="{Binding DataContext.PageModel.MaximumAudioPeakLevel, ElementName=PageRoot}"
                                     Value="{Binding TaskbarVisualizerAudioPeakLevel, Mode=TwoWay}"
                                     TickFrequency="1"
                                     TickPlacement="Both"

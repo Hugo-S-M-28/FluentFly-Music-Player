@@ -1,0 +1,98 @@
+using System;
+using System.Threading;
+
+namespace FluentFlyoutWPF.Services;
+
+public readonly record struct AudioSpectrumFrame(
+    float Bass,
+    float Mid,
+    float Treble,
+    long Sequence,
+    long TimestampUtcTicks);
+
+public sealed class AudioSpectrumService
+{
+    private int _bassBits;
+    private int _midBits;
+    private int _trebleBits;
+    private int _clientCount;
+    private long _sequence;
+    private long _timestampUtcTicks;
+
+    public static AudioSpectrumService Shared { get; } = new();
+
+    public event Action<AudioSpectrumFrame>? SpectrumUpdated;
+
+    public event Action<bool>? ClientActivityChanged;
+
+    public bool HasClients => Volatile.Read(ref _clientCount) > 0;
+
+    public AudioSpectrumFrame Current => new(
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _bassBits)),
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _midBits)),
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _trebleBits)),
+        Volatile.Read(ref _sequence),
+        Volatile.Read(ref _timestampUtcTicks));
+
+    public IDisposable AcquireClient()
+    {
+        if (Interlocked.Increment(ref _clientCount) == 1)
+        {
+            ClientActivityChanged?.Invoke(true);
+        }
+
+        return new ClientLease(this);
+    }
+
+    internal void Publish(float bass, float mid, float treble)
+    {
+        bass = Math.Clamp(bass, 0f, 1f);
+        mid = Math.Clamp(mid, 0f, 1f);
+        treble = Math.Clamp(treble, 0f, 1f);
+
+        Volatile.Write(ref _bassBits, BitConverter.SingleToInt32Bits(bass));
+        Volatile.Write(ref _midBits, BitConverter.SingleToInt32Bits(mid));
+        Volatile.Write(ref _trebleBits, BitConverter.SingleToInt32Bits(treble));
+        long timestampUtcTicks = DateTime.UtcNow.Ticks;
+        Volatile.Write(ref _timestampUtcTicks, timestampUtcTicks);
+        long sequence = Interlocked.Increment(ref _sequence);
+
+        SpectrumUpdated?.Invoke(new AudioSpectrumFrame(
+            bass,
+            mid,
+            treble,
+            sequence,
+            timestampUtcTicks));
+    }
+
+    internal void Reset() => Publish(0f, 0f, 0f);
+
+    private void ReleaseClient()
+    {
+        int remaining = Interlocked.Decrement(ref _clientCount);
+        if (remaining <= 0)
+        {
+            if (remaining < 0)
+            {
+                Interlocked.Exchange(ref _clientCount, 0);
+            }
+
+            ClientActivityChanged?.Invoke(false);
+        }
+    }
+
+    private sealed class ClientLease : IDisposable
+    {
+        private AudioSpectrumService? _owner;
+
+        public ClientLease(AudioSpectrumService owner)
+        {
+            _owner = owner;
+        }
+
+        public void Dispose()
+        {
+            Interlocked.Exchange(ref _owner, null)?.ReleaseClient();
+        }
+    }
+}

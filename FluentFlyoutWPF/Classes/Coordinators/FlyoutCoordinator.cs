@@ -19,7 +19,7 @@ public sealed class MediaFlyoutCoordinator : IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly IFlyoutAnimationService _animationService;
     private CancellationTokenSource? _lifetimeCts;
-    private MainWindow? _window;
+    private IMainWindowHost? _host;
     private MainWindowViewModel? _viewModel;
     private Func<Task>? _refreshMediaState;
     private Action<GlobalSystemMediaTransportControlsSessionPlaybackStatus?>? _setPlaybackState;
@@ -43,12 +43,12 @@ public sealed class MediaFlyoutCoordinator : IDisposable
     }
 
     public void Attach(
-        MainWindow window,
+        IMainWindowHost host,
         MainWindowViewModel viewModel,
         Func<Task> refreshMediaState,
         Action<GlobalSystemMediaTransportControlsSessionPlaybackStatus?> setPlaybackState)
     {
-        _window = window;
+        _host = host;
         _viewModel = viewModel;
         _refreshMediaState = refreshMediaState;
         _setPlaybackState = setPlaybackState;
@@ -70,22 +70,22 @@ public sealed class MediaFlyoutCoordinator : IDisposable
 
     public async Task ShowAsync(bool toggleMode = false, bool forceShow = false)
     {
-        if (_window is null || _viewModel is null || _refreshMediaState is null)
+        if (_host is null || _viewModel is null || _refreshMediaState is null)
         {
             return;
         }
 
-        if (toggleMode && _window.Visibility == Visibility.Visible && !_isHiding)
+        if (toggleMode && _host.IsVisible && !_isHiding)
         {
             _isHiding = true;
-            _animationService.Close(_window);
+            _host.CloseAnimated();
             CancelLifetime();
             await Task.Delay(
                 TimeSpan.FromMilliseconds(_animationService.GetDuration()),
                 _timeProvider);
             if (_isHiding)
             {
-                _window.Hide();
+                _host.Hide();
                 if (_settingsService.Current.SeekbarEnabled)
                 {
                     _setPlaybackState?.Invoke(
@@ -129,24 +129,24 @@ public sealed class MediaFlyoutCoordinator : IDisposable
 
         _nextUpCoordinator.CloseIfOpen(ignoreSafeguard: true);
 
-        bool needsAnimation = _window.Visibility != Visibility.Visible || _isHiding;
-        _window.Visibility = Visibility.Visible;
+        bool needsAnimation = !_host.IsVisible || _isHiding;
+        _host.SetVisible();
         if (needsAnimation)
         {
             _isHiding = false;
-            _animationService.Open(_window);
+            _host.OpenAnimated();
         }
 
         CancelLifetime();
         _lifetimeCts = new CancellationTokenSource();
-        WindowHelper.SetTopmost(_window);
-        _window.EnableBackdrop();
+        _host.EnsureTopmost();
+        _host.EnableBackdrop();
         _ = RunAutoCloseLoopAsync(_lifetimeCts.Token);
     }
 
     private async Task RunAutoCloseLoopAsync(CancellationToken token)
     {
-        if (_window is null)
+        if (_host is null)
         {
             return;
         }
@@ -158,7 +158,7 @@ public sealed class MediaFlyoutCoordinator : IDisposable
                 return;
             }
 
-            if (_window.IsMouseOver || _settingsService.Current.MediaFlyoutAlwaysDisplay)
+            if (_host.IsPointerOver || _settingsService.Current.MediaFlyoutAlwaysDisplay)
             {
                 continue;
             }
@@ -170,13 +170,13 @@ public sealed class MediaFlyoutCoordinator : IDisposable
                 return;
             }
 
-            if (_window.IsMouseOver)
+            if (_host.IsPointerOver)
             {
                 continue;
             }
 
             _isHiding = true;
-            _animationService.Close(_window);
+            _host.CloseAnimated();
             if (!await WaitForDelayAsync(
                     TimeSpan.FromMilliseconds(_animationService.GetDuration()),
                     token))
@@ -189,7 +189,7 @@ public sealed class MediaFlyoutCoordinator : IDisposable
                 return;
             }
 
-            _window.Hide();
+            _host.Hide();
             if (_settingsService.Current.SeekbarEnabled)
             {
                 _setPlaybackState?.Invoke(
@@ -227,7 +227,7 @@ public sealed class MediaFlyoutCoordinator : IDisposable
     public void Dispose()
     {
         CancelLifetime();
-        _window = null;
+        _host = null;
         _viewModel = null;
         _refreshMediaState = null;
         _setPlaybackState = null;

@@ -134,15 +134,6 @@ public static partial class NativeMethods
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct MARGINS
-    {
-        public int cxLeftWidth;
-        public int cxRightWidth;
-        public int cyTopHeight;
-        public int cyBottomHeight;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
     internal struct WINDOWPLACEMENT
     {
         public int length;
@@ -283,9 +274,6 @@ public static partial class NativeMethods
     internal static partial int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
 
     [LibraryImport("user32.dll")]
-    internal static partial void keybd_event(byte virtualKey, byte scanCode, uint flags, IntPtr extraInfo);
-
-    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool RegisterShellHookWindow(IntPtr hWnd);
 
@@ -332,12 +320,6 @@ public static partial class NativeMethods
     #endregion
 
     #region dwmapi.dll
-
-    [LibraryImport("dwmapi.dll")]
-    internal static partial int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
-
-    [LibraryImport("dwmapi.dll")]
-    internal static partial int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
 
     #endregion
 

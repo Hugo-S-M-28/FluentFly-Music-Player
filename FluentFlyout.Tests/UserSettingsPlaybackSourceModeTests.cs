@@ -287,28 +287,6 @@ public class UserSettingsPlaybackSourceModeTests
         }
     }
 
-    [Fact]
-    public void TaskbarWidgetControlsPositionChanged_SendsReorderTaskbarWidgetControlsMessage()
-    {
-        var recipient = new TaskbarMessageRecipient();
-        WeakReferenceMessenger.Default.Register<ReorderTaskbarWidgetControlsMessage>(recipient, static (r, _) => ((TaskbarMessageRecipient)r).Count++);
-
-        try
-        {
-            UserSettings settings = new();
-            settings.CompleteInitialization();
-            using var coordinator = SettingsCoordinatorTestHarness.Create(settings);
-
-            settings.TaskbarWidgetControlsPosition = (settings.TaskbarWidgetControlsPosition == 0) ? 1 : 0;
-
-            Assert.Equal(1, recipient.Count);
-        }
-        finally
-        {
-            WeakReferenceMessenger.Default.UnregisterAll(recipient);
-        }
-    }
-
     private static UserSettings Deserialize(string xml)
     {
         XmlSerializer serializer = new(typeof(UserSettings));

@@ -22,6 +22,8 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     private readonly ILibraryService _libraryService;
     private readonly Visualizer _visualizer;
     private readonly IMessenger _messenger;
+    private readonly IUiDispatcher _uiDispatcher;
+    private readonly IPlaybackPresentationRefresher _playbackPresentationRefresher;
     private readonly HomePageModel _model;
     private bool _isActive;
     private double _availableWidth;
@@ -34,7 +36,9 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         ISettingsService settingsService,
         ILibraryService libraryService,
         Visualizer visualizer,
-        IMessenger messenger)
+        IMessenger messenger,
+        IUiDispatcher uiDispatcher,
+        IPlaybackPresentationRefresher playbackPresentationRefresher)
     {
         _model = model;
         Player = player;
@@ -44,8 +48,11 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         _libraryService = libraryService;
         _visualizer = visualizer;
         _messenger = messenger;
-        layout = _model.CalculateLayout(0, false);
+        _uiDispatcher = uiDispatcher;
+        _playbackPresentationRefresher = playbackPresentationRefresher;
+        layout = ProjectLayout(_model.CalculateLayout(0, player.IsPlaylistVisible));
     }
+
 
     public NowPlayingViewModel Player { get; }
     public PlaylistControlViewModel Playlist { get; }
@@ -87,8 +94,9 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
             ((HomePageViewModel)recipient).DispatchRefreshAccent();
         });
 
-        Player.RefreshFromServices();
+        _playbackPresentationRefresher.RefreshFromServices();
         RefreshAccent();
+        UpdateLayout(_availableWidth);
     }
 
     public void Deactivate()
@@ -140,33 +148,57 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     /// </summary>
     public void UpdateLayout(double availableWidth)
     {
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher is not null && !dispatcher.CheckAccess())
-        {
-            _ = dispatcher.InvokeAsync(() => ApplyLayout(availableWidth));
-            return;
-        }
-
-        ApplyLayout(availableWidth);
+        _ = _uiDispatcher.InvokeAsync(() => ApplyLayout(availableWidth));
     }
 
     private void ApplyLayout(double availableWidth)
     {
-        _availableWidth = availableWidth;
-        Layout = _model.CalculateLayout(_availableWidth, Player.IsPlaylistVisible);
+        if (availableWidth > 0)
+        {
+            _availableWidth = availableWidth;
+        }
+        Layout = ProjectLayout(_model.CalculateLayout(
+            _availableWidth > 0 ? _availableWidth : 1200,
+            Player.IsPlaylistVisible));
     }
+
+    private static HomePageLayout ProjectLayout(HomePageLayoutState state) => new(
+        state.IsCompact,
+        state.IsPlaylistVisible,
+        state.LyricsWidthRatio,
+        ToGridLength(state.HomeCoverHostColumnWidth),
+        ToGridLength(state.HomeLyricsHostColumnWidth),
+        ToGridLength(state.HomePlaylistHostColumnWidth),
+        state.MainContentColumnSpan,
+        ToThickness(state.MainContentMargin),
+        ToGridLength(state.NowPlayingPrimaryRowHeight),
+        ToGridLength(state.NowPlayingSecondaryRowHeight),
+        ToGridLength(state.NowPlayingCoverColumnWidth),
+        ToGridLength(state.NowPlayingLyricsColumnWidth),
+        state.CoverRow,
+        state.CoverColumn,
+        state.CoverColumnSpan,
+        ToThickness(state.CoverMargin),
+        state.LyricsRow,
+        state.LyricsColumn,
+        state.LyricsColumnSpan,
+        ToThickness(state.LyricsMargin),
+        ToThickness(state.LyricsPadding),
+        state.LyricsMinHeight);
+
+    private static GridLength ToGridLength(LayoutLength length) => length.Unit switch
+    {
+        LayoutLengthUnit.Star => new GridLength(length.Value, GridUnitType.Star),
+        LayoutLengthUnit.Auto => GridLength.Auto,
+        _ => new GridLength(length.Value)
+    };
+
+    private static Thickness ToThickness(LayoutInsets insets) =>
+        new(insets.Left, insets.Top, insets.Right, insets.Bottom);
 
     private void DispatchRefreshAccent()
     {
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null || dispatcher.CheckAccess())
-        {
-            RefreshAccent();
-        }
-        else
-        {
-            _ = dispatcher.InvokeAsync(RefreshAccent);
-        }
+        _ = _uiDispatcher.InvokeAsync(RefreshAccent);
     }
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -181,7 +213,7 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     {
         if (track.FilePath == _playbackService.CurrentTrack?.FilePath)
         {
-            Application.Current?.Dispatcher?.Invoke(Player.RefreshFromServices);
+            _uiDispatcher.Invoke(_playbackPresentationRefresher.RefreshFromServices);
         }
     }
 
@@ -203,3 +235,27 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         Deactivate();
     }
 }
+
+public sealed record HomePageLayout(
+    bool IsCompact,
+    bool IsPlaylistVisible,
+    double LyricsWidthRatio,
+    GridLength HomeCoverHostColumnWidth,
+    GridLength HomeLyricsHostColumnWidth,
+    GridLength HomePlaylistHostColumnWidth,
+    int MainContentColumnSpan,
+    Thickness MainContentMargin,
+    GridLength NowPlayingPrimaryRowHeight,
+    GridLength NowPlayingSecondaryRowHeight,
+    GridLength NowPlayingCoverColumnWidth,
+    GridLength NowPlayingLyricsColumnWidth,
+    int CoverRow,
+    int CoverColumn,
+    int CoverColumnSpan,
+    Thickness CoverMargin,
+    int LyricsRow,
+    int LyricsColumn,
+    int LyricsColumnSpan,
+    Thickness LyricsMargin,
+    Thickness LyricsPadding,
+    double LyricsMinHeight);

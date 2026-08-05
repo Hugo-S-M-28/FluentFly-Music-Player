@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
-using FluentFlyoutWPF.Models.ColorModels;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.ViewModels;
 
 namespace FluentFlyoutWPF.Classes.Utils;
@@ -59,6 +59,12 @@ internal static class AccentResourceHelper
         Set(resources, "SystemAccentColorPrimaryBrush", palette.AccentBrush);
         Set(resources, "SystemAccentColorSecondaryBrush", palette.SecondaryAccentBrush);
         Set(resources, "SystemAccentColorTertiaryBrush", palette.TertiaryAccentBrush);
+        // WPF-UI's TextBox template uses the color resources for its focused
+        // underline, rather than the corresponding brush resources.  Publish
+        // both variants so native controls cannot fall back to Windows blue.
+        Set(resources, "SystemAccentColorPrimary", palette.AccentBrush.Color);
+        Set(resources, "SystemAccentColorSecondary", palette.SecondaryAccentBrush.Color);
+        Set(resources, "SystemAccentColorTertiary", palette.TertiaryAccentBrush.Color);
         Set(resources, "SystemAccentColor", palette.AccentBrush.Color);
         Set(
             resources,

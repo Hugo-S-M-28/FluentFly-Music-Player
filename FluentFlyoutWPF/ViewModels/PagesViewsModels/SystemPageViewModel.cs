@@ -5,18 +5,21 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
+using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
 public sealed partial class SystemPageViewModel : SettingsPageViewModel
 {
+    public SystemPageModel PageModel { get; }
+    public ColorPickerControlViewModel ColorPicker { get; }
+
     [ObservableProperty]
     private bool isColorPickerOpen;
 
     public ObservableCollection<LanguageOption> LanguageOptions { get; } = [];
-    public ColorPickerControlViewModel ColorPicker { get; }
 
     [ObservableProperty]
     private LanguageOption? _selectedLanguage;
@@ -26,8 +29,10 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
 
     public SystemPageViewModel(
         SettingsWindowViewModel shell,
+        SystemPageModel pageModel,
         ColorPickerControlViewModel colorPicker) : base(shell)
     {
+        PageModel = pageModel;
         ColorPicker = colorPicker;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
         RefreshAccentSwatch();
@@ -57,11 +62,11 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
 
     private void RefreshAccentSwatch()
     {
-        if (AccentColorResolver.TryParseCustomAccent(Settings.CustomAccentColorHex, out var brush) &&
-            brush is not null)
-        {
-            AccentSwatchBrush = brush;
-        }
+        AccentSwatchBrush = AccentColorResolver.TryParseCustomAccent(
+            Settings.CustomAccentColorHex,
+            out SolidColorBrush? brush) && brush != null
+            ? brush
+            : Brushes.Gray;
     }
 
     public override void Dispose()

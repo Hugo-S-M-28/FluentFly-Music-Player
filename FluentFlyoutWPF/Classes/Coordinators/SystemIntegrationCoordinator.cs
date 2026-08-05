@@ -8,7 +8,6 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
-using Wpf.Ui.Tray.Controls;
 using static FluentFlyout.Classes.NativeMethods;
 
 namespace FluentFlyoutWPF.Classes.Coordinators;
@@ -33,11 +32,11 @@ public sealed class SystemIntegrationCoordinator : IDisposable
     private readonly IThemeService _themeService;
     private readonly SmtcService _smtcService;
     private readonly HotKeyService _hotKeyService;
+    private readonly IFlyoutAnimationService _animationService;
     private readonly CancellationTokenSource _settingsListenerCts = new();
     private Mutex? _singleInstanceMutex;
-    private MainWindow? _window;
+    private IMainWindowHost? _host;
     private MainWindowViewModel? _viewModel;
-    private NotifyIcon? _notifyIcon;
     private bool _disposed;
 
     public SystemIntegrationCoordinator(
@@ -56,7 +55,8 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         IMessenger messenger,
         IThemeService themeService,
         SmtcService smtcService,
-        HotKeyService hotKeyService)
+        HotKeyService hotKeyService,
+        IFlyoutAnimationService animationService)
     {
         _windowManager = windowManager;
         _settingsService = settingsService;
@@ -74,26 +74,39 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _themeService = themeService;
         _smtcService = smtcService;
         _hotKeyService = hotKeyService;
+        _animationService = animationService;
     }
 
     public void Attach(MainWindow window, MainWindowViewModel viewModel)
     {
-        _window = window;
         _viewModel = viewModel;
-        _taskbarCoordinator.AttachAccentSink(window.ApplyAccentColor);
-        _nextUpCoordinator.AttachMediaFlyoutVisibility(() => window.IsVisible);
-        _timelineCoordinator.Attach(viewModel, () => window.IsVisible);
-        _playbackSessionCoordinator.Attach(window, viewModel);
-        _mediaFlyoutCoordinator.Attach(
+        _host = new MainWindowHost(
             window,
+            _settingsService.Current,
+            viewModel.NotifyAccentColorChanged,
+            viewModel.NowPlaying.UpdateForegrounds,
+            _animationService,
+            _systemHookService,
+            _trayIconCoordinator);
+        _taskbarCoordinator.AttachAccentSink(ApplyAccentColor);
+        _nextUpCoordinator.AttachMediaFlyoutVisibility(() => _host?.IsVisible == true);
+        _timelineCoordinator.Attach(viewModel, () => _host?.IsVisible == true);
+        _playbackSessionCoordinator.Attach(_host, viewModel, ApplyAccentColor);
+        _mediaFlyoutCoordinator.Attach(
+            _host,
             viewModel,
             _playbackSessionCoordinator.RefreshMediaStateAsync,
             _timelineCoordinator.SetPlaybackState);
+
+        _host.Loaded += OnMainWindowLoaded;
+        _host.PointerEntered += OnMainWindowPointerEntered;
+        _host.Closed += OnMainWindowClosed;
+        _host.TrayLeftClicked += OnTrayLeftClicked;
     }
 
     public bool Initialize()
     {
-        if (_window is null || _viewModel is null)
+        if (_host is null || _viewModel is null)
         {
             throw new InvalidOperationException("Attach must be called before initialization.");
         }
@@ -113,7 +126,7 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _systemHookService.MediaOrVolumeCommandReceived += OnMediaOrVolumeCommandReceived;
         _systemHookService.ExplorerRestarted += OnExplorerRestarted;
         _systemHookService.ThemeChanged += OnThemeChanged;
-        _systemHookService.Initialize(_window);
+        _host.InitializePlatformHooks();
 
         RegisterMessages();
         InitializeApplicationState();
@@ -133,12 +146,6 @@ public sealed class SystemIntegrationCoordinator : IDisposable
 
     public void RecreateTaskbarWindow() => _taskbarCoordinator.RecreateTaskbarWindow();
 
-    public void ReorderTaskbarControls() =>
-        _taskbarCoordinator.TaskbarWindow?.Widget?.ReorderControls();
-
-    public void CloseNextUpWindow() =>
-        _nextUpCoordinator.CloseIfOpen(ignoreSafeguard: true);
-
     public void UpdateTimeline(TimeSpan position) =>
         _timelineCoordinator.UpdateTimeline(position);
 
@@ -146,19 +153,23 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         global::Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus? status) =>
         _timelineCoordinator.SetPlaybackState(status);
 
-    public async Task OnWindowLoadedAsync(NotifyIcon notifyIcon, IntPtr hwnd)
+    public async Task OnWindowLoadedAsync()
     {
-        _notifyIcon = notifyIcon;
-        _themeService.ApplyTheme(_settingsService.Current.AppTheme);
-        if (_window is not null && _viewModel is not null)
+        if (_host is null)
         {
-            _window.ApplyAccentColor(_viewModel.RefreshDominantAccent(), true);
+            return;
+        }
+
+        _themeService.ApplyTheme(_settingsService.Current.AppTheme);
+        if (_viewModel is not null)
+        {
+            ApplyAccentColor(_viewModel.RefreshDominantAccent(), true);
         }
         _taskbarCoordinator.Initialize();
 
         try
         {
-            _smtcService.Initialize(hwnd);
+            _smtcService.Initialize(_host.Handle);
         }
         catch (Exception ex)
         {
@@ -218,16 +229,6 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             var coordinator = (SystemIntegrationCoordinator)recipient;
             coordinator.Dispatch(coordinator.UpdateTaskbar);
         });
-        _messenger.Register<UpdateUILayoutMessage>(this, static (recipient, _) =>
-        {
-            var coordinator = (SystemIntegrationCoordinator)recipient;
-            coordinator.Dispatch(() => coordinator._window?.UpdateUILayout());
-        });
-        _messenger.Register<ReorderTaskbarWidgetControlsMessage>(this, static (recipient, _) =>
-        {
-            var coordinator = (SystemIntegrationCoordinator)recipient;
-            coordinator.Dispatch(coordinator.ReorderTaskbarControls);
-        });
         _messenger.Register<TrayIconStateMessage>(this, static (recipient, message) =>
         {
             var coordinator = (SystemIntegrationCoordinator)recipient;
@@ -238,10 +239,11 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             var coordinator = (SystemIntegrationCoordinator)recipient;
             coordinator.Dispatch(() =>
             {
-                if (coordinator._window is not null && coordinator._viewModel is not null)
+                if (coordinator._host is not null && coordinator._viewModel is not null)
                 {
-                    coordinator._window.ApplyAccentColor(
-                        coordinator._viewModel.GetSavedAccentBrush());
+                    coordinator.ApplyAccentColor(
+                        coordinator._viewModel.GetSavedAccentBrush(),
+                        false);
                 }
             });
         });
@@ -249,7 +251,7 @@ public sealed class SystemIntegrationCoordinator : IDisposable
 
     private void InitializeApplicationState()
     {
-        if (_window is null || _viewModel is null)
+        if (_host is null || _viewModel is null)
         {
             return;
         }
@@ -268,10 +270,33 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _viewModel.ShowFirstOrUpdateNotification(
             previousVersion,
             _settingsService.Current.LastKnownVersion);
-        _window.FlowDirection = _settingsService.Current.FlowDirection;
+        _host.SetRightToLeft(
+            _settingsService.Current.FlowDirection == LayoutFlowDirection.RightToLeft);
         _ = _viewModel.CheckForUpdatesOnStartupAsync();
-        _window.ApplyAccentColor(_viewModel.GetSavedAccentBrush());
+        ApplyAccentColor(_viewModel.GetSavedAccentBrush(), false);
     }
+
+    private void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers) =>
+        _host?.ApplyAccentColor(brush, notifyOthers);
+
+    private async void OnMainWindowLoaded(object? sender, EventArgs e)
+    {
+        if (_host is null)
+        {
+            return;
+        }
+
+        _host.Hide();
+        await OnWindowLoadedAsync();
+    }
+
+    private void OnMainWindowPointerEntered(object? sender, EventArgs e) =>
+        TryShowMediaFlyoutDebounced();
+
+    private void OnTrayLeftClicked(object? sender, EventArgs e) =>
+        HandleTrayLeftClick();
+
+    private void OnMainWindowClosed(object? sender, EventArgs e) => Dispose();
 
     private void EnsureStartupRegistration()
     {
@@ -395,29 +420,26 @@ public sealed class SystemIntegrationCoordinator : IDisposable
     }
 
     private Task RecreateTrayIconAsync(int maxAttempts = 3, int delayMs = 500) =>
-        _notifyIcon is null
+        _host is null
             ? Task.CompletedTask
-            : _trayIconCoordinator.RecreateTrayIconAsync(
-                _notifyIcon,
-                maxAttempts,
-                delayMs);
+            : _host.RecreateTrayIconAsync(maxAttempts, delayMs);
 
     private void Dispatch(Action action)
     {
-        if (_window is null)
+        if (_host is null)
         {
             return;
         }
-        _window.Dispatcher.Invoke(action);
+        _host.Invoke(action);
     }
 
     private void Dispatch(Func<Task> action)
     {
-        if (_window is null)
+        if (_host is null)
         {
             return;
         }
-        _ = _window.Dispatcher.InvokeAsync(action);
+        _host.InvokeAsync(action);
     }
 
     public void Dispose()
@@ -429,6 +451,14 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _disposed = true;
 
         _settingsListenerCts.Cancel();
+        if (_host is not null)
+        {
+            _host.Loaded -= OnMainWindowLoaded;
+            _host.PointerEntered -= OnMainWindowPointerEntered;
+            _host.Closed -= OnMainWindowClosed;
+            _host.TrayLeftClicked -= OnTrayLeftClicked;
+            _host.Dispose();
+        }
         _hotKeyService.HotKeyPressed -= OnHotKeyPressed;
         _systemHookService.MediaOrVolumeCommandReceived -= OnMediaOrVolumeCommandReceived;
         _systemHookService.ExplorerRestarted -= OnExplorerRestarted;
@@ -447,8 +477,7 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         (_libraryService as IDisposable)?.Dispose();
         _singleInstanceMutex?.Dispose();
         _singleInstanceMutex = null;
-        _notifyIcon = null;
-        _window = null;
+        _host = null;
         _viewModel?.Dispose();
         _viewModel = null;
         NLog.LogManager.Shutdown();

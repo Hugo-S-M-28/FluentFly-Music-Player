@@ -12,7 +12,6 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Data;
-using System.Windows.Threading;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
@@ -20,11 +19,12 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
 {
     private static readonly IValueConverter AlphabetGroupConverter =
         new AlphabetGroupNameConverter();
-    private readonly DispatcherTimer _searchDebounceTimer;
-    private readonly DispatcherTimer _alphabetNotificationTimer;
+    private readonly IUiScheduler _uiScheduler;
+    private IDisposable? _searchDebounceWork;
+    private IDisposable? _alphabetNotificationWork;
     private readonly ILibraryService _libraryService;
     private readonly IPlaybackService _playbackService;
-    private readonly IWindowService _windowService;
+    private readonly IAppNavigationService _navigationService;
     private readonly ISystemShellService _systemShellService;
     private readonly IFileDialogService _fileDialogService;
     private readonly IDialogService _dialogService;
@@ -91,21 +91,23 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         LibraryPageModel layoutModel,
         ILibraryService libraryService,
         IPlaybackService playbackService,
-        IWindowService windowService,
+        IAppNavigationService navigationService,
         ISystemShellService systemShellService,
         IFileDialogService fileDialogService,
         IDialogService dialogService,
         PlaylistControlViewModel playlist,
-        ISettingsService settingsService)
+        ISettingsService settingsService,
+        IUiScheduler uiScheduler)
     {
         _layoutModel = layoutModel;
         _libraryService = libraryService;
         _playbackService = playbackService;
-        _windowService = windowService;
+        _navigationService = navigationService;
         _systemShellService = systemShellService;
         _fileDialogService = fileDialogService;
         _dialogService = dialogService;
         _settingsService = settingsService;
+        _uiScheduler = uiScheduler;
         Playlist = playlist;
         Layout = _layoutModel.CalculateLayout(_availableWidth, Settings.LibraryPlaylistVisible);
 
@@ -116,17 +118,6 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         TracksView.Filter = TrackFilter;
         AlbumsView.Filter = AlbumFilter;
         ArtistsView.Filter = ArtistFilter;
-
-        _searchDebounceTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(300)
-        };
-        _searchDebounceTimer.Tick += SearchDebounceTimerOnTick;
-        _alphabetNotificationTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(_layoutModel.AlphabetNotificationDurationSeconds)
-        };
-        _alphabetNotificationTimer.Tick += AlphabetNotificationTimerOnTick;
 
         SearchText = Settings.LibrarySearchText;
         _normalizedSearchText = NormalizeSearchText(SearchText);
@@ -140,9 +131,10 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         SyncVisualState();
     }
 
-    private void SearchDebounceTimerOnTick(object? sender, EventArgs e)
+    private void ApplySearchFilter()
     {
-        _searchDebounceTimer.Stop();
+        _searchDebounceWork?.Dispose();
+        _searchDebounceWork = null;
         Settings.LibrarySearchText = SearchText;
         _normalizedSearchText = NormalizeSearchText(SearchText);
         MarkViewsDirty();
@@ -176,6 +168,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         }
     }
 
+    [RelayCommand]
     public void UpdateLayout(double availableWidth)
     {
         _availableWidth = double.IsFinite(availableWidth)
@@ -215,8 +208,10 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     partial void OnSearchTextChanged(string value)
     {
         _normalizedSearchText = NormalizeSearchText(value);
-        _searchDebounceTimer.Stop();
-        _searchDebounceTimer.Start();
+        _searchDebounceWork?.Dispose();
+        _searchDebounceWork = _uiScheduler.Schedule(
+            TimeSpan.FromMilliseconds(300),
+            ApplySearchFilter);
     }
 
     public void UpdateBindings()
@@ -235,6 +230,11 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     public IReadOnlyList<TrackModel> GetVisibleTracks()
     {
         EnsureViewUpToDate(0);
+        if (TracksView.Filter == null && TracksView.SortDescriptions.Count == 0)
+        {
+            return _libraryService.Tracks;
+        }
+
         return TracksView.Cast<TrackModel>().ToList();
     }
 
@@ -290,14 +290,13 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void PlayVisibleTracks()
     {
-        var tracks = GetVisibleTracks().ToList();
+        var tracks = GetVisibleTracks();
         if (tracks.Count == 0)
         {
             return;
         }
 
-        Settings.InternalPlayerEnabled = true;
-        _settingsService.Save();
+        EnsureInternalPlayerEnabled();
         _playbackService.IsShuffleEnabled = false;
         _playbackService.PlayQueue(tracks, 0);
         SyncVisualState();
@@ -311,9 +310,8 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Settings.InternalPlayerEnabled = true;
-        _settingsService.Save();
-        _playbackService.PlaySingle(track, GetVisibleTracks().ToList());
+        EnsureInternalPlayerEnabled();
+        _playbackService.PlaySingle(track, GetVisibleTracks());
     }
 
     [RelayCommand]
@@ -324,10 +322,19 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Settings.InternalPlayerEnabled = true;
-        _settingsService.Save();
+        EnsureInternalPlayerEnabled();
         _playbackService.AddToQueue(track);
     }
+
+    private void EnsureInternalPlayerEnabled()
+    {
+        if (!Settings.InternalPlayerEnabled)
+        {
+            Settings.InternalPlayerEnabled = true;
+            _settingsService.SaveAsync();
+        }
+    }
+
 
     [RelayCommand]
     public void PlayShuffled()
@@ -411,20 +418,6 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    public void SelectTab(object? parameter)
-    {
-        int index = parameter switch
-        {
-            int value => value,
-            string text when int.TryParse(text, out int parsed) => parsed,
-            _ => Settings.LibrarySelectedTab
-        };
-
-        SetSelectedTab(index);
-        EnsureActiveViewUpToDate();
-    }
-
-    [RelayCommand]
     public void ScrollToLetter(string? letter)
     {
         if (string.IsNullOrWhiteSpace(letter))
@@ -462,19 +455,17 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
             format,
             letter);
         IsAlphabetNotificationVisible = true;
-        _alphabetNotificationTimer.Stop();
-        _alphabetNotificationTimer.Start();
+        _alphabetNotificationWork?.Dispose();
+        _alphabetNotificationWork = _uiScheduler.Schedule(
+            TimeSpan.FromSeconds(_layoutModel.AlphabetNotificationDurationSeconds),
+            HideAlphabetNotification);
     }
 
     private void HideAlphabetNotification()
     {
-        _alphabetNotificationTimer.Stop();
+        _alphabetNotificationWork?.Dispose();
+        _alphabetNotificationWork = null;
         IsAlphabetNotificationVisible = false;
-    }
-
-    private void AlphabetNotificationTimerOnTick(object? sender, EventArgs e)
-    {
-        HideAlphabetNotification();
     }
 
     public object? FindFirstItemForLetter(string letter, int tabIndex)
@@ -536,7 +527,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void OpenLibraryFolders()
     {
-        _windowService.ShowManageLibrary();
+        _navigationService.OpenLibraryManager();
     }
 
     [RelayCommand]
@@ -544,7 +535,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     {
         if (track != null)
         {
-            _windowService.ShowEditTrack(track);
+            _navigationService.OpenEditTrack(track);
         }
     }
 
@@ -628,12 +619,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
             _ => "Lib_Sort_Title"
         };
 
-        if (System.Windows.Application.Current?.TryFindResource(resourceKey) is string localized)
-        {
-            return localized;
-        }
-
-        return sortProperty;
+        return LocalizationManager.GetString(resourceKey, sortProperty);
     }
 
     [RelayCommand]
@@ -830,9 +816,6 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         return sortDescriptions;
     }
 
-    private static void ApplyViewState(ICollectionView view, string propertyName, ListSortDirection direction)
-        => ApplyViewState(view, [new SortDescription(propertyName, direction)]);
-
     private static void ApplyViewState(
         ICollectionView view,
         IReadOnlyList<SortDescription> sortDescriptions,
@@ -916,41 +899,14 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        _searchDebounceTimer.Stop();
-        _searchDebounceTimer.Tick -= SearchDebounceTimerOnTick;
-        _alphabetNotificationTimer.Stop();
-        _alphabetNotificationTimer.Tick -= AlphabetNotificationTimerOnTick;
+        _searchDebounceWork?.Dispose();
+        _searchDebounceWork = null;
+        _alphabetNotificationWork?.Dispose();
+        _alphabetNotificationWork = null;
         Settings.PropertyChanged -= SettingsOnPropertyChanged;
         _playbackService.PropertyChanged -= PlaybackServiceOnPropertyChanged;
         _libraryService.TrackMetadataUpdated -= LibraryServiceOnTrackMetadataUpdated;
         GC.SuppressFinalize(this);
     }
 
-}
-
-// Alias for backwards compatibility during migration
-public class LibraryViewModel : LibraryPageViewModel
-{
-    public LibraryViewModel(
-        LibraryPageModel layoutModel,
-        ILibraryService libraryService,
-        IPlaybackService playbackService,
-        IWindowService windowService,
-        ISystemShellService systemShellService,
-        IFileDialogService fileDialogService,
-        IDialogService dialogService,
-        PlaylistControlViewModel playlist,
-        ISettingsService settingsService)
-        : base(
-            layoutModel,
-            libraryService,
-            playbackService,
-            windowService,
-            systemShellService,
-            fileDialogService,
-            dialogService,
-            playlist,
-            settingsService)
-    {
-    }
 }

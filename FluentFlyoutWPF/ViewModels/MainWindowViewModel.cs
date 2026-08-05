@@ -15,11 +15,10 @@ using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Windows.Storage.Streams;
-using FluentFlyoutWPF.Classes.Coordinators;
-using Wpf.Ui.Tray.Controls;
 
 namespace FluentFlyoutWPF.ViewModels;
 
@@ -30,8 +29,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly IAppShellService _appShellService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly IMessenger _messenger;
-    private readonly SystemIntegrationCoordinator? _runtime;
 
+    public MainWindowModel WindowModel { get; }
     public UserSettings Settings => _settingsService.Current;
     public NowPlayingViewModel NowPlaying { get; }
 
@@ -42,7 +41,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         IAppShellService appShellService,
         IPlaybackSourceResolver playbackSourceResolver,
         IMessenger messenger,
-        SystemIntegrationCoordinator? runtime = null)
+        MainWindowModel windowModel)
     {
         NowPlaying = nowPlaying;
         _playbackService = playbackService;
@@ -50,7 +49,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         _appShellService = appShellService;
         _playbackSourceResolver = playbackSourceResolver;
         _messenger = messenger;
-        _runtime = runtime;
+        WindowModel = windowModel;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
         RefreshLayoutState();
     }
@@ -65,18 +64,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool isMediaIdVisible;
 
     [ObservableProperty]
-    private bool isPlaceholderVisible = true;
-
-    [ObservableProperty]
-    private bool isPrimaryCloseVisible;
-
-    [ObservableProperty]
-    private bool isCompactCloseVisible;
-
-    [ObservableProperty]
-    private bool isSeekbarVisible;
-
-    [ObservableProperty]
     private bool isSeekingFromShell;
 
     [ObservableProperty]
@@ -85,70 +72,78 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool isInternalPlayerActive;
 
+    private double _actualTitleHeight = 18;
+
     [ObservableProperty]
-    private MainWindowLayoutState layoutState;
+    private MainWindowLayoutState layoutState = new(
+        IsCompact: false,
+        CenterTitleArtist: false,
+        WindowWidth: 460,
+        BodyWidth: 248,
+        WindowHeight: 112,
+        SongInfoMaxWidth: 160,
+        ExtraHeight: 0,
+        IsSeekbarVisible: false,
+        AlwaysDisplay: false,
+        Options: FlyoutLayoutOptions.Normal(false, false, false));
+
+    /// <summary>
+    /// Flyout width mirrored from the latest layout state so the view can
+    /// bind directly without relying on the nested LayoutState path.
+    /// </summary>
+    public double WindowWidth => LayoutState.WindowWidth;
+
+    /// <summary>
+    /// Flyout height mirrored from the latest layout state.
+    /// </summary>
+    public double WindowHeight => LayoutState.WindowHeight;
+
+    public bool IsPrimaryCloseVisible => LayoutState.IsPrimaryCloseVisible;
+    public bool IsCompactCloseVisible => LayoutState.IsCompactCloseVisible;
+    public bool IsSeekbarVisible => LayoutState.IsSeekbarVisible;
+
+    partial void OnLayoutStateChanged(MainWindowLayoutState value)
+    {
+        OnPropertyChanged(nameof(WindowWidth));
+        OnPropertyChanged(nameof(WindowHeight));
+        OnPropertyChanged(nameof(IsPrimaryCloseVisible));
+        OnPropertyChanged(nameof(IsCompactCloseVisible));
+        OnPropertyChanged(nameof(IsSeekbarVisible));
+    }
+
+    public void UpdateTitleActualHeight(double height)
+    {
+        if (Math.Abs(_actualTitleHeight - height) > 0.5)
+        {
+            _actualTitleHeight = height;
+            RefreshLayoutState();
+        }
+    }
 
     public MainWindowLayoutState RefreshLayoutState()
     {
-        bool compact = Settings.CompactLayout;
-        bool showRepeat = Settings.RepeatEnabled && !compact;
-        bool showShuffle = Settings.ShuffleEnabled && !compact;
-        bool showPlayerInfo = Settings.PlayerInfoEnabled && !compact;
-        int compactWindowWidth = 48 + 12 + 156 + 140 + 36;
-        int compactBodyWidth = compactWindowWidth - 96;
-        int normalBodyWidth = CalculateNormalBodyWidth(
-            showRepeat,
-            showShuffle,
-            showPlayerInfo);
-        int extraHeight =
-            (Settings.SeekbarEnabled && MediaSessionSupportsSeekbar) ||
-            IsInternalPlayerActive
-                ? 36
-                : 0;
-
-        LayoutState = new MainWindowLayoutState(
-            compact,
+        LayoutState = WindowModel.CalculateLayoutState(
+            Settings.CompactLayout,
+            Settings.RepeatEnabled,
+            Settings.ShuffleEnabled,
+            Settings.PlayerInfoEnabled,
             Settings.CenterTitleArtist,
-            compact ? compactWindowWidth : normalBodyWidth + 126,
-            compact ? compactBodyWidth : normalBodyWidth,
-            compact ? 64 + extraHeight : 112 + extraHeight,
-            compact ? 152 : Math.Max(160, normalBodyWidth - 12),
-            extraHeight,
-            (Settings.SeekbarEnabled && MediaSessionSupportsSeekbar) ||
-            IsInternalPlayerActive);
+            Settings.SeekbarEnabled,
+            MediaSessionSupportsSeekbar,
+            IsInternalPlayerActive,
+            Settings.MediaFlyoutAlwaysDisplay,
+            _actualTitleHeight);
 
-        IsSeekbarVisible = LayoutState.IsSeekbarVisible;
-        UpdateCloseButtonVisibility(Settings.MediaFlyoutAlwaysDisplay, compact);
         return LayoutState;
     }
 
-    private static int CalculateNormalBodyWidth(
-        bool showRepeat,
-        bool showShuffle,
-        bool showPlayerInfo)
-    {
-        int controlsWidth = 126;
-        if (showRepeat)
-        {
-            controlsWidth += 40;
-        }
-        if (showShuffle)
-        {
-            controlsWidth += 40;
-        }
-        if (showPlayerInfo)
-        {
-            controlsWidth += 72;
-        }
-
-        return Math.Max(248, Math.Max(180, controlsWidth));
-    }
 
     partial void OnMediaSessionSupportsSeekbarChanged(bool value) =>
         RefreshLayoutState();
 
     partial void OnIsInternalPlayerActiveChanged(bool value) =>
         RefreshLayoutState();
+
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -286,21 +281,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private void OpenRepository()
-    {
-        _appShellService.OpenRepository();
-    }
-
-    [RelayCommand]
     private void OpenLogsFolder()
     {
         _appShellService.OpenLogsFolder();
-    }
-
-    [RelayCommand]
-    private void ReportBug()
-    {
-        _appShellService.ReportBug();
     }
 
     [RelayCommand]
@@ -312,63 +295,21 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     public void NotifyAccentColorChanged() =>
         _messenger.Send(new UpdateAccentColorMessage());
 
-    public bool InitializePresentation(MainWindow window)
-    {
-        if (_runtime is null)
-        {
-            return true;
-        }
-
-        _runtime.Attach(window, this);
-        return _runtime.Initialize();
-    }
-
-    public bool TryShowMediaFlyoutDebounced() =>
-        _runtime?.TryShowMediaFlyoutDebounced() ?? false;
-
-    public Task ShowMediaFlyoutAsync(bool toggleMode = false, bool forceShow = false) =>
-        _runtime?.ShowMediaFlyoutAsync(toggleMode, forceShow) ?? Task.CompletedTask;
-
-    public Task RefreshMediaStateAsync() =>
-        _runtime?.RefreshMediaStateAsync() ?? Task.CompletedTask;
-
-    public Task OnPresentationLoadedAsync(NotifyIcon notifyIcon, IntPtr windowHandle) =>
-        _runtime?.OnWindowLoadedAsync(notifyIcon, windowHandle) ?? Task.CompletedTask;
-
-    public bool IsAcrylicWindowEnabled => _runtime?.IsAcrylicWindowEnabled ?? false;
-
-    public void UpdateTaskbar() => _runtime?.UpdateTaskbar();
-    public void RecreateTaskbarWindow() => _runtime?.RecreateTaskbarWindow();
-    public void HandleTrayLeftClick() => _runtime?.HandleTrayLeftClick();
-    public void ShutdownApplication() => _runtime?.ShutdownApplication();
-
-    public void ApplyBackdropState(MainWindow window)
-    {
-        if (IsAcrylicWindowEnabled)
-        {
-            WindowBlurHelper.EnableBlur(window);
-        }
-        else
-        {
-            WindowBlurHelper.DisableBlur(window);
-        }
-    }
-
     public void UpdateCloseButtonVisibility(bool alwaysDisplay, bool compactLayout)
     {
-        IsPrimaryCloseVisible = alwaysDisplay && !compactLayout;
-        IsCompactCloseVisible = alwaysDisplay && compactLayout;
+        Settings.MediaFlyoutAlwaysDisplay = alwaysDisplay;
+        Settings.CompactLayout = compactLayout;
+        RefreshLayoutState();
     }
 
     public void UpdateSeekbarVisibility(bool isVisible)
     {
-        IsSeekbarVisible = isVisible;
+        MediaSessionSupportsSeekbar = isVisible;
+        Settings.SeekbarEnabled = isVisible;
+        RefreshLayoutState();
     }
 
-    public void SetPlaceholderVisibility(bool isVisible)
-    {
-        IsPlaceholderVisible = isVisible;
-    }
+
 
     public void SetMediaIdentity(string text, ImageSource? icon)
     {
@@ -384,12 +325,14 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         IsMediaIdVisible = false;
     }
 
+    [RelayCommand]
     public void BeginSeekFromShell()
     {
         IsSeekingFromShell = true;
         NowPlaying.BeginSeekInteraction();
     }
 
+    [RelayCommand]
     public void PreviewSeekFromShell(double seconds)
     {
         NowPlaying.UpdateSeekPreview(seconds);
@@ -411,6 +354,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    [RelayCommand]
     public async Task CommitSeekFromShellAsync(double seconds)
     {
         var seekPosition = TimeSpan.FromSeconds(seconds);
@@ -427,12 +371,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             _playbackService.Seek(seekPosition);
         }
 
-        NowPlaying.EndSeekInteraction();
-        IsSeekingFromShell = false;
-    }
-
-    public void CancelSeekFromShell()
-    {
         NowPlaying.EndSeekInteraction();
         IsSeekingFromShell = false;
     }
@@ -480,10 +418,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        UpdateState.Current.IsUpdateAvailable = result.IsUpdateAvailable;
-        UpdateState.Current.NewestVersion = result.NewestVersion;
-        UpdateState.Current.UpdateUrl = result.UpdateUrl;
-        UpdateState.Current.LastUpdateCheck = result.CheckedAt;
         if (result.IsUpdateAvailable)
         {
             Notifications.ShowUpdateAvailableNotification(
@@ -496,7 +430,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         Settings.PropertyChanged -= OnSettingsPropertyChanged;
-        _runtime?.Dispose();
         GC.SuppressFinalize(this);
     }
 }

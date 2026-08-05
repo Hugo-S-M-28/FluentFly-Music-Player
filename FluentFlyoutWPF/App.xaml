@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:FluentFlyoutWPF"
     xmlns:classes="clr-namespace:FluentFlyout.Classes"
+    xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:mica="clr-namespace:MicaWPF.Styles;assembly=MicaWPF"
     ShutdownMode="OnExplicitShutdown">
@@ -21,6 +22,7 @@
             </ResourceDictionary.MergedDictionaries>
 
             <FontFamily x:Key="SegoeFluentIcons">pack://application:,,,/;component/Fonts/#Segoe Fluent Icons</FontFamily>
+            <utils:LayoutFlowDirectionConverter x:Key="LayoutFlowDirectionConverter" />
 
             <!-- override default background colors -->
             <SolidColorBrush x:Key="NavigationViewContentBackground"

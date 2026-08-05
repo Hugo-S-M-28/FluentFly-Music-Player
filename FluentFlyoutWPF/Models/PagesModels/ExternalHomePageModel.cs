@@ -1,4 +1,4 @@
-using System.Windows;
+using FluentFlyoutWPF.Models;
 
 namespace FluentFlyoutWPF.Models.PagesModels;
 
@@ -10,7 +10,7 @@ public sealed record ExternalHomePageModel(
     double CompactSessionRowHeight = 176,
     double MaxContentWidth = 1560)
 {
-    public ExternalHomePageLayout CalculateLayout(double availableWidth, double availableHeight = 800)
+    public ExternalHomePageLayoutState CalculateLayout(double availableWidth, double availableHeight = 800)
     {
         availableWidth = double.IsFinite(availableWidth) ? Math.Max(0, availableWidth) : 0;
         availableHeight = double.IsFinite(availableHeight) ? Math.Max(0, availableHeight) : 0;
@@ -41,25 +41,25 @@ public sealed record ExternalHomePageModel(
             ? Math.Max(requestedContentHeight, availableContentHeight)
             : Math.Min(requestedContentHeight, availableContentHeight);
 
-        return new ExternalHomePageLayout(
+        return new ExternalHomePageLayoutState(
             IsCompact: isCompact,
             IsNarrow: isNarrow,
             IsShort: isShort,
             SessionColumnWidth: sessionColumnWidth,
             SessionColumnDefinitionWidth: isCompact
-                ? new GridLength(1, GridUnitType.Star)
-                : new GridLength(sessionColumnWidth),
+                ? new LayoutLength(1, LayoutLengthUnit.Star)
+                : new LayoutLength(sessionColumnWidth),
             DetailColumnWidth: isCompact
-                ? new GridLength(0)
-                : new GridLength(1, GridUnitType.Star),
+                ? new LayoutLength(0)
+                : new LayoutLength(1, LayoutLengthUnit.Star),
             SessionRowHeight: sessionRowHeight,
-            SessionRowDefinitionHeight: new GridLength(sessionRowHeight),
+            SessionRowDefinitionHeight: new LayoutLength(sessionRowHeight),
             PagePadding: pagePadding,
-            PageMargin: new Thickness(pagePadding),
+            PageMargin: new LayoutInsets(pagePadding),
             LayoutGap: gap,
             ArtworkSize: artworkSize,
             CardPadding: isNarrow ? 16 : isShort ? 18 : 24,
-            CardPaddingThickness: new Thickness(isNarrow ? 16 : isShort ? 18 : 24),
+            CardPaddingThickness: new LayoutInsets(isNarrow ? 16 : isShort ? 18 : 24),
             HeaderIconSize: isNarrow ? 40 : 46,
             HeaderTitleSize: isNarrow ? 24 : 30,
             PlayerTitleSize: isNarrow ? 22 : availableWidth < 1280 ? 26 : 30,
@@ -69,39 +69,39 @@ public sealed record ExternalHomePageModel(
             SessionListColumn: 0,
             SessionListRowSpan: isCompact ? 1 : 2,
             SessionListMargin: isCompact
-                ? new Thickness(0, 0, 0, gap)
-                : new Thickness(0, 0, gap, 0),
+                ? new LayoutInsets(0, 0, 0, gap)
+                : new LayoutInsets(0, 0, gap, 0),
             DetailRow: isCompact ? 1 : 0,
             DetailColumn: isCompact ? 0 : 1,
             DetailRowSpan: isCompact ? 1 : 2,
-            DetailArtworkRowHeight: isNarrow ? GridLength.Auto : new GridLength(1, GridUnitType.Star),
-            DetailInfoRowHeight: isNarrow ? new GridLength(1, GridUnitType.Star) : new GridLength(0),
-            DetailArtworkColumnWidth: isNarrow ? new GridLength(1, GridUnitType.Star) : GridLength.Auto,
-            DetailInfoColumnWidth: isNarrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star),
-            DetailArtworkHorizontalAlignment: isNarrow ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+            DetailArtworkRowHeight: isNarrow ? new LayoutLength(1, LayoutLengthUnit.Auto) : new LayoutLength(1, LayoutLengthUnit.Star),
+            DetailInfoRowHeight: isNarrow ? new LayoutLength(1, LayoutLengthUnit.Star) : new LayoutLength(0),
+            DetailArtworkColumnWidth: isNarrow ? new LayoutLength(1, LayoutLengthUnit.Star) : new LayoutLength(1, LayoutLengthUnit.Auto),
+            DetailInfoColumnWidth: isNarrow ? new LayoutLength(0) : new LayoutLength(1, LayoutLengthUnit.Star),
+            DetailArtworkHorizontalAlignment: isNarrow ? LayoutHorizontalAlignment.Center : LayoutHorizontalAlignment.Left,
             PlaybackDetailsRow: isNarrow ? 1 : 0,
             PlaybackDetailsColumn: isNarrow ? 0 : 1,
             PlaybackDetailsMargin: isNarrow
-                ? new Thickness(0, gap, 0, 0)
-                : new Thickness(gap + 10, 0, 0, 0));
+                ? new LayoutInsets(0, gap, 0, 0)
+                : new LayoutInsets(gap + 10, 0, 0, 0));
     }
 }
 
-public sealed record ExternalHomePageLayout(
+public sealed record ExternalHomePageLayoutState(
     bool IsCompact,
     bool IsNarrow,
     bool IsShort,
     double SessionColumnWidth,
-    GridLength SessionColumnDefinitionWidth,
-    GridLength DetailColumnWidth,
+    LayoutLength SessionColumnDefinitionWidth,
+    LayoutLength DetailColumnWidth,
     double SessionRowHeight,
-    GridLength SessionRowDefinitionHeight,
+    LayoutLength SessionRowDefinitionHeight,
     double PagePadding,
-    Thickness PageMargin,
+    LayoutInsets PageMargin,
     double LayoutGap,
     double ArtworkSize,
     double CardPadding,
-    Thickness CardPaddingThickness,
+    LayoutInsets CardPaddingThickness,
     double HeaderIconSize,
     double HeaderTitleSize,
     double PlayerTitleSize,
@@ -110,15 +110,15 @@ public sealed record ExternalHomePageLayout(
     int SessionListRow,
     int SessionListColumn,
     int SessionListRowSpan,
-    Thickness SessionListMargin,
+    LayoutInsets SessionListMargin,
     int DetailRow,
     int DetailColumn,
     int DetailRowSpan,
-    GridLength DetailArtworkRowHeight,
-    GridLength DetailInfoRowHeight,
-    GridLength DetailArtworkColumnWidth,
-    GridLength DetailInfoColumnWidth,
-    HorizontalAlignment DetailArtworkHorizontalAlignment,
+    LayoutLength DetailArtworkRowHeight,
+    LayoutLength DetailInfoRowHeight,
+    LayoutLength DetailArtworkColumnWidth,
+    LayoutLength DetailInfoColumnWidth,
+    LayoutHorizontalAlignment DetailArtworkHorizontalAlignment,
     int PlaybackDetailsRow,
     int PlaybackDetailsColumn,
-    Thickness PlaybackDetailsMargin);
+    LayoutInsets PlaybackDetailsMargin);

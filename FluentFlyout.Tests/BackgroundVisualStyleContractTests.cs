@@ -5,11 +5,50 @@ namespace FluentFlyout.Tests;
 
 public class BackgroundVisualStyleContractTests
 {
+    [Fact]
+    public void MediaFlyoutSettings_OffersAlchemyAsFifthBackdropPreset()
+    {
+        var document = XDocument.Load(Path.Combine(
+            FindProjectDirectory(),
+            "Views",
+            "Pages",
+            "SystemPage.xaml"));
+        XElement presetList = Assert.Single(
+            document.Descendants(),
+            element =>
+                element.Name.LocalName == "ListBox" &&
+                element.Attributes().Any(attribute =>
+                    attribute.Name.LocalName == "SelectedIndex" &&
+                    attribute.Value.Contains(
+                        "MediaFlyoutBackgroundBlur",
+                        StringComparison.Ordinal)));
+        List<XElement> presetItems = presetList.Elements()
+            .Where(element => element.Name.LocalName == "ListBoxItem")
+            .ToList();
+
+        Assert.Equal(5, presetItems.Count);
+        Assert.Contains(
+            presetItems[4].Descendants().Attributes(),
+            attribute =>
+                attribute.Value.Contains(
+                    "BackgroundBlurOption5",
+                    StringComparison.Ordinal));
+        Assert.Contains(
+            presetItems[4].Descendants().Attributes(),
+            attribute =>
+                attribute.Value.Contains(
+                    "MediaFlyout_BackgroundBlurOption5Desc",
+                    StringComparison.Ordinal));
+    }
+
     [Theory]
-    [InlineData("Views/MainWindow.xaml", "BackgroundImageBackground", "Flyout", "UniformToFill")]
-    [InlineData("Views/Pages/HomePage.xaml", "BackgroundBlurImage", "Home", "UniformToFill")]
-    [InlineData("Views/Pages/ExternalHomePage.xaml", "BackgroundBlurImage", "Home", "UniformToFill")]
-    [InlineData("Views/Windows/TaskbarWindow.xaml", "TaskbarBackgroundImage", "Taskbar", "Fill")]
+    [InlineData("Views/MainWindow.xaml", "BackgroundImageBackground", "Flyout", "{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}")]
+    // Home renders a bitmap at the exact surface dimensions. Fill prevents a
+    // second crop after layout while the generated brush crops artwork around
+    // its center.
+    [InlineData("Views/Pages/HomePage.xaml", "BackgroundBlurImage", "Home", "Fill")]
+    [InlineData("Views/Pages/ExternalHomePage.xaml", "BackgroundBlurImage", "Home", "Fill")]
+    [InlineData("Views/Windows/TaskbarWindow.xaml", "TaskbarBackgroundImage", "Taskbar", "{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}")]
     public void StandardBackgroundSurfaces_UseTheSharedPresetWithoutLocalOverrides(
         string relativePath,
         string imageName,
@@ -146,6 +185,39 @@ public class BackgroundVisualStyleContractTests
         Assert.DoesNotContain(
             root.Elements(),
             element => element.Name.LocalName == "Rectangle");
+    }
+
+    [Fact]
+    public void HomeBackdrop_CoversThePageOutsideResponsiveContentMargins()
+    {
+        var document = XDocument.Load(Path.Combine(
+            FindProjectDirectory(),
+            "Views",
+            "Pages",
+            "HomePage.xaml"));
+        XElement surfaceRoot = Assert.Single(
+            document.Descendants(),
+            element => HasName(element, "PageSurfaceRoot"));
+        XElement backdrop = Assert.Single(
+            surfaceRoot.Elements(),
+            element => HasName(element, "BackgroundBlurImage"));
+        XElement content = Assert.Single(
+            surfaceRoot.Elements(),
+            element => HasName(element, "RootLayoutGrid"));
+
+        Assert.DoesNotContain(
+            backdrop.Attributes(),
+            attribute => attribute.Name.LocalName == "Margin");
+        Assert.Contains(
+            content.Attributes(),
+            attribute =>
+                attribute.Name.LocalName == "Margin" &&
+                attribute.Value.Contains(
+                    "ResponsivePageMarginConverter",
+                    StringComparison.Ordinal));
+        Assert.True(
+            surfaceRoot.Elements().ToList().IndexOf(backdrop) <
+            surfaceRoot.Elements().ToList().IndexOf(content));
     }
 
     private static void AssertAttributeContains(

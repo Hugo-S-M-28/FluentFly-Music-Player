@@ -1,29 +1,29 @@
 using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyoutWPF.Pages;
+using Microsoft.Win32;
 using NLog;
+using System;
 using System.Diagnostics;
+using System.IO;
+using System.Windows;
 
 namespace FluentFlyoutWPF.Services;
 
 public class AppShellService : IAppShellService
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-    private readonly IWindowManager _windowManager;
+    private readonly IAppNavigationService _navigationService;
+    private readonly ISystemShellService _systemShellService;
 
-    public AppShellService(IWindowManager windowManager)
+    public AppShellService(IAppNavigationService navigationService, ISystemShellService systemShellService)
     {
-        _windowManager = windowManager;
+        _navigationService = navigationService;
+        _systemShellService = systemShellService;
     }
 
     public void OpenSettings()
     {
-        _windowManager.NavigateSettings(typeof(SystemPage));
-    }
-
-    public void OpenRepository()
-    {
-        OpenUrl("https://github.com/unchihugo/FluentFlyout");
+        _navigationService.OpenSettings(SettingsSection.System);
     }
 
     public void OpenLogsFolder()
@@ -31,7 +31,7 @@ public class AppShellService : IAppShellService
         try
         {
             string logsPath = FileSystemHelper.GetLogsPath();
-            Process.Start("explorer.exe", logsPath);
+            _systemShellService.RevealInFileExplorer(logsPath);
         }
         catch (Exception ex)
         {
@@ -40,21 +40,45 @@ public class AppShellService : IAppShellService
         }
     }
 
-    public void ReportBug()
+    public void SetStartupBehavior(bool enable)
     {
-        OpenUrl("https://github.com/unchihugo/FluentFlyout/issues/new/choose");
+        using RegistryKey? key = Registry.CurrentUser.OpenSubKey(
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
+            writable: true);
+        if (key is null)
+        {
+            throw new InvalidOperationException("Windows startup registry key is unavailable.");
+        }
+
+        const string appName = "FluentFlyout";
+        if (!enable)
+        {
+            key.DeleteValue(appName, throwOnMissingValue: false);
+            return;
+        }
+
+        string? executablePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
+        {
+            throw new FileNotFoundException("Application executable not found.", executablePath);
+        }
+
+        key.SetValue(appName, executablePath);
     }
 
-    private static void OpenUrl(string url)
+    public void RestartApplication()
     {
-        try
+        string? executablePath = Environment.ProcessPath
+            ?? Process.GetCurrentProcess().MainModule?.FileName;
+        if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            throw new FileNotFoundException("Application executable not found.", executablePath);
         }
-        catch (Exception ex)
+
+        Application.Current.Shutdown();
+        Process.Start(new ProcessStartInfo(executablePath)
         {
-            Logger.Error(ex, "Failed to open URL {Url}", url);
-            throw;
-        }
+            UseShellExecute = true
+        });
     }
 }

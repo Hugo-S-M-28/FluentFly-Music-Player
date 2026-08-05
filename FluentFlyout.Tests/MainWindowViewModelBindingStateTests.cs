@@ -13,6 +13,54 @@ namespace FluentFlyout.Tests;
 public class MainWindowViewModelBindingStateTests
 {
     [Theory]
+    [InlineData(false, 0, 18, 112)]
+    [InlineData(false, 36, 18, 148)]
+    [InlineData(false, 36, 36, 166)]
+    [InlineData(true, 36, 18, 100)]
+    public void MainWindowModel_CombinesPlaybackLayoutAndMeasuredTitle(
+        bool isCompact,
+        int extraHeight,
+        double actualTitleHeight,
+        double expectedHeight)
+    {
+        bool showSeekbar = extraHeight > 0;
+        MainWindowLayoutState result = new MainWindowModel().CalculateLayoutState(
+            isCompact,
+            repeatEnabled: false,
+            shuffleEnabled: false,
+            playerInfoEnabled: false,
+            centerTitleArtist: false,
+            seekbarEnabled: true,
+            mediaSessionSupportsSeekbar: showSeekbar,
+            isInternalPlayerActive: false,
+            alwaysDisplay: false,
+            actualTitleHeight: actualTitleHeight);
+
+        Assert.Equal(expectedHeight, result.WindowHeight);
+        Assert.Equal(showSeekbar, result.IsSeekbarVisible);
+    }
+
+    [Theory]
+    [InlineData(-10, 100, 10, 200, 0)]
+    [InlineData(50, 100, 0, 200, 100)]
+    [InlineData(200, 100, 10, 200, 200)]
+    public void MainWindowModel_CalculatesAndClampsSeekTarget(
+        double pointerX,
+        double width,
+        double thumbWidth,
+        double maximum,
+        double expected)
+    {
+        double result = MainWindowModel.CalculateSeekTarget(
+            pointerX,
+            width,
+            thumbWidth,
+            maximum);
+
+        Assert.Equal(expected, result, precision: 3);
+    }
+
+    [Theory]
     [InlineData(true, false, true, false)]
     [InlineData(true, true, false, true)]
     [InlineData(false, false, false, false)]
@@ -71,7 +119,8 @@ public class MainWindowViewModelBindingStateTests
             new MockSettingsService(),
             new MockAppShellService(),
             new MockPlaybackSourceResolver(),
-            new StrongReferenceMessenger());
+            new StrongReferenceMessenger(),
+            new MainWindowModel());
     }
 
     private class MockPlaybackService : IPlaybackService
@@ -126,9 +175,9 @@ public class MainWindowViewModelBindingStateTests
     private class MockAppShellService : IAppShellService
     {
         public void OpenSettings() {}
-        public void OpenRepository() {}
         public void OpenLogsFolder() {}
-        public void ReportBug() {}
+        public void SetStartupBehavior(bool enable) {}
+        public void RestartApplication() {}
     }
 
     private class MockPlaybackSourceResolver : IPlaybackSourceResolver

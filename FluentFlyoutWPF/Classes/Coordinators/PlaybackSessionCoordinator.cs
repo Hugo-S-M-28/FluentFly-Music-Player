@@ -19,8 +19,9 @@ public sealed class PlaybackSessionCoordinator : IDisposable
     private readonly NextUpCoordinator _nextUpCoordinator;
     private readonly PlaybackTimelineCoordinator _timelineCoordinator;
     private readonly MediaFlyoutCoordinator _mediaFlyoutCoordinator;
-    private MainWindow? _window;
+    private IMainWindowHost? _host;
     private MainWindowViewModel? _viewModel;
+    private Action<SolidColorBrush?, bool> _applyAccent = static (_, _) => { };
     private string _lastTrackId = string.Empty;
     private string _previousMediaProperty = string.Empty;
     private int _previousMediaPropertyThumbnail;
@@ -48,10 +49,14 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _mediaFlyoutCoordinator = mediaFlyoutCoordinator;
     }
 
-    public void Attach(MainWindow window, MainWindowViewModel viewModel)
+    public void Attach(
+        IMainWindowHost host,
+        MainWindowViewModel viewModel,
+        Action<SolidColorBrush?, bool> applyAccent)
     {
-        _window = window;
+        _host = host;
         _viewModel = viewModel;
+        _applyAccent = applyAccent;
     }
 
     public void Initialize()
@@ -75,7 +80,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
     public async Task RefreshMediaStateAsync()
     {
-        if (_window is null || _viewModel is null)
+        if (_host is null || _viewModel is null)
         {
             return;
         }
@@ -95,24 +100,15 @@ public sealed class PlaybackSessionCoordinator : IDisposable
                 string trackId = track.FilePath + track.Title;
                 if (!string.Equals(_lastTrackId, trackId, StringComparison.Ordinal))
                 {
-                    if (track.AlbumArt is null && !string.IsNullOrEmpty(track.AlbumArtPath))
-                    {
-                        track.AlbumArt = _libraryService.GetAlbumArt(track, 400);
-                    }
-
-                    _viewModel.SetCurrentArtwork(track.AlbumArt);
+                    BitmapImage? artwork = _libraryService.GetAlbumArt(track, 400);
+                    _viewModel.SetCurrentArtwork(artwork);
                     _viewModel.RefreshDominantAccent();
-                    _window.ApplyAccentColor(_viewModel.GetSavedAccentBrush());
+                    _applyAccent(_viewModel.GetSavedAccentBrush(), false);
                     _lastTrackId = trackId;
                 }
 
-                bool seekbarChanged = !_viewModel.MediaSessionSupportsSeekbar;
                 _viewModel.MediaSessionSupportsSeekbar = true;
                 _viewModel.ClearMediaIdentity();
-                if (seekbarChanged)
-                {
-                    _window.UpdateUILayout();
-                }
                 return;
             }
         }
@@ -147,7 +143,6 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             if (_viewModel.MediaSessionSupportsSeekbar != supportsSeekbar)
             {
                 _viewModel.MediaSessionSupportsSeekbar = supportsSeekbar;
-                _window.UpdateUILayout();
                 _ = _mediaFlyoutCoordinator.ShowAsync(forceShow: true);
             }
         }
@@ -176,7 +171,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         {
             _taskbarCoordinator.UpdateTaskbar();
             _nextUpCoordinator.CloseIfOpen();
-            if (_window?.IsVisible == true)
+            if (_host?.IsVisible == true)
             {
                 await RefreshMediaStateAsync();
                 SetInternalPlaybackState();
@@ -205,7 +200,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         Dispatch(async () =>
         {
             _taskbarCoordinator.UpdateTaskbar();
-            if (_window?.IsVisible == true)
+            if (_host?.IsVisible == true)
             {
                 SetInternalPlaybackState();
                 await RefreshMediaStateAsync();
@@ -227,7 +222,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         if (resolved.Kind == PlaybackSourceKind.Internal)
         {
             _taskbarCoordinator.UpdateTaskbar();
-            if (_window?.IsVisible == true)
+            if (_host?.IsVisible == true)
             {
                 SetInternalPlaybackState();
                 await RefreshMediaStateAsync();
@@ -259,7 +254,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             selectedPlaybackInfo?.PlaybackStatus ??
                 GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
 
-        if (_window?.IsVisible == true)
+        if (_host?.IsVisible == true)
         {
             _timelineCoordinator.SetPlaybackState(selectedPlaybackInfo?.PlaybackStatus);
             await RefreshMediaStateAsync();
@@ -280,7 +275,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         if (resolved.Kind == PlaybackSourceKind.Internal)
         {
             _taskbarCoordinator.UpdateTaskbar();
-            if (_window?.IsVisible == true)
+            if (_host?.IsVisible == true)
             {
                 SetInternalPlaybackState();
                 await RefreshMediaStateAsync();
@@ -324,7 +319,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             playbackInfo.PlaybackStatus,
             allowPending: true);
 
-        if (_window?.IsVisible == true)
+        if (_host?.IsVisible == true)
         {
             _timelineCoordinator.SetPlaybackState(playbackInfo.PlaybackStatus);
             await RefreshMediaStateAsync();
@@ -349,7 +344,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         }
 
         _taskbarCoordinator.UpdateTaskbar();
-        if (_window?.IsVisible == true)
+        if (_host?.IsVisible == true)
         {
             await RefreshMediaStateAsync();
         }
@@ -379,12 +374,11 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
     private void Dispatch(Func<Task> action)
     {
-        var dispatcher = _window?.Dispatcher;
-        if (dispatcher is null)
+        if (_host is null)
         {
             return;
         }
-        _ = dispatcher.InvokeAsync(action);
+        _host.InvokeAsync(action);
     }
 
     private static async Task<GlobalSystemMediaTransportControlsSessionMediaProperties?>
@@ -415,7 +409,8 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             _isInitialized = false;
         }
 
-        _window = null;
+        _host = null;
         _viewModel = null;
+        _applyAccent = static (_, _) => { };
     }
 }

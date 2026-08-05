@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -10,13 +11,6 @@ using MicaWPF.Core.Enums;
 
 namespace FluentFlyoutWPF.Classes.Utils;
 
-public enum MediaBackdropSurface
-{
-    Flyout,
-    Home,
-    Taskbar
-}
-
 public enum MediaBackdropMaskKind
 {
     None,
@@ -26,15 +20,6 @@ public enum MediaBackdropMaskKind
 
 public sealed class MediaBackdropStyleDefinition
 {
-    public int Id { get; }
-    public string NameEs { get; }
-    public string DescriptionEs { get; }
-    public double BlurRadius { get; }
-    public double FlyoutOpacity { get; }
-    public double HomeOpacity { get; }
-    public double Scale { get; }
-    public MediaBackdropMaskKind MaskKind { get; }
-
     public MediaBackdropStyleDefinition(
         int id,
         string nameEs,
@@ -54,23 +39,34 @@ public sealed class MediaBackdropStyleDefinition
         Scale = scale;
         MaskKind = maskKind;
     }
-}
 
-public sealed class MediaBackdropSurfacePreset
-{
+    public int Id { get; }
+    public string NameEs { get; }
+    public string DescriptionEs { get; }
     public double BlurRadius { get; }
-    public double Opacity { get; }
+    public double FlyoutOpacity { get; }
+    public double HomeOpacity { get; }
     public double Scale { get; }
-    public Brush? OpacityMask { get; }
-
-    public MediaBackdropSurfacePreset(double blurRadius, double opacity, double scale, Brush? opacityMask)
-    {
-        BlurRadius = blurRadius;
-        Opacity = opacity;
-        Scale = scale;
-        OpacityMask = opacityMask;
-    }
+    public MediaBackdropMaskKind MaskKind { get; }
 }
+
+public enum MediaBackdropSurface
+{
+    Flyout,
+    Home,
+    Taskbar
+}
+
+public readonly record struct MediaBackdropSurfacePreset(
+    double BlurRadius,
+    double Opacity,
+    double Scale,
+    Brush? OpacityMask);
+
+internal readonly record struct BackdropArtworkComposition(
+    double FillOpacity,
+    double ContainedOpacity,
+    double ContainedScale);
 
 public static class MediaBackdropStyleService
 {
@@ -82,63 +78,56 @@ public static class MediaBackdropStyleService
     private const double MaximumTaskbarOpacity = 0.82;
     private const double MaximumTaskbarBlurRadius = 12;
 
-    private static readonly IReadOnlyDictionary<int, MediaBackdropStyleDefinition> Presets;
-    private static readonly Dictionary<string, ImageSource?> ProcessedSourceCache = [];
+    internal const int ProcessedSourceCacheCapacity = 6;
+    private static readonly object ProcessedSourceCacheGate = new();
+    private static readonly List<ProcessedSourceCacheEntry> ProcessedSourceCache = [];
     private static readonly Dictionary<Wpf.Ui.Appearance.ApplicationTheme, ImageSource> FallbackImageCache = [];
+    private static readonly Brush CoverGlowFlyoutOpacityMask =
+        BuildCoverGlowFlyoutOpacityMask();
+    private static readonly Brush RisingGlowOpacityMask =
+        BuildRisingGlowOpacityMask();
+    private static long _processedSourceAccessSequence;
 
-    static MediaBackdropStyleService()
+    private readonly record struct ProcessedSourceCacheKey(
+        int PresetId,
+        MediaBackdropSurface Surface,
+        Wpf.Ui.Appearance.ApplicationTheme Theme,
+        int Width,
+        int Height);
+
+    private sealed class ProcessedSourceCacheEntry
     {
-        Presets = new Dictionary<int, MediaBackdropStyleDefinition>
-        {
-            [0] = new(
-                0,
-                "Ninguno",
-                "Sin fondo blur.",
-                0,
-                0.0,
-                0.0,
-                1.0,
-                MediaBackdropMaskKind.None),
-            [1] = new(
-                1,
-                "Resplandor de Portada",
-                "Destello radial centrado/desplazado que emula la luz trasera de la caratula.",
-                18,
-                0.95,
-                0.80,
-                1.04,
-                MediaBackdropMaskKind.CoverGlow),
-            [2] = new(
-                2,
-                "Resplandor Ascendente",
-                "Degradado de luz suave ascendente desde la parte inferior.",
-                12,
-                0.90,
-                0.76,
-                1.03,
-                MediaBackdropMaskKind.RisingGlow),
-            [3] = new(
-                3,
-                "Desenfoque Suave",
-                "Caratula reconocible con desenfoque moderado y cobertura uniforme.",
-                26,
-                0.88,
-                0.78,
-                1.06,
-                MediaBackdropMaskKind.None)
-        };
+        public required WeakReference<ImageSource> Artwork { get; init; }
+        public required WeakReference<ImageSource> ProcessedSource { get; init; }
+        public required ProcessedSourceCacheKey Key { get; init; }
+        public long LastAccessSequence { get; set; }
     }
 
-    private readonly record struct BackdropColors(Color Primary, Color Secondary, Color Accent);
+    internal readonly record struct BackdropColors(Color Primary, Color Secondary, Color Accent);
+
+    private static readonly IReadOnlyDictionary<int, MediaBackdropStyleDefinition> Definitions =
+        new Dictionary<int, MediaBackdropStyleDefinition>
+        {
+            [0] = new(0, "Ninguno", "Sin fondo blur.", 0, 0.0, 0.0, 1.0, MediaBackdropMaskKind.None),
+            [1] = new(1, "Resplandor de Portada", "Destello radial centrado/desplazado que emula la luz trasera de la caratula.", 16, 0.95, 0.82, 1.01, MediaBackdropMaskKind.CoverGlow),
+            [2] = new(2, "Resplandor Ascendente", "Degradado de luz suave ascendente desde la parte inferior.", 16, 0.95, 0.82, 1.01, MediaBackdropMaskKind.RisingGlow),
+            [3] = new(3, "Desenfoque Suave", "Caratula reconocible con desenfoque moderado y cobertura uniforme.", 16, 0.95, 0.82, 1.01, MediaBackdropMaskKind.None),
+            [4] = new(4, "Alquimia", "Patrones fractales y caleidoscopicos basados en la caratula.", 16, 0.95, 0.82, 1.01, MediaBackdropMaskKind.None)
+        };
 
     public static MediaBackdropStyleDefinition GetDefinition(int optionIndex)
     {
-        return Presets.TryGetValue(optionIndex, out var preset)
-            ? preset
-            : Presets[0];
+        return Definitions.TryGetValue(optionIndex, out var definition)
+            ? definition
+            : Definitions[0];
     }
 
-    public static MediaBackdropSurfacePreset ResolveSurfacePreset(int optionIndex, MediaBackdropSurface surface)
+    public static MediaBackdropSurfacePreset ResolveSurfacePreset(
+        int optionIndex,
+        MediaBackdropSurface surface,
+        double targetWidth = 0,
+        double targetHeight = 0,
+        bool isAcrylicEnabled = false)
     {
         var definition = GetDefinition(optionIndex);
         if (definition.Id == 0)
@@ -155,7 +144,9 @@ public static class MediaBackdropStyleService
                     : Math.Max(definition.HomeOpacity, MinimumTaskbarOpacity),
                 MinimumTaskbarOpacity,
                 MaximumTaskbarOpacity),
-            _ => definition.FlyoutOpacity
+            _ => isAcrylicEnabled
+                ? Math.Min(0.50, definition.FlyoutOpacity * 0.52)
+                : definition.FlyoutOpacity
         };
 
         double blurRadius = surface switch
@@ -167,7 +158,8 @@ public static class MediaBackdropStyleService
 
         double scale = surface switch
         {
-            MediaBackdropSurface.Taskbar => 1.08 + ((definition.Scale - 1.0) * 0.35),
+            MediaBackdropSurface.Taskbar => 1.02 + ((definition.Scale - 1.0) * 0.25),
+            MediaBackdropSurface.Home => 1.0,
             _ => definition.Scale
         };
 
@@ -175,26 +167,7 @@ public static class MediaBackdropStyleService
             blurRadius,
             opacity,
             scale,
-            GetOpacityMask(definition.MaskKind, surface));
-    }
-
-    public static void ApplyPresetToImage(
-        Image target,
-        int optionIndex,
-        MediaBackdropSurface surface,
-        ImageSource? imageSource)
-    {
-        if (target != null && optionIndex != 0)
-        {
-            target.Source = CreateBackdropImageSource(
-                optionIndex,
-                surface,
-                imageSource,
-                target.ActualWidth,
-                target.ActualHeight);
-        }
-
-        ApplyPresetToImageStyle(target, optionIndex, surface);
+            GetOpacityMask(definition.MaskKind, surface, targetWidth, targetHeight));
     }
 
     public static ImageSource? CreateBackdropImageSource(
@@ -213,6 +186,7 @@ public static class MediaBackdropStyleService
         var definition = GetDefinition(optionIndex);
         if (definition.Id == 0)
         {
+            RemoveProcessedSources(imageSource);
             return null;
         }
 
@@ -228,8 +202,13 @@ public static class MediaBackdropStyleService
         }
 
         var (width, height) = ResolveRenderSize(surface, targetWidth, targetHeight);
-        string cacheKey = $"{definition.Id}:{surface}:{imageSource.GetHashCode()}:{Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme()}:{width}x{height}";
-        if (ProcessedSourceCache.TryGetValue(cacheKey, out var cachedSource))
+        var cacheKey = new ProcessedSourceCacheKey(
+            definition.Id,
+            surface,
+            Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme(),
+            width,
+            height);
+        if (TryGetProcessedSource(imageSource, cacheKey, out var cachedSource))
         {
             return cachedSource;
         }
@@ -239,23 +218,169 @@ public static class MediaBackdropStyleService
             1 => CreateCoverGlowImageSource(imageSource, surface, width, height),
             2 => CreateRisingGlowImageSource(imageSource, surface, width, height),
             3 => CreateSoftBlurImageSource(imageSource, surface, width, height),
+            4 => CreateAlchemyFractalImageSource(imageSource, surface, width, height),
             _ => imageSource
         };
 
-        if (ProcessedSourceCache.Count > 24)
+        StoreProcessedSource(imageSource, cacheKey, source);
+        return source;
+    }
+
+    internal static BackdropArtworkComposition ResolveArtworkComposition(
+        int optionIndex,
+        MediaBackdropSurface surface)
+    {
+        if (surface == MediaBackdropSurface.Taskbar)
+        {
+            return optionIndex switch
+            {
+                1 => new BackdropArtworkComposition(0.34, 0, 0),
+                2 => new BackdropArtworkComposition(0.30, 0, 0),
+                3 => new BackdropArtworkComposition(1.00, 0, 0),
+                _ => default
+            };
+        }
+
+        return (optionIndex, surface) switch
+        {
+            (1, MediaBackdropSurface.Home) => new BackdropArtworkComposition(0.28, 0.44, 0.82),
+            (1, _) => new BackdropArtworkComposition(0.32, 0.40, 0.78),
+            (2, MediaBackdropSurface.Home) => new BackdropArtworkComposition(0.24, 0.40, 0.82),
+            (2, _) => new BackdropArtworkComposition(0.28, 0.36, 0.78),
+            (3, MediaBackdropSurface.Home) => new BackdropArtworkComposition(0.32, 0.74, 0.82),
+            (3, _) => new BackdropArtworkComposition(0.36, 0.66, 0.78),
+            _ => default
+        };
+    }
+
+    private static bool TryGetProcessedSource(
+        ImageSource artwork,
+        ProcessedSourceCacheKey key,
+        out ImageSource? processedSource)
+    {
+        lock (ProcessedSourceCacheGate)
+        {
+            for (int index = ProcessedSourceCache.Count - 1; index >= 0; index--)
+            {
+                ProcessedSourceCacheEntry entry = ProcessedSourceCache[index];
+                if (!entry.Artwork.TryGetTarget(out ImageSource? cachedArtwork) ||
+                    !entry.ProcessedSource.TryGetTarget(out ImageSource? cachedProcessedSource))
+                {
+                    ProcessedSourceCache.RemoveAt(index);
+                    continue;
+                }
+
+                if (ReferenceEquals(cachedArtwork, artwork) && entry.Key == key)
+                {
+                    entry.LastAccessSequence = ++_processedSourceAccessSequence;
+                    processedSource = cachedProcessedSource;
+                    return true;
+                }
+            }
+        }
+
+        processedSource = null;
+        return false;
+    }
+
+    private static void StoreProcessedSource(
+        ImageSource artwork,
+        ProcessedSourceCacheKey key,
+        ImageSource processedSource)
+    {
+        lock (ProcessedSourceCacheGate)
+        {
+            for (int index = ProcessedSourceCache.Count - 1; index >= 0; index--)
+            {
+                ProcessedSourceCacheEntry entry = ProcessedSourceCache[index];
+                if (!entry.Artwork.TryGetTarget(out ImageSource? cachedArtwork) ||
+                    !entry.ProcessedSource.TryGetTarget(out _) ||
+                    (ReferenceEquals(cachedArtwork, artwork) && entry.Key.Surface == key.Surface))
+                {
+                    ProcessedSourceCache.RemoveAt(index);
+                }
+            }
+
+            if (ProcessedSourceCache.Count >= ProcessedSourceCacheCapacity)
+            {
+                int oldestIndex = 0;
+                long oldestSequence = ProcessedSourceCache[0].LastAccessSequence;
+                for (int index = 1; index < ProcessedSourceCache.Count; index++)
+                {
+                    if (ProcessedSourceCache[index].LastAccessSequence < oldestSequence)
+                    {
+                        oldestIndex = index;
+                        oldestSequence = ProcessedSourceCache[index].LastAccessSequence;
+                    }
+                }
+
+                ProcessedSourceCache.RemoveAt(oldestIndex);
+            }
+
+            ProcessedSourceCache.Add(new ProcessedSourceCacheEntry
+            {
+                Artwork = new WeakReference<ImageSource>(artwork),
+                ProcessedSource = new WeakReference<ImageSource>(processedSource),
+                Key = key,
+                LastAccessSequence = ++_processedSourceAccessSequence
+            });
+        }
+    }
+
+    private static void RemoveProcessedSources(ImageSource? artwork)
+    {
+        lock (ProcessedSourceCacheGate)
+        {
+            for (int index = ProcessedSourceCache.Count - 1; index >= 0; index--)
+            {
+                ProcessedSourceCacheEntry entry = ProcessedSourceCache[index];
+                if (!entry.Artwork.TryGetTarget(out ImageSource? cachedArtwork) ||
+                    !entry.ProcessedSource.TryGetTarget(out _) ||
+                    artwork == null ||
+                    ReferenceEquals(cachedArtwork, artwork))
+                {
+                    ProcessedSourceCache.RemoveAt(index);
+                }
+            }
+        }
+    }
+
+    internal static int GetLiveProcessedSourceCount()
+    {
+        lock (ProcessedSourceCacheGate)
+        {
+            for (int index = ProcessedSourceCache.Count - 1; index >= 0; index--)
+            {
+                if (!ProcessedSourceCache[index].Artwork.TryGetTarget(out _) ||
+                    !ProcessedSourceCache[index].ProcessedSource.TryGetTarget(out _))
+                {
+                    ProcessedSourceCache.RemoveAt(index);
+                }
+            }
+
+            return ProcessedSourceCache.Count;
+        }
+    }
+
+    internal static void ClearProcessedSourceCache()
+    {
+        lock (ProcessedSourceCacheGate)
         {
             ProcessedSourceCache.Clear();
         }
+    }
 
-        ProcessedSourceCache[cacheKey] = source;
-        return source;
+    public static void ReleaseBackdropImageSource(ImageSource? artwork)
+    {
+        RemoveProcessedSources(artwork);
     }
 
     public static void ApplyPresetToImageStyle(
         Image? target,
         int optionIndex,
         MediaBackdropSurface surface,
-        double additionalBlurRadius = 0)
+        double additionalBlurRadius = 0,
+        bool isAcrylicEnabled = false)
     {
         if (target == null)
         {
@@ -266,7 +391,9 @@ public static class MediaBackdropStyleService
         target.VerticalAlignment = VerticalAlignment.Stretch;
         target.RenderTransformOrigin = new Point(0.5, 0.5);
 
-        var preset = ResolveSurfacePreset(optionIndex, surface);
+        double targetW = target.ActualWidth > 0 ? target.ActualWidth : target.RenderSize.Width;
+        double targetH = target.ActualHeight > 0 ? target.ActualHeight : target.RenderSize.Height;
+        var preset = ResolveSurfacePreset(optionIndex, surface, targetW, targetH, isAcrylicEnabled);
         if (optionIndex == 0)
         {
             target.Visibility = Visibility.Collapsed;
@@ -279,8 +406,47 @@ public static class MediaBackdropStyleService
 
         target.Visibility = Visibility.Visible;
         target.Opacity = preset.Opacity;
-        target.RenderTransform = new ScaleTransform(preset.Scale, preset.Scale);
         target.OpacityMask = preset.OpacityMask;
+
+        // Limpiar animaciones previas en la transformación de forma segura
+        if (target.RenderTransform is TransformGroup oldGroup && !oldGroup.IsFrozen)
+        {
+            foreach (var child in oldGroup.Children)
+            {
+                if (child is ScaleTransform st && !st.IsFrozen)
+                {
+                    st.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                    st.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                }
+                else if (child is RotateTransform rt && !rt.IsFrozen)
+                {
+                    rt.BeginAnimation(RotateTransform.AngleProperty, null);
+                }
+            }
+        }
+        else if (target.RenderTransform is ScaleTransform oldScale && !oldScale.IsFrozen)
+        {
+            oldScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            oldScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        }
+        else if (target.RenderTransform is RotateTransform oldRotate && !oldRotate.IsFrozen)
+        {
+            oldRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        }
+
+        if (target.RenderTransform is ScaleTransform reusableScale &&
+            !reusableScale.IsFrozen)
+        {
+            reusableScale.ScaleX = preset.Scale;
+            reusableScale.ScaleY = preset.Scale;
+        }
+        else
+        {
+            target.RenderTransform = new ScaleTransform(
+                preset.Scale,
+                preset.Scale);
+        }
+
         SetBlurRadius(
             target,
             ResolveEffectiveBlurRadius(
@@ -310,35 +476,42 @@ public static class MediaBackdropStyleService
             : effectiveRadius;
     }
 
-    private static void DrawImageUniformToFill(DrawingContext dc, ImageSource source, Rect targetRect, double opacity)
+    private static ImageBrush CreateImageBrush(ImageSource source, Stretch stretch = Stretch.UniformToFill)
     {
         var brush = new ImageBrush(source)
         {
-            Stretch = Stretch.UniformToFill
+            Stretch = stretch,
+            AlignmentX = AlignmentX.Center,
+            AlignmentY = AlignmentY.Center
         };
         brush.Freeze();
-        dc.PushOpacity(opacity);
-        dc.DrawRectangle(brush, null, targetRect);
-        dc.Pop();
+        return brush;
     }
 
     private static ImageSource CreateCoverGlowImageSource(ImageSource? imageSource, MediaBackdropSurface surface, int width, int height)
     {
         var colors = ExtractBackdropColors(imageSource);
-        var center = surface switch
-        {
-            MediaBackdropSurface.Taskbar => new Point(width * 0.50, height * 0.52),
-            MediaBackdropSurface.Home => new Point(width * 0.28, height * 0.54),
-            _ => new Point(width * 0.18, height * 0.52)
-        };
+        bool isCompactHome = surface == MediaBackdropSurface.Home && PageBackdropPositionService.IsCompactLayout(width);
+        Point normCenter = surface == MediaBackdropSurface.Home
+            ? PageBackdropPositionService.GetNormalizedGlowCenter(width)
+            : new Point(surface == MediaBackdropSurface.Taskbar ? 0.50 : 0.18, 0.52);
+        var center = new Point(width * normCenter.X, height * normCenter.Y);
 
         var drawingVisual = new DrawingVisual();
         using (var dc = drawingVisual.RenderOpen())
         {
-            DrawBackdropBase(dc, imageSource, colors, width, height, 0.30);
-            DrawRadialGlow(dc, center, width * 0.72, height * 0.62, colors.Primary, 185, 92);
-            DrawRadialGlow(dc, new Point(center.X + width * 0.20, center.Y - height * 0.08), width * 0.46, height * 0.38, colors.Secondary, 120, 52);
-            DrawRadialGlow(dc, new Point(center.X + width * 0.05, center.Y + height * 0.14), width * 0.34, height * 0.28, colors.Accent, 90, 38);
+            DrawBackdropBase(dc, imageSource, colors, surface, width, height, 1);
+            DrawRadialGlow(dc, center, width * (isCompactHome ? 0.90 : 0.85), height * 0.75, colors.Primary, 195, 110);
+            if (isCompactHome)
+            {
+                DrawRadialGlow(dc, new Point(center.X + width * 0.18, center.Y - height * 0.08), width * 0.50, height * 0.45, colors.Secondary, 130, 60);
+                DrawRadialGlow(dc, new Point(center.X - width * 0.18, center.Y - height * 0.08), width * 0.50, height * 0.45, colors.Accent, 110, 50);
+            }
+            else
+            {
+                DrawRadialGlow(dc, new Point(center.X + width * 0.20, center.Y - height * 0.08), width * 0.55, height * 0.45, colors.Secondary, 135, 65);
+                DrawRadialGlow(dc, new Point(center.X - width * 0.05, center.Y + height * 0.14), width * 0.42, height * 0.35, colors.Accent, 105, 50);
+            }
         }
 
         return RenderVisual(drawingVisual, width, height);
@@ -351,7 +524,7 @@ public static class MediaBackdropStyleService
 
         using (var dc = drawingVisual.RenderOpen())
         {
-            DrawBackdropBase(dc, imageSource, colors, width, height, 0.24);
+            DrawBackdropBase(dc, imageSource, colors, surface, width, height, 2);
 
             var brush = new LinearGradientBrush
             {
@@ -382,19 +555,12 @@ public static class MediaBackdropStyleService
 
         using (var dc = drawingVisual.RenderOpen())
         {
-            var artworkBrush = new ImageBrush(imageSource)
-            {
-                // A panoramic taskbar crop otherwise samples only a narrow,
-                // frequently dark strip from square album artwork.
-                Stretch = surface == MediaBackdropSurface.Taskbar
-                    ? Stretch.Fill
-                    : Stretch.UniformToFill
-            };
-            artworkBrush.Freeze();
-            dc.DrawRectangle(
-                artworkBrush,
-                null,
-                new Rect(0, 0, width, height));
+            DrawArtworkComposition(
+                dc,
+                imageSource,
+                surface,
+                new Rect(0, 0, width, height),
+                ResolveArtworkComposition(3, surface));
 
             var theme = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme();
             var readabilityOverlay = new SolidColorBrush(
@@ -425,17 +591,632 @@ public static class MediaBackdropStyleService
         return RenderVisual(drawingVisual, width, height);
     }
 
+    private static ImageSource CreateAlchemyFractalImageSource(
+        ImageSource imageSource,
+        MediaBackdropSurface surface,
+        int width,
+        int height)
+    {
+        var colors = ExtractBackdropColors(imageSource);
+        var theme = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme();
+        var center = new Point(width * 0.5, height * 0.5);
+        double radius = Math.Sqrt(
+            Math.Pow(width * 0.5, 2) +
+            Math.Pow(height * 0.5, 2)) * 1.08;
+
+        int segmentCount = surface == MediaBackdropSurface.Taskbar ? 8 : 12;
+        double segmentAngle = 360.0 / segmentCount;
+        double artworkOpacity = surface == MediaBackdropSurface.Taskbar ? 0.45 : 0.52;
+
+        var bounds = new Rect(0, 0, width, height);
+        var clip = new RectangleGeometry(bounds);
+        clip.Freeze();
+
+        var root = new DrawingGroup
+        {
+            ClipGeometry = clip
+        };
+
+        // Layer 0: Real-time Mathematical Julia Fractal Nebula Layer (Smoother, Reduced Intensity Background)
+        double aspect = (width > 0 && height > 0) ? (double)width / height : 1.7777777;
+        int targetW, targetH;
+        if (surface == MediaBackdropSurface.Taskbar)
+        {
+            targetW = 240;
+            targetH = Math.Clamp((int)Math.Round(240 / aspect), 60, 360);
+        }
+        else
+        {
+            if (width >= height)
+            {
+                targetW = 360;
+                targetH = Math.Clamp((int)Math.Round(360 / aspect), 120, 720);
+            }
+            else
+            {
+                targetH = 360;
+                targetW = Math.Clamp((int)Math.Round(360 * aspect), 120, 720);
+            }
+        }
+        var fractalBitmap = new WriteableBitmap(
+            targetW,
+            targetH,
+            96,
+            96,
+            PixelFormats.Bgra32,
+            null);
+        RenderJuliaFractalFrame(fractalBitmap, colors, 0.0, 0f, 0f, 0f);
+
+        var fractalLayer = new DrawingGroup();
+        using (DrawingContext dc = fractalLayer.Open())
+        {
+            dc.DrawImage(fractalBitmap, bounds);
+        }
+        root.Children.Add(fractalLayer);
+
+        // Layer 1: Radial Ambient Glow Overlay
+        var ambientLayer = new DrawingGroup();
+        using (DrawingContext dc = ambientLayer.Open())
+        {
+            DrawRadialGlow(
+                dc,
+                center,
+                width * 0.58,
+                height * 0.68,
+                colors.Primary,
+                95,
+                32);
+        }
+        ambientLayer.Freeze();
+        root.Children.Add(ambientLayer);
+
+        // Layer 2: Album Cover Art Real-time Julia Set Fractal Star & Mandala Geometry Layer
+        var patternTransform = new TransformGroup();
+        var patternScale = new ScaleTransform(1.0, 1.0, center.X, center.Y);
+        var patternRotate = new RotateTransform(0.0, center.X, center.Y);
+        patternTransform.Children.Add(patternScale);
+        patternTransform.Children.Add(patternRotate);
+
+        var animatedPattern = new DrawingGroup
+        {
+            Transform = patternTransform
+        };
+
+        var coverPixels = ExtractBitmapPixels(imageSource, out int artW, out int artH);
+        var coverJuliaBitmap = new WriteableBitmap(
+            targetW,
+            targetH,
+            96,
+            96,
+            PixelFormats.Bgra32,
+            null);
+
+        RenderCoverArtJuliaFractalFrame(coverJuliaBitmap, coverPixels, artW, artH, 0.0, 0.0, 0f, 0f, 0f, segmentCount);
+
+        var coverJuliaRotate = new RotateTransform(0.0, center.X, center.Y);
+        var coverJuliaLayer = new DrawingGroup
+        {
+            Transform = coverJuliaRotate
+        };
+        using (DrawingContext dc = coverJuliaLayer.Open())
+        {
+            dc.DrawImage(coverJuliaBitmap, bounds);
+        }
+        animatedPattern.Children.Add(coverJuliaLayer);
+
+        var geometryLayer = new DrawingGroup();
+        using (DrawingContext dc = geometryLayer.Open())
+        {
+            DrawAlchemyGeometry(
+                dc,
+                center,
+                radius,
+                segmentCount,
+                colors,
+                surface);
+        }
+        geometryLayer.Freeze();
+        animatedPattern.Children.Add(geometryLayer);
+        root.Children.Add(animatedPattern);
+
+        // Layer 3: Dynamic Direct3D Attractor Ribbons & Particle System Layer
+        var ribbonParticleLayer = new DrawingGroup();
+        root.Children.Add(ribbonParticleLayer);
+
+        // Layer 4: Readability Vignette
+        var readabilityLayer = new DrawingGroup();
+        using (DrawingContext dc = readabilityLayer.Open())
+        {
+            DrawAlchemyReadabilityVignette(
+                dc,
+                theme,
+                width,
+                height);
+        }
+        readabilityLayer.Freeze();
+        root.Children.Add(readabilityLayer);
+
+        return new DrawingImage(root);
+    }
+
+    internal static void RenderJuliaFractalFrame(
+        WriteableBitmap bitmap,
+        BackdropColors colors,
+        double time,
+        float bass,
+        float mid,
+        float treble,
+        uint[]? reusablePixelBuffer = null)
+    {
+        int width = bitmap.PixelWidth;
+        int height = bitmap.PixelHeight;
+        if (width <= 0 || height <= 0) return;
+
+        int stride = width * 4;
+        int requiredLength = width * height;
+        uint[] pixels = (reusablePixelBuffer != null && reusablePixelBuffer.Length >= requiredLength)
+            ? reusablePixelBuffer
+            : new uint[requiredLength];
+        uint[] palette = GetAlchemyColorPalette(colors);
+
+        // Reduced Intensity, Smooth Mathematical Julia Set parameters C(t, audio)
+        float timeF = (float)time;
+        float cr = -0.725f + (mid * 0.05f) * MathF.Cos(0.35f * timeF) + (bass * 0.02f) * MathF.Cos(0.8f * timeF);
+        float ci = 0.270f + (treble * 0.04f) * MathF.Sin(0.45f * timeF) + (bass * 0.02f) * MathF.Sin(0.7f * timeF);
+        float zoom = 1.32f / (1.0f + (bass * 0.25f));
+        float aspect = (float)width / height;
+        int colorShift = (int)(time * 14.0 + treble * 60.0) & 255;
+        float invHalfW = 1.0f / (width * 0.5f);
+        float invHalfH = 1.0f / (height * 0.5f);
+
+        System.Threading.Tasks.Parallel.For(0, height, y =>
+        {
+            float zi = ((y - height * 0.5f) * invHalfH) * zoom;
+            int rowOffset = y * width;
+
+            for (int x = 0; x < width; x++)
+            {
+                float zr = ((x - width * 0.5f) * invHalfW) * zoom * aspect;
+
+                float r = zr;
+                float i = zi;
+                int iter = 0;
+                const int maxIter = 16;
+                float minTrap = 1e10f;
+
+                while (iter < maxIter && (r * r + i * i) < 4.0f)
+                {
+                    float r2 = r * r - i * i + cr;
+                    float i2 = 2.0f * r * i + ci;
+                    r = r2;
+                    i = i2;
+
+                    float distSq = r * r + i * i;
+                    if (distSq < minTrap) minTrap = distSq;
+
+                    iter++;
+                }
+
+                if (iter >= maxIter)
+                {
+                    pixels[rowOffset + x] = 0xFF04040A; // Deep dark nebula core
+                }
+                else
+                {
+                    int index = (int)(iter * 7 + MathF.Sqrt(minTrap) * 36.0f + colorShift) & 255;
+                    pixels[rowOffset + x] = palette[index];
+                }
+            }
+        });
+
+        bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+    }
+
+    private static readonly uint[] FallbackCoverPixels = [0xFF406090u];
+    private static (
+        WeakReference<ImageSource>? SourceRef,
+        WeakReference<uint[]>? PixelsRef,
+        int Width,
+        int Height) _extractedPixelsCache;
+
+    internal static uint[] ExtractBitmapPixels(ImageSource? imageSource, out int width, out int height)
+    {
+        width = 1;
+        height = 1;
+        if (imageSource is not BitmapSource bitmapSource)
+        {
+            return FallbackCoverPixels;
+        }
+
+        if (_extractedPixelsCache.SourceRef != null &&
+            _extractedPixelsCache.SourceRef.TryGetTarget(out var cachedSource) &&
+            ReferenceEquals(cachedSource, imageSource) &&
+            _extractedPixelsCache.PixelsRef != null &&
+            _extractedPixelsCache.PixelsRef.TryGetTarget(out uint[]? cachedPixels))
+        {
+            width = _extractedPixelsCache.Width;
+            height = _extractedPixelsCache.Height;
+            return cachedPixels;
+        }
+
+        try
+        {
+            var resized = new TransformedBitmap(bitmapSource, new ScaleTransform(
+                256.0 / bitmapSource.PixelWidth,
+                256.0 / bitmapSource.PixelHeight));
+
+            int stride = 256 * 4;
+            var formatConverted = new FormatConvertedBitmap(resized, PixelFormats.Bgra32, null, 0);
+            uint[] pixels = new uint[256 * 256];
+            formatConverted.CopyPixels(pixels, stride, 0);
+
+            _extractedPixelsCache = (
+                new WeakReference<ImageSource>(imageSource),
+                new WeakReference<uint[]>(pixels),
+                256,
+                256);
+            width = 256;
+            height = 256;
+            return pixels;
+        }
+        catch
+        {
+            return FallbackCoverPixels;
+        }
+    }
+
+    internal static void RenderCoverArtJuliaFractalFrame(
+        WriteableBitmap targetBitmap,
+        uint[] coverPixels,
+        int artW,
+        int artH,
+        double time,
+        double rotationAngle,
+        float bass,
+        float mid,
+        float treble,
+        int segmentCount,
+        uint[]? reusablePixelBuffer = null)
+    {
+        if (coverPixels == null || coverPixels.Length == 0) return;
+
+        int width = targetBitmap.PixelWidth;
+        int height = targetBitmap.PixelHeight;
+        if (width <= 0 || height <= 0) return;
+
+        int stride = width * 4;
+        int requiredLength = width * height;
+        uint[] pixels = (reusablePixelBuffer != null && reusablePixelBuffer.Length >= requiredLength)
+            ? reusablePixelBuffer
+            : new uint[requiredLength];
+
+        float timeF = (float)time;
+        float wave1 = MathF.Cos(0.45f * timeF + bass * 1.5f);
+        float wave2 = MathF.Sin(0.75f * timeF + mid * 2.0f);
+        float wave3 = MathF.Cos(1.10f * timeF + treble * 2.5f);
+
+        float cr = -0.745f + 0.045f * wave1 + (mid * 0.04f) * wave2;
+        float ci = 0.186f + 0.045f * wave2 + (treble * 0.04f) * wave3;
+        float zoom = 1.25f / (1.0f + (bass * 0.22f));
+        float aspect = (float)width / height;
+        float segmentAngle = (2.0f * MathF.PI) / segmentCount;
+        float rotRad = (float)(rotationAngle * Math.PI / 180.0);
+        float invHalfW = 1.0f / (width * 0.5f);
+        float invHalfH = 1.0f / (height * 0.5f);
+
+        float distortionStrength = 0.18f + (bass * 0.15f) + (mid * 0.08f);
+        float vibrance = 1.15f + (mid * 0.20f) + (treble * 0.15f);
+        float alphaFactor = 0.58f * (0.85f + bass * 0.25f);
+
+        System.Threading.Tasks.Parallel.For(0, height, y =>
+        {
+            float ny = ((y - height * 0.5f) * invHalfH);
+            int rowOffset = y * width;
+
+            for (int x = 0; x < width; x++)
+            {
+                float nx = ((x - width * 0.5f) * invHalfW);
+
+                // 1. Angular kaleidoscope star symmetry fold with procedural per-pixel rotation and subtle spiral morphing
+                float angle = MathF.Atan2(ny, nx * aspect) + rotRad;
+                float radius = MathF.Sqrt(nx * nx + ny * ny);
+
+                float spiralShift = 0.14f * MathF.Sin(0.35f * timeF + radius * 1.5f) * (1.0f + mid * 0.6f);
+                float foldedAngle = MathF.Abs(((angle + spiralShift) % segmentAngle) - (segmentAngle * 0.5f));
+                float zr0 = (radius * MathF.Cos(foldedAngle)) * zoom;
+                float zi0 = (radius * MathF.Sin(foldedAngle)) * zoom;
+
+                // 2. Compute 1-step Julia set perturbation Z_1 = Z_0^2 + C
+                float zr1 = zr0 * zr0 - zi0 * zi0 + cr;
+                float zi1 = 2.0f * zr0 * zi0 + ci;
+
+                // 3. Controlled blend between unperturbed Z0 and Julia perturbed Z1
+                float finalZr = zr0 + distortionStrength * (zr1 - zr0);
+                float finalZi = zi0 + distortionStrength * (zi1 - zi0);
+
+                // 4. Polar Mandala Texture Sampling (radial star rays for u, concentric rings for v)
+                float distFractal = MathF.Sqrt(finalZr * finalZr + finalZi * finalZi);
+                float angleFractal = MathF.Atan2(finalZi, finalZr);
+
+                float rawU = MathF.Abs((angleFractal / (MathF.PI * 0.5f)) + (timeF * 0.05f));
+                float u = ((int)rawU % 2 == 0) ? rawU % 1.0f : 1.0f - (rawU % 1.0f);
+
+                float rawV = distFractal * 0.65f + 0.12f * MathF.Sin(angle * segmentCount * 0.5f);
+                float absV = MathF.Abs(rawV);
+                float v = ((int)absV % 2 == 0) ? absV % 1.0f : 1.0f - (absV % 1.0f);
+
+                u = Math.Clamp(u, 0.001f, 0.999f);
+                v = Math.Clamp(v, 0.001f, 0.999f);
+
+                int texX = (int)(u * artW);
+                int texY = (int)(v * artH);
+                int texIdx = Math.Clamp((texY * artW) + texX, 0, coverPixels.Length - 1);
+
+                uint sampledColor = coverPixels[texIdx];
+
+                // 5. Smooth radial falloff before bitmap rectangular boundary to eliminate square edges
+                float edgeFade = 1.0f;
+                if (radius > 0.65f)
+                {
+                    float tFade = Math.Clamp((0.95f - radius) / (0.95f - 0.65f), 0.0f, 1.0f);
+                    edgeFade = tFade * tFade * (3.0f - 2.0f * tFade); // Smoothstep radial fade to 0
+                }
+
+                byte origA = (byte)((sampledColor >> 24) & 0xFF);
+                byte origR = (byte)((sampledColor >> 16) & 0xFF);
+                byte origG = (byte)((sampledColor >> 8) & 0xFF);
+                byte origB = (byte)(sampledColor & 0xFF);
+
+                // Vibrance boost (1.15x to 1.35x based on audio dynamics)
+                float luminance = 0.299f * origR + 0.587f * origG + 0.114f * origB;
+
+                byte r = (byte)Math.Clamp((luminance + (origR - luminance) * vibrance) * 1.05f, 0f, 255f);
+                byte g = (byte)Math.Clamp((luminance + (origG - luminance) * vibrance) * 1.05f, 0f, 255f);
+                byte b = (byte)Math.Clamp((luminance + (origB - luminance) * vibrance) * 1.05f, 0f, 255f);
+
+                byte a = (byte)(origA * alphaFactor * edgeFade);
+                pixels[rowOffset + x] = ((uint)a << 24) | ((uint)r << 16) | ((uint)g << 8) | b;
+            }
+        });
+
+        targetBitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+    }
+
+    private static (BackdropColors Colors, uint[] Palette) _cachedPalette;
+
+    private static uint[] GetAlchemyColorPalette(BackdropColors colors)
+    {
+        if (_cachedPalette.Palette != null && _cachedPalette.Colors.Equals(colors))
+        {
+            return _cachedPalette.Palette;
+        }
+
+        uint[] palette = new uint[256];
+        Color c1 = colors.Primary;
+        Color c2 = colors.Accent;
+        Color c3 = colors.Secondary;
+
+        for (int i = 0; i < 256; i++)
+        {
+            double t = i / 256.0;
+            Color cur;
+            if (t < 0.333)
+            {
+                cur = InterpolateColor(c1, c2, t / 0.333);
+            }
+            else if (t < 0.666)
+            {
+                cur = InterpolateColor(c2, c3, (t - 0.333) / 0.333);
+            }
+            else
+            {
+                cur = InterpolateColor(c3, c1, (t - 0.666) / 0.334);
+            }
+
+            byte r = (byte)(cur.R * 0.55);
+            byte g = (byte)(cur.G * 0.55);
+            byte b = (byte)(cur.B * 0.55);
+            palette[i] = 0xFF000000u | ((uint)r << 16) | ((uint)g << 8) | b;
+        }
+
+        _cachedPalette = (colors, palette);
+        return palette;
+    }
+
+    private static Color InterpolateColor(Color c1, Color c2, double amount)
+    {
+        amount = Math.Clamp(amount, 0.0, 1.0);
+        byte r = (byte)(c1.R + ((c2.R - c1.R) * amount));
+        byte g = (byte)(c1.G + ((c2.G - c1.G) * amount));
+        byte b = (byte)(c1.B + ((c2.B - c1.B) * amount));
+        return Color.FromRgb(r, g, b);
+    }
+
+
+    private static void DrawAlchemyGeometry(
+        DrawingContext dc,
+        Point center,
+        double radius,
+        int segmentCount,
+        BackdropColors colors,
+        MediaBackdropSurface surface)
+    {
+        double segmentAngle = 360.0 / segmentCount;
+        double minimumDimension = Math.Min(
+            Math.Max(1, center.X * 2),
+            Math.Max(1, center.Y * 2));
+        double rayThickness = Math.Max(
+            surface == MediaBackdropSurface.Taskbar ? 0.8 : 1.1,
+            minimumDimension / 310.0);
+        double ringThickness = Math.Max(0.7, rayThickness * 0.72);
+
+        // Draw main and interstitial fractal rays
+        for (int index = 0; index < segmentCount; index++)
+        {
+            double mainAngle = -90 + (index * segmentAngle);
+            Color startColor = (index & 1) == 0 ? colors.Accent : colors.Secondary;
+            Color endColor = (index & 1) == 0 ? colors.Secondary : colors.Accent;
+
+            var rayBrush = new LinearGradientBrush(
+                WithAlpha(startColor, 238),
+                WithAlpha(endColor, 34),
+                mainAngle);
+            rayBrush.Freeze();
+            var rayPen = new Pen(rayBrush, rayThickness);
+            rayPen.Freeze();
+
+            dc.DrawLine(
+                rayPen,
+                center,
+                PointOnCircle(center, radius * 0.96, mainAngle));
+
+            // Interstitial secondary ray for fractal lattice density
+            double halfAngle = mainAngle + (segmentAngle * 0.5);
+            var subRayBrush = new LinearGradientBrush(
+                WithAlpha(colors.Primary, 140),
+                WithAlpha(colors.Accent, 18),
+                halfAngle);
+            subRayBrush.Freeze();
+            var subRayPen = new Pen(subRayBrush, rayThickness * 0.65);
+            subRayPen.Freeze();
+
+            dc.DrawLine(
+                subRayPen,
+                PointOnCircle(center, radius * 0.15, halfAngle),
+                PointOnCircle(center, radius * 0.88, halfAngle));
+        }
+
+        // Draw multi-layered fractal rings and star mandalas
+        double[] ringScales = [0.18, 0.34, 0.56, 0.82];
+        for (int ringIndex = 0; ringIndex < ringScales.Length; ringIndex++)
+        {
+            Color color = (ringIndex & 1) == 0 ? colors.Secondary : colors.Accent;
+            var ringBrush = new SolidColorBrush(WithAlpha(
+                color,
+                (byte)(190 - (ringIndex * 28))));
+            ringBrush.Freeze();
+            var ringPen = new Pen(ringBrush, ringThickness);
+            ringPen.Freeze();
+
+            bool isStarRing = (ringIndex & 1) == 0;
+            var polygon = new StreamGeometry();
+            using (StreamGeometryContext context = polygon.Open())
+            {
+                int pointCount = isStarRing ? segmentCount * 2 : segmentCount;
+                double stepAngle = 360.0 / pointCount;
+
+                for (int index = 0; index < pointCount; index++)
+                {
+                    double angularOffset = (ringIndex & 1) == 0 ? 0 : segmentAngle * 0.5;
+                    double currentRadius = radius * ringScales[ringIndex];
+
+                    if (isStarRing && (index & 1) == 1)
+                    {
+                        currentRadius *= 0.68; // Inner star vertex radius
+                    }
+
+                    Point point = PointOnCircle(
+                        center,
+                        currentRadius,
+                        -90 + angularOffset + (index * stepAngle));
+
+                    if (index == 0)
+                    {
+                        context.BeginFigure(
+                            point,
+                            isFilled: false,
+                            isClosed: true);
+                    }
+                    else
+                    {
+                        context.LineTo(
+                            point,
+                            isStroked: true,
+                            isSmoothJoin: false);
+                    }
+                }
+            }
+            polygon.Freeze();
+            dc.DrawGeometry(null, ringPen, polygon);
+        }
+
+        DrawRadialGlow(
+            dc,
+            center,
+            minimumDimension * 0.12,
+            minimumDimension * 0.12,
+            colors.Accent,
+            210,
+            72);
+
+        var coreBrush = new SolidColorBrush(WithAlpha(colors.Secondary, 230));
+        coreBrush.Freeze();
+        dc.DrawEllipse(
+            coreBrush,
+            null,
+            center,
+            Math.Max(2, minimumDimension * 0.012),
+            Math.Max(2, minimumDimension * 0.012));
+    }
+
+    private static void DrawAlchemyReadabilityVignette(
+        DrawingContext dc,
+        Wpf.Ui.Appearance.ApplicationTheme theme,
+        int width,
+        int height)
+    {
+        bool isDark = theme == Wpf.Ui.Appearance.ApplicationTheme.Dark;
+        Color edgeColor = isDark
+            ? Color.FromRgb(2, 2, 7)
+            : Color.FromRgb(255, 255, 255);
+        var vignette = new RadialGradientBrush
+        {
+            Center = new Point(0.5, 0.5),
+            GradientOrigin = new Point(0.5, 0.5),
+            RadiusX = 0.72,
+            RadiusY = 0.78
+        };
+        vignette.GradientStops.Add(
+            new GradientStop(WithAlpha(edgeColor, 0), 0.28));
+        vignette.GradientStops.Add(
+            new GradientStop(
+                WithAlpha(edgeColor, isDark ? (byte)38 : (byte)28),
+                0.62));
+        vignette.GradientStops.Add(
+            new GradientStop(
+                WithAlpha(edgeColor, isDark ? (byte)158 : (byte)132),
+                1));
+        vignette.Freeze();
+
+        dc.DrawRectangle(
+            vignette,
+            null,
+            new Rect(0, 0, width, height));
+    }
+
+    private static Point PointOnCircle(
+        Point center,
+        double radius,
+        double angleDegrees)
+    {
+        double angleRadians = angleDegrees * Math.PI / 180.0;
+        return new Point(
+            center.X + (Math.Cos(angleRadians) * radius),
+            center.Y + (Math.Sin(angleRadians) * radius));
+    }
+
     private static void DrawBackdropBase(
         DrawingContext dc,
         ImageSource? imageSource,
         BackdropColors colors,
+        MediaBackdropSurface surface,
         int width,
         int height,
-        double artworkOpacity)
+        int optionIndex)
     {
         var theme = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme();
         var baseColor = theme == Wpf.Ui.Appearance.ApplicationTheme.Dark
-            ? Color.FromRgb(21, 21, 25)
+            ? Color.FromRgb(42, 44, 56)
             : Color.FromRgb(238, 238, 244);
 
         var baseBrush = new SolidColorBrush(baseColor);
@@ -444,11 +1225,12 @@ public static class MediaBackdropStyleService
 
         if (imageSource != null)
         {
-            DrawImageUniformToFill(
+            DrawArtworkComposition(
                 dc,
                 imageSource,
+                surface,
                 new Rect(0, 0, width, height),
-                artworkOpacity);
+                ResolveArtworkComposition(optionIndex, surface));
         }
 
         var tint = new LinearGradientBrush
@@ -502,7 +1284,12 @@ public static class MediaBackdropStyleService
         int width = Math.Clamp((int)Math.Ceiling(targetWidth), 16, 4096);
         int height = Math.Clamp((int)Math.Ceiling(targetHeight), 16, 4096);
 
-        return (QuantizeSize(width), QuantizeSize(height));
+        // Home uses a generated bitmap at its exact final dimensions.  This
+        // leaves the centered crop to the internal artwork brush and avoids a
+        // second UniformToFill crop by the Image control after a narrow resize.
+        return surface == MediaBackdropSurface.Home
+            ? (width, height)
+            : (QuantizeSize(width), QuantizeSize(height));
     }
 
     private static int QuantizeSize(int value)
@@ -576,13 +1363,23 @@ public static class MediaBackdropStyleService
         return swatches;
     }
 
-    private static BackdropColors ExtractBackdropColors(ImageSource? imageSource)
+    private static (WeakReference<ImageSource>? SourceRef, BackdropColors Colors) _extractedColorsCache;
+
+    internal static BackdropColors ExtractBackdropColors(ImageSource? imageSource)
     {
         if (imageSource is not BitmapSource bitmapSource)
         {
             return GetFallbackColors();
         }
 
+        if (_extractedColorsCache.SourceRef != null &&
+            _extractedColorsCache.SourceRef.TryGetTarget(out var cachedSource) &&
+            ReferenceEquals(cachedSource, imageSource))
+        {
+            return _extractedColorsCache.Colors;
+        }
+
+        byte[]? rentedPixels = null;
         try
         {
             BitmapSource finalSource = bitmapSource;
@@ -606,7 +1403,8 @@ public static class MediaBackdropStyleService
             int width = formattedBitmap.PixelWidth;
             int height = formattedBitmap.PixelHeight;
             int stride = width * 4;
-            byte[] pixels = new byte[Math.Max(0, height * stride)];
+            int pixelLength = Math.Max(0, height * stride);
+            byte[] pixels = rentedPixels = ArrayPool<byte>.Shared.Rent(pixelLength);
             formattedBitmap.CopyPixels(pixels, stride, 0);
 
             int stepX = Math.Max(1, width / 56);
@@ -668,11 +1466,20 @@ public static class MediaBackdropStyleService
                     : ShiftHue(primary, -34);
             }
 
-            return new BackdropColors(primary, secondary, accent);
+            var resultColors = new BackdropColors(primary, secondary, accent);
+            _extractedColorsCache = (new WeakReference<ImageSource>(imageSource), resultColors);
+            return resultColors;
         }
         catch
         {
             return GetFallbackColors();
+        }
+        finally
+        {
+            if (rentedPixels != null)
+            {
+                ArrayPool<byte>.Shared.Return(rentedPixels);
+            }
         }
     }
 
@@ -807,7 +1614,9 @@ public static class MediaBackdropStyleService
 
     private static Brush? GetOpacityMask(
         MediaBackdropMaskKind maskKind,
-        MediaBackdropSurface surface)
+        MediaBackdropSurface surface,
+        double targetWidth = 0,
+        double targetHeight = 0)
     {
         if (surface == MediaBackdropSurface.Taskbar ||
             maskKind == MediaBackdropMaskKind.None)
@@ -815,40 +1624,99 @@ public static class MediaBackdropStyleService
             return null;
         }
 
-        Brush mask = maskKind switch
+        return maskKind switch
         {
-            MediaBackdropMaskKind.CoverGlow => new RadialGradientBrush
-            {
-                Center = surface == MediaBackdropSurface.Home
-                    ? new Point(0.30, 0.54)
-                    : new Point(0.28, 0.52),
-                GradientOrigin = surface == MediaBackdropSurface.Home
-                    ? new Point(0.30, 0.54)
-                    : new Point(0.28, 0.52),
-                RadiusX = 0.72,
-                RadiusY = 0.82,
-                GradientStops =
-                {
-                    new GradientStop(Colors.White, 0),
-                    new GradientStop(Color.FromArgb(220, 255, 255, 255), 0.48),
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 1)
-                }
-            },
-            MediaBackdropMaskKind.RisingGlow => new LinearGradientBrush
-            {
-                StartPoint = new Point(0.5, 1),
-                EndPoint = new Point(0.5, 0),
-                GradientStops =
-                {
-                    new GradientStop(Colors.White, 0),
-                    new GradientStop(Color.FromArgb(210, 255, 255, 255), 0.42),
-                    new GradientStop(Color.FromArgb(35, 255, 255, 255), 0.82),
-                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 1)
-                }
-            },
+            MediaBackdropMaskKind.CoverGlow => surface == MediaBackdropSurface.Home
+                ? PageBackdropPositionService.CreateResponsiveHomePageOpacityMask(targetWidth)
+                : CoverGlowFlyoutOpacityMask,
+            MediaBackdropMaskKind.RisingGlow => RisingGlowOpacityMask,
             _ => throw new ArgumentOutOfRangeException(nameof(maskKind))
         };
+    }
 
+    private static void DrawArtworkComposition(
+        DrawingContext dc,
+        ImageSource source,
+        MediaBackdropSurface surface,
+        Rect targetRect,
+        BackdropArtworkComposition composition)
+    {
+        if (composition.FillOpacity > 0)
+        {
+            ImageBrush fillBrush = surface == MediaBackdropSurface.Taskbar
+                ? CreateImageBrush(source, Stretch.UniformToFill)
+                : PageBackdropPositionService.CreateCenteredFillBrush(source);
+            dc.PushOpacity(composition.FillOpacity);
+            dc.DrawRectangle(fillBrush, null, targetRect);
+            dc.Pop();
+        }
+
+        if (composition.ContainedOpacity <= 0 || composition.ContainedScale <= 0)
+        {
+            return;
+        }
+
+        (double sourceWidth, double sourceHeight) = ResolveImageDimensions(source);
+        Rect artworkRect = PageBackdropPositionService.CalculateCenteredArtworkRect(
+            sourceWidth,
+            sourceHeight,
+            targetRect,
+            composition.ContainedScale);
+        if (artworkRect.IsEmpty)
+        {
+            return;
+        }
+
+        dc.PushOpacity(composition.ContainedOpacity);
+        dc.DrawImage(source, artworkRect);
+        dc.Pop();
+    }
+
+    private static (double Width, double Height) ResolveImageDimensions(ImageSource source)
+    {
+        if (source is BitmapSource bitmap && bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0)
+        {
+            return (bitmap.PixelWidth, bitmap.PixelHeight);
+        }
+
+        double width = double.IsFinite(source.Width) && source.Width > 0 ? source.Width : 1;
+        double height = double.IsFinite(source.Height) && source.Height > 0 ? source.Height : 1;
+        return (width, height);
+    }
+
+    private static Brush BuildCoverGlowFlyoutOpacityMask()
+    {
+        var mask = new RadialGradientBrush
+        {
+            Center = new Point(0.28, 0.54),
+            GradientOrigin = new Point(0.28, 0.54),
+            RadiusX = 0.72,
+            RadiusY = 0.82,
+            GradientStops =
+            {
+                new GradientStop(Colors.White, 0),
+                new GradientStop(Color.FromArgb(220, 255, 255, 255), 0.48),
+                new GradientStop(Color.FromArgb(0, 255, 255, 255), 1)
+            }
+        };
+        mask.Freeze();
+        return mask;
+    }
+
+    private static Brush BuildRisingGlowOpacityMask()
+    {
+        var mask = new LinearGradientBrush
+        {
+            StartPoint = new Point(0.5, 1),
+            EndPoint = new Point(0.5, 0),
+            GradientStops =
+            {
+                new GradientStop(Colors.White, 0),
+                new GradientStop(Color.FromArgb(210, 255, 255, 255), 0.42),
+                new GradientStop(Color.FromArgb(35, 255, 255, 255), 0.82),
+                new GradientStop(Color.FromArgb(0, 255, 255, 255), 1)
+            }
+        };
         mask.Freeze();
         return mask;
     }

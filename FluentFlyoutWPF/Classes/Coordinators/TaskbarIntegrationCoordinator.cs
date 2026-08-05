@@ -21,10 +21,10 @@ public class TaskbarIntegrationCoordinator : IDisposable
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly ILibraryService _libraryService;
     private readonly PlaybackAccentColorService _accentColorService;
-    private TaskbarWindow? _taskbarWindow;
+    private ITaskbarWindowHost? _taskbarWindow;
     private Action<SolidColorBrush?, bool> _applyAccent = static (_, _) => { };
 
-    public TaskbarWindow? TaskbarWindow => _taskbarWindow;
+    public ITaskbarWindowHost? TaskbarWindow => _taskbarWindow;
 
     public TaskbarIntegrationCoordinator(
         IWindowManager windowManager,
@@ -90,30 +90,28 @@ public class TaskbarIntegrationCoordinator : IDisposable
     {
         if (_taskbarWindow is not null)
         {
-            _taskbarWindow.ViewModel.IsExplorerRestarting = isRestarting;
+            _taskbarWindow.SetExplorerRestarting(isRestarting);
         }
     }
 
     public Task UpdateTaskbarAsync()
     {
-        TaskbarWindow? taskbarWindow = _taskbarWindow;
+        ITaskbarWindowHost? taskbarWindow = _taskbarWindow;
         if (taskbarWindow is null)
         {
             return Task.CompletedTask;
         }
 
-        if (!taskbarWindow.Dispatcher.CheckAccess())
+        if (!taskbarWindow.HasThreadAccess())
         {
-            return taskbarWindow.Dispatcher.InvokeAsync(
-                    () => UpdateTaskbarOnUiThreadAsync(taskbarWindow))
-                .Task
-                .Unwrap();
+            return taskbarWindow.InvokeAsync(
+                () => UpdateTaskbarOnUiThreadAsync(taskbarWindow));
         }
 
         return UpdateTaskbarOnUiThreadAsync(taskbarWindow);
     }
 
-    private async Task UpdateTaskbarOnUiThreadAsync(TaskbarWindow taskbarWindow)
+    private async Task UpdateTaskbarOnUiThreadAsync(ITaskbarWindowHost taskbarWindow)
     {
         if (!ReferenceEquals(_taskbarWindow, taskbarWindow))
         {
@@ -131,8 +129,7 @@ public class TaskbarIntegrationCoordinator : IDisposable
                     GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing : 
                     GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused;
                 
-                if (track.AlbumArt == null && !string.IsNullOrEmpty(track.AlbumArtPath))
-                    track.AlbumArt = _libraryService.GetAlbumArt(track, 400);
+                BitmapImage? artwork = _libraryService.GetAlbumArt(track, 400);
 
                 var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
                     PlaybackSourceKind.Internal,
@@ -140,17 +137,17 @@ public class TaskbarIntegrationCoordinator : IDisposable
                     track.Title,
                     track.Artist ?? string.Empty,
                     null,
-                    track.AlbumArt);
+                    artwork);
 
                 if (!colorResult.IsCurrent)
                     return;
 
                 _applyAccent(colorResult.AccentBrush, true);
                 
-                await taskbarWindow.ViewModel.UpdatePlaybackAsync(
+                await taskbarWindow.UpdatePlaybackAsync(
                     track.Title,
                     track.FullArtistDisplay,
-                    track.AlbumArt,
+                    artwork,
                     playbackStatus,
                     null);
                 return;
@@ -181,7 +178,7 @@ public class TaskbarIntegrationCoordinator : IDisposable
 
                 var thumbnail = await BitmapHelper.GetThumbnailAsync(songInfo.Thumbnail);
                 _applyAccent(colorResult.AccentBrush, true);
-                await taskbarWindow.ViewModel.UpdatePlaybackAsync(
+                await taskbarWindow.UpdatePlaybackAsync(
                     songInfo.Title,
                     songInfo.Artist,
                     thumbnail,
@@ -196,7 +193,7 @@ public class TaskbarIntegrationCoordinator : IDisposable
         }
 
         // If no media is found, clear the taskbar widget
-        await taskbarWindow.ViewModel.UpdatePlaybackAsync(
+        await taskbarWindow.UpdatePlaybackAsync(
             "-",
             "-",
             null,

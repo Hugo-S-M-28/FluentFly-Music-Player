@@ -16,4 +16,5 @@ public interface ISettingsService
         throw new NotSupportedException("This settings source is read-only.");
     void Save();
     void Save(string? filePath) => Save();
+    Task SaveAsync(string? filePath = null) => Task.Run(() => Save(filePath));
 }

@@ -32,8 +32,6 @@ public sealed class NextUpCoordinator : IDisposable
     private bool _isClosing;
     private string _currentKey = string.Empty;
     private string _pendingKey = string.Empty;
-    private string _pendingTitle = string.Empty;
-    private string _pendingArtist = string.Empty;
     private BitmapImage? _pendingThumbnail;
 
     public NextUpCoordinator(
@@ -81,12 +79,7 @@ public sealed class NextUpCoordinator : IDisposable
             return;
         }
 
-        var thumbnail = upcomingTrack.AlbumArt;
-        if (thumbnail == null && !string.IsNullOrEmpty(upcomingTrack.AlbumArtPath))
-        {
-            thumbnail = _libraryService.GetAlbumArt(upcomingTrack, 400);
-            upcomingTrack.AlbumArt = thumbnail;
-        }
+        var thumbnail = _libraryService.GetAlbumArt(upcomingTrack, 400);
 
         string key = BuildKey("Internal", "Internal", upcomingTrack.Title, upcomingTrack.Artist, upcomingTrack.FilePath);
 
@@ -117,8 +110,6 @@ public sealed class NextUpCoordinator : IDisposable
             if (allowPending)
             {
                 _pendingKey = key;
-                _pendingTitle = title;
-                _pendingArtist = artist;
                 _pendingThumbnail = thumbnail;
                 Logger.Debug($"NextUp: saved pending external now-playing request for {_pendingKey}.");
             }
@@ -322,8 +313,6 @@ public sealed class NextUpCoordinator : IDisposable
     private void ClearPending()
     {
         _pendingKey = string.Empty;
-        _pendingTitle = string.Empty;
-        _pendingArtist = string.Empty;
         _pendingThumbnail = null;
     }
 

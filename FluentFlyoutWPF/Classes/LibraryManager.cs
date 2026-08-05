@@ -16,6 +16,7 @@ public class LibraryManager : IDisposable
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly ISettingsService _settingsService;
     private readonly Lazy<IPlaybackService> _playbackService;
+    private readonly IArtworkCache _artworkCache;
     private readonly List<FileSystemWatcher> _watchers = new();
     private bool _isScanning;
     private readonly SemaphoreSlim _scanSemaphore = new(1, 1);
@@ -29,10 +30,12 @@ public class LibraryManager : IDisposable
 
     public LibraryManager(
         ISettingsService settingsService,
-        Lazy<IPlaybackService> playbackService)
+        Lazy<IPlaybackService> playbackService,
+        IArtworkCache artworkCache)
     {
         _settingsService = settingsService;
         _playbackService = playbackService;
+        _artworkCache = artworkCache;
     }
 
     public BulkObservableCollection<TrackModel> Tracks { get; } = new();
@@ -43,7 +46,6 @@ public class LibraryManager : IDisposable
     public event EventHandler<TrackModel>? TrackLyricsUpdated;
 
     private readonly Dictionary<string, List<string>> _albumArtCache = new();
-    private readonly string[] _supportedExtensions = AudioReaderFactory.GetSupportedExtensions();
     private readonly HashSet<string> _supportedExtensionsSet = new(
         AudioReaderFactory.GetSupportedExtensions().Select(ext => ext.ToLowerInvariant()),
         StringComparer.OrdinalIgnoreCase
@@ -456,7 +458,6 @@ public class LibraryManager : IDisposable
                 Duration = duration,
                 TrackNumber = trackNumber,
                 Genre = genre,
-                Lyrics = file.Tag?.Lyrics ?? string.Empty,
                 HasLyrics = !string.IsNullOrWhiteSpace(file.Tag?.Lyrics),
                 FileModifiedUtcTicks = File.GetLastWriteTimeUtc(filePath).Ticks
             };
@@ -667,7 +668,6 @@ public class LibraryManager : IDisposable
                 await File.WriteAllTextAsync(lrcPath, lyricsText, System.Text.Encoding.UTF8);
             }
 
-            track.Lyrics = lyricsText;
             track.HasLyrics = !string.IsNullOrWhiteSpace(lyricsText);
             track.FileModifiedUtcTicks = File.GetLastWriteTimeUtc(track.FilePath).Ticks;
             
@@ -718,11 +718,6 @@ public class LibraryManager : IDisposable
     private string GetAlbumKey(string artist, string album)
     {
         return $"{artist.ToLowerInvariant()}::{album.ToLowerInvariant()}";
-    }
-
-    public void RebuildAlbumsAndArtists()
-    {
-        _ = RefreshDerivedCollectionsAsync();
     }
 
     private async Task RefreshDerivedCollectionsAsync()
@@ -822,150 +817,7 @@ public class LibraryManager : IDisposable
         if (string.IsNullOrEmpty(artPath) || !File.Exists(artPath))
             return null;
 
-        return GetBitmapImageFromFile(artPath, decodeWidth);
-    }
-
-    private BitmapImage? GetBitmapImageFromFile(string path, int decodeWidth = 0)
-    {
-        try
-        {
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            
-            if (decodeWidth > 0)
-            {
-                image.DecodePixelWidth = decodeWidth;
-            }
-            
-            image.UriSource = new Uri(path);
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn(ex, "Failed to load album art image");
-            return null;
-        }
-    }
-
-    private BitmapImage? GetBitmapImage(byte[]? imageData, int decodeWidth = 0)
-    {
-        if (imageData == null || imageData.Length == 0) return null;
-
-        try
-        {
-            using var mem = new MemoryStream(imageData);
-            mem.Position = 0;
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            
-            if (decodeWidth > 0)
-            {
-                image.DecodePixelWidth = decodeWidth;
-            }
-            
-            image.StreamSource = mem;
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn(ex, "Failed to load album art image");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Search tracks by title, artist, or album
-    /// </summary>
-    public IEnumerable<TrackModel> SearchTracks(string query)
-    {
-        if (string.IsNullOrWhiteSpace(query)) return Tracks;
-
-        query = query.ToLowerInvariant();
-        return Tracks.Where(t =>
-            t.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-            t.Artist.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-            t.Album.Contains(query, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>
-    /// Get tracks by artist
-    /// </summary>
-    public IEnumerable<TrackModel> GetTracksByArtist(string artist)
-    {
-        return Tracks.Where(t =>
-            t.Artist.Equals(artist, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>
-    /// Get tracks by album
-    /// </summary>
-    public IEnumerable<TrackModel> GetTracksByAlbum(string artist, string album)
-    {
-        return Tracks.Where(t =>
-            t.Artist.Equals(artist, StringComparison.OrdinalIgnoreCase) &&
-            t.Album.Equals(album, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>
-    /// Get sorted tracks
-    /// </summary>
-    public IEnumerable<TrackModel> GetSortedTracks(string sortBy, bool ascending = true)
-    {
-        var sorted = sortBy.ToLowerInvariant() switch
-        {
-            "title" => Tracks.OrderBy(t => t.Title),
-            "artist" => Tracks.OrderBy(t => t.Artist).ThenBy(t => t.Album).ThenBy(t => t.TrackNumber),
-            "album" => Tracks.OrderBy(t => t.Album).ThenBy(t => t.TrackNumber),
-            "duration" => Tracks.OrderBy(t => t.Duration),
-            "dateadded" => Tracks.OrderBy(t => t.FileModifiedUtcTicks),
-            _ => Tracks.OrderBy(t => t.Title)
-        };
-
-        return ascending ? sorted : sorted.Reverse();
-    }
-
-    /// <summary>
-    /// Get all tracks as a list (for queue creation)
-    /// </summary>
-    public List<TrackModel> GetAllTracks()
-    {
-        return Tracks.ToList();
-    }
-
-    /// <summary>
-    /// Get track by index
-    /// </summary>
-    public TrackModel? GetTrack(int index)
-    {
-        if (index >= 0 && index < Tracks.Count)
-        {
-            return Tracks[index];
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// Get track index
-    /// </summary>
-    public int GetTrackIndex(TrackModel track)
-    {
-        if (track == null) return -1;
-        for (int i = 0; i < Tracks.Count; i++)
-        {
-            if (Tracks[i].FilePath == track.FilePath)
-            {
-                return i;
-            }
-        }
-        return -1;
+        return _artworkCache.GetFromFile(artPath, decodeWidth);
     }
 
     public bool IsPathExcluded(string path)
@@ -1131,7 +983,6 @@ public class LibraryManager : IDisposable
         target.Duration = source.Duration;
         target.TrackNumber = source.TrackNumber;
         target.Genre = source.Genre;
-        target.Lyrics = source.Lyrics;
         target.HasLyrics = source.HasLyrics;
         target.AlbumArtPath = source.AlbumArtPath;
         target.FileModifiedUtcTicks = source.FileModifiedUtcTicks;

@@ -1,4 +1,4 @@
-// Copyright © 2024-2026 The FluentFlyout Authors
+// Copyright Â© 2024-2026 The FluentFlyout Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using FluentFlyout.Classes;
@@ -34,8 +34,8 @@ public static class MonitorUtil
     {
         var info = new NativeMethods.MONITORINFOEX();
         info.cbSize = Marshal.SizeOf<NativeMethods.MONITORINFOEX>();
-        
-        if(GetMonitorInfo(hMonitor, ref info))
+
+        if (GetMonitorInfo(hMonitor, ref info))
         {
             MonitorInfo new_info = new MonitorInfo
             {
@@ -107,41 +107,6 @@ public static class MonitorUtil
             return displayDevice.DeviceString.Trim(); // "Eg: Dell U2720Q"
         }
         return "Unknown Monitor";
-    }
-
-    public static void UpdateMonitorList(ComboBox comboBox, Func<int> getSelectedIndex, Action<int> setSelectedIndex)
-    {
-        var monitors = GetMonitors();
-        comboBox.Items.Clear();
-
-        int savedIndex = getSelectedIndex();
-
-        bool resetToPrimary =
-            savedIndex >= monitors.Count ||
-            savedIndex < 0;
-
-        int selectedMonitor = savedIndex;
-
-        for (int i = 0; i < monitors.Count; i++)
-        {
-            var monitor = monitors[i];
-
-            string name = $"{i + 1} ({monitor.deviceName})";
-            string contentName = monitor.isPrimary ? $"* {name}" : $"{name}";
-
-            var cb = new ComboBoxItem
-            {
-                Content = contentName
-            };
-
-            if (resetToPrimary && monitor.isPrimary)
-                selectedMonitor = i;
-
-            comboBox.Items.Add(cb);
-        }
-
-        comboBox.SelectedIndex = selectedMonitor;
-        setSelectedIndex(selectedMonitor);
     }
 
     public static MonitorInfo GetMonitorWithCursor()

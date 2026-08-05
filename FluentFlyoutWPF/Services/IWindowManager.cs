@@ -9,13 +9,12 @@ namespace FluentFlyoutWPF.Services;
 
 public interface IWindowManager
 {
-    void ShowSettings(string? navigationPage = null);
-    void NavigateSettings(Type pageType);
+    void ShowSettings(SettingsSection section = SettingsSection.Home);
     void ShowEditTrack(TrackModel track, bool lyricsOnly = false);
     void ShowEqualizer();
     void ShowManageLibrary();
-    TaskbarWindow ShowTaskbarWindow();
-    TaskbarWindow RecreateTaskbarWindow();
+    ITaskbarWindowHost ShowTaskbarWindow();
+    ITaskbarWindowHost RecreateTaskbarWindow();
     NextUpWindow CreateNextUp(NextUpPresentation presentation);
     LockWindow GetOrCreateLockWindow();
 }

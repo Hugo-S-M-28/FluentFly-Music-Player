@@ -36,6 +36,13 @@
             <BooleanToVisibilityConverter x:Key="BoolToVisibleCollapsedConverter"/>
 
             <ContextMenu x:Key="PlaylistContextMenu">
+                <MenuItem Header="{DynamicResource Lib_ContextMenu_Play}"
+                          Command="{Binding PlacementTarget.Tag.PlayTrackCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                    <MenuItem.Icon>
+                        <ui:SymbolIcon Symbol="Play24"/>
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="{DynamicResource Playlist_PlayNext}"
                           Command="{Binding PlacementTarget.Tag.PlayNextCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                           CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
@@ -195,6 +202,11 @@
                     <DataTemplate DataType="{x:Type models:TrackModel}">
                         <Grid Margin="0,3"
                               Background="Transparent">
+                            <Grid.InputBindings>
+                                <MouseBinding MouseAction="LeftDoubleClick"
+                                              Command="{Binding DataContext.PlayTrackCommand, ElementName=RootCard}"
+                                              CommandParameter="{Binding}"/>
+                            </Grid.InputBindings>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <!-- Drag handle -->
@@ -276,22 +288,12 @@
                                            FontWeight="SemiBold"
                                            TextWrapping="Wrap"
                                            TextTrimming="CharacterEllipsis"/>
-                                <WrapPanel Orientation="Horizontal"
-                                           Margin="0,2,0,0">
-                                    <TextBlock Text="{Binding FullArtistDisplay}"
-                                               FontSize="12.5"
-                                               Opacity="0.7"
-                                               TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text=" • "
-                                               FontSize="12.5"
-                                               Opacity="0.4"
-                                               Visibility="{Binding Album, Converter={StaticResource NullToCollapsedConverter}}"/>
-                                    <TextBlock Text="{Binding Album}"
-                                               FontSize="12.5"
-                                               Opacity="0.5"
-                                               TextTrimming="CharacterEllipsis"
-                                               Visibility="{Binding Album, Converter={StaticResource NullToCollapsedConverter}}"/>
-                                </WrapPanel>
+                                <TextBlock Text="{Binding Artist}"
+                                           FontSize="12.5"
+                                           Opacity="0.6"
+                                           Margin="0,2,0,0"
+                                           TextWrapping="Wrap"
+                                           TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
 
                             <TextBlock Grid.Column="4"

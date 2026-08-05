@@ -239,7 +239,7 @@ public static class LyricsInteractionBehavior
                         var anim = new DoubleAnimation
                         {
                             To = targetOffset,
-                            Duration = TimeSpan.FromSeconds(0.6),
+                            Duration = TimeSpan.FromSeconds(0.4),
                             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                         };
                         _listBox.BeginAnimation(ScrollOffsetProperty, anim);

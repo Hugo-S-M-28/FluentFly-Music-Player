@@ -10,8 +10,8 @@ namespace FluentFlyout.Classes;
 public static class LocalizationManager
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private static ResourceDictionary? _activeLocalizationDictionary;
 #if DEBUG
+    private static ResourceDictionary? _activeLocalizationDictionary;
     private static ResourceDictionary? _debugOverlayDictionary;
     private static readonly HashSet<string> DebugInvariantKeys =
     [
@@ -302,8 +302,8 @@ public static class LocalizationManager
 
     PostLoad:
         EnsureBaseDictionaryOrder(dictionaries, preferSpanishFallback, activeDictionary);
-        _activeLocalizationDictionary = activeDictionary;
 #if DEBUG
+        _activeLocalizationDictionary = activeDictionary;
         ApplyDebugOverlay(dictionaries, culture, activeDictionary);
 #endif
         List<double> lengths = new();
@@ -351,8 +351,8 @@ public static class LocalizationManager
     private static void ApplyFlowDirection(UserSettings settings, string languageCode)
     {
         settings.FlowDirection = _rtlLanguages.Contains(languageCode)
-            ? FlowDirection.RightToLeft
-            : FlowDirection.LeftToRight;
+            ? LayoutFlowDirection.RightToLeft
+            : LayoutFlowDirection.LeftToRight;
 
         Logger.Info("Applied flow direction: " + settings.FlowDirection);
     }

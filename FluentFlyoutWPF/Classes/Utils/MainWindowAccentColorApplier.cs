@@ -11,16 +11,19 @@ namespace FluentFlyoutWPF.Classes.Utils
     {
         private readonly MainWindow _mainWindow;
         private readonly Action _notifyAccentChanged;
+        private readonly Action _updateNowPlayingForegrounds;
         private readonly UserSettings _settings;
 
         public MainWindowAccentColorApplier(
             MainWindow mainWindow,
             UserSettings settings,
-            Action notifyAccentChanged)
+            Action notifyAccentChanged,
+            Action updateNowPlayingForegrounds)
         {
             _mainWindow = mainWindow;
             _settings = settings;
             _notifyAccentChanged = notifyAccentChanged;
+            _updateNowPlayingForegrounds = updateNowPlayingForegrounds;
         }
 
         public void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers = false)
@@ -78,7 +81,7 @@ namespace FluentFlyoutWPF.Classes.Utils
                     // Apply to placeholder
                     _mainWindow.SongImagePlaceholder.Foreground = palette.ReadableAccentBrush;
 
-                    _mainWindow.ViewModel.NowPlaying.UpdateForegrounds();
+                    _updateNowPlayingForegrounds();
                 }
                 else
                 {

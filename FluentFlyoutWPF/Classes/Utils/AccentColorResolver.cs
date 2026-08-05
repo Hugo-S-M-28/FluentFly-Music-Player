@@ -1,7 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
-using FluentFlyoutWPF.Models.ColorModels;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 
@@ -145,11 +145,6 @@ public static class AccentColorResolver
         SolidColorBrush? albumArtBrush = null)
         => ResolvePalette(settings, albumArtBrush).AccentBrush;
 
-    public static bool ShouldUseAccent(
-        UserSettings settings,
-        SolidColorBrush? albumArtBrush = null)
-        => ResolvePalette(settings, albumArtBrush).IsAccentActive;
-
     public static bool TryParseCustomAccent(string? hex, out SolidColorBrush? brush)
     {
         brush = null;
@@ -204,7 +199,7 @@ public static class AccentColorResolver
             ThemeResourceHelper.GetPrimaryTextSolidBrush(),
             ThemeResourceHelper.GetSecondaryTextSolidBrush()).ReadableAccentBrush;
 
-    public static SolidColorBrush EnsureReadableBrush(SolidColorBrush inputBrush, bool isDarkTheme)
+    private static SolidColorBrush EnsureReadableBrush(SolidColorBrush inputBrush, bool isDarkTheme)
     {
         var color = inputBrush.Color;
         double luminance = GetLuminance(color);

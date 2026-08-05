@@ -12,22 +12,23 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Data;
-using System.Windows.Threading;
 
 namespace FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
-public partial class PlaylistControlViewModel : ObservableObject, IDisposable
+public partial class PlaylistControlViewModel : ObservableObject, IDisposable, ILocalizationChangeListener
 {
-    private DispatcherTimer? _searchDebounceTimer;
-    private DispatcherTimer? _undoBannerTimer;
+    private readonly IUiScheduler _uiScheduler;
+    private IDisposable? _searchDebounceWork;
+    private IDisposable? _undoBannerWork;
     private readonly IPlaybackService _playbackService;
     private readonly ILibraryService _libraryService;
     private readonly IFileDialogService _fileDialogService;
     private readonly IDialogService _dialogService;
     private readonly ISystemShellService _systemShellService;
-    private readonly IWindowService _windowService;
+    private readonly IAppNavigationService _navigationService;
     private readonly ISettingsService _settingsService;
     private readonly PlaylistControlModel _model;
+    private readonly IDisposable _localizationSubscription;
 
     public UserSettings Settings => _settingsService.Current;
     public IPlaybackService Playback => _playbackService;
@@ -57,8 +58,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
         IFileDialogService fileDialogService,
         IDialogService dialogService,
         ISystemShellService systemShellService,
-        IWindowService windowService,
-        ISettingsService settingsService)
+        IAppNavigationService navigationService,
+        ISettingsService settingsService,
+        IUiScheduler uiScheduler,
+        ILocalizationChangeService localizationChangeService)
     {
         _model = model;
         _playbackService = playbackService;
@@ -66,40 +69,39 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
         _fileDialogService = fileDialogService;
         _dialogService = dialogService;
         _systemShellService = systemShellService;
-        _windowService = windowService;
+        _navigationService = navigationService;
         _settingsService = settingsService;
+        _uiScheduler = uiScheduler;
 
         PlaylistView = CollectionViewSource.GetDefaultView(PlaylistItems);
         PlaylistView.Filter = FilterPlaylist;
 
         UndoBannerText = LocalizationManager.GetString("Queue_ChangesSaved");
-        LocalizationManager.LocalizationChanged += HandleLocalizationChanged;
-        _searchDebounceTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(250)
-        };
-        _searchDebounceTimer.Tick += OnSearchDebounceTick;
-        _undoBannerTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(6)
-        };
-        _undoBannerTimer.Tick += OnUndoBannerTick;
+        _localizationSubscription = localizationChangeService.Subscribe(this);
     }
 
     partial void OnSearchTextChanged(string value)
     {
-        _searchDebounceTimer?.Stop();
-        _searchDebounceTimer?.Start();
+        _searchDebounceWork?.Dispose();
+        _searchDebounceWork = _uiScheduler.Schedule(
+            TimeSpan.FromMilliseconds(250),
+            ApplySearchFilter);
     }
 
-    private void OnSearchDebounceTick(object? sender, EventArgs e)
+    private void ApplySearchFilter()
     {
-        _searchDebounceTimer?.Stop();
+        _searchDebounceWork?.Dispose();
+        _searchDebounceWork = null;
         PlaylistView.Refresh();
     }
 
     public void SyncQueue(IReadOnlyList<TrackModel> source)
     {
+        if (source == null)
+        {
+            return;
+        }
+
         if (PlaylistItems.Count == source.Count)
         {
             bool identical = true;
@@ -116,13 +118,54 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
             {
                 for (int i = 0; i < PlaylistItems.Count; i++)
                 {
-                    PlaylistItems[i].DisplayIndex = i + 1;
+                    if (PlaylistItems[i].DisplayIndex != i + 1)
+                    {
+                        PlaylistItems[i].DisplayIndex = i + 1;
+                    }
                 }
 
                 UpdateQueueSummary();
                 return;
             }
+        }
 
+        if (PlaylistItems.Count == 0 || source.Count == 0 || Math.Abs(PlaylistItems.Count - source.Count) > 20)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                source[i].DisplayIndex = i + 1;
+            }
+
+            PlaylistItems.ReplaceAll(source);
+            UpdateQueueSummary();
+            return;
+        }
+
+        int differences = 0;
+        const int maxDifferencesAllowed = 10;
+        int checkLimit = Math.Min(PlaylistItems.Count, source.Count);
+        for (int i = 0; i < checkLimit; i++)
+        {
+            if (!ReferenceEquals(PlaylistItems[i], source[i]))
+            {
+                differences++;
+                if (differences > maxDifferencesAllowed)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (differences > maxDifferencesAllowed)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                source[i].DisplayIndex = i + 1;
+            }
+
+            PlaylistItems.ReplaceAll(source);
+            UpdateQueueSummary();
+            return;
         }
 
         var sourceSet = new HashSet<TrackModel>(source, TrackReferenceEqualityComparer.Instance);
@@ -178,7 +221,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
 
         for (int i = 0; i < PlaylistItems.Count; i++)
         {
-            PlaylistItems[i].DisplayIndex = i + 1;
+            if (PlaylistItems[i].DisplayIndex != i + 1)
+            {
+                PlaylistItems[i].DisplayIndex = i + 1;
+            }
         }
 
         UpdateQueueSummary();
@@ -194,38 +240,31 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
             UndoBannerText = LocalizeUndoAction(undoActionKind);
             IsUndoBannerVisible = true;
 
-            _undoBannerTimer?.Stop();
-            _undoBannerTimer?.Start();
+            _undoBannerWork?.Dispose();
+            _undoBannerWork = _uiScheduler.Schedule(
+                TimeSpan.FromSeconds(6),
+                HideUndoBanner);
         }
         else
         {
-            _undoBannerTimer?.Stop();
-            IsUndoBannerVisible = false;
+            HideUndoBanner();
         }
     }
 
-    private void OnUndoBannerTick(object? sender, EventArgs e)
+    private void HideUndoBanner()
     {
-        _undoBannerTimer?.Stop();
+        _undoBannerWork?.Dispose();
+        _undoBannerWork = null;
         IsUndoBannerVisible = false;
     }
 
     public void Dispose()
     {
-        LocalizationManager.LocalizationChanged -= HandleLocalizationChanged;
-        if (_searchDebounceTimer is not null)
-        {
-            _searchDebounceTimer.Stop();
-            _searchDebounceTimer.Tick -= OnSearchDebounceTick;
-            _searchDebounceTimer = null;
-        }
-
-        if (_undoBannerTimer is not null)
-        {
-            _undoBannerTimer.Stop();
-            _undoBannerTimer.Tick -= OnUndoBannerTick;
-            _undoBannerTimer = null;
-        }
+        _localizationSubscription.Dispose();
+        _searchDebounceWork?.Dispose();
+        _searchDebounceWork = null;
+        _undoBannerWork?.Dispose();
+        _undoBannerWork = null;
     }
 
     public void UpdateQueueSummary()
@@ -404,7 +443,7 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
         var queue = _playbackService.CurrentQueue;
         for (int i = 0; i < queue.Count; i++)
         {
-            if (ReferenceEquals(queue[i], track))
+            if (ReferenceEquals(queue[i], track) || queue[i].FilePath == track.FilePath)
             {
                 _playbackService.PlayAtIndex(i);
                 return;
@@ -458,11 +497,11 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
     {
         if (track != null)
         {
-            _windowService.ShowEditTrack(track);
+            _navigationService.OpenEditTrack(track);
         }
     }
 
-    private void HandleLocalizationChanged(object? sender, EventArgs e)
+    public void OnLocalizationChanged()
     {
         if (!CanUndo)
         {
@@ -486,22 +525,5 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable
             QueueUndoActionKind.TracksRemoved => LocalizationManager.GetString("Queue_TracksRemoved"),
             _ => LocalizationManager.GetString("Queue_ChangesSaved"),
         };
-    }
-}
-
-// Alias for backwards compatibility during migration
-public class PlaylistViewModel : PlaylistControlViewModel
-{
-    public PlaylistViewModel(
-        PlaylistControlModel model,
-        IPlaybackService playbackService,
-        ILibraryService libraryService,
-        IFileDialogService fileDialogService,
-        IDialogService dialogService,
-        ISystemShellService systemShellService,
-        IWindowService windowService,
-        ISettingsService settingsService)
-        : base(model, playbackService, libraryService, fileDialogService, dialogService, systemShellService, windowService, settingsService)
-    {
     }
 }

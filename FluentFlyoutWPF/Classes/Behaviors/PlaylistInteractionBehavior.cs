@@ -166,6 +166,16 @@ public static class PlaylistInteractionBehavior
         public void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             _dragStartPoint = e.GetPosition(_listView);
+
+            if (e.ClickCount == 2)
+            {
+                var sourceItem = FindAncestor<ListViewItem>((DependencyObject)e.OriginalSource);
+                if (sourceItem?.DataContext is TrackModel track)
+                {
+                    _viewModel.PlayTrackCommand.Execute(track);
+                    e.Handled = true;
+                }
+            }
         }
 
         public void OnPreviewMouseMove(object sender, MouseEventArgs e)
@@ -285,6 +295,16 @@ public static class PlaylistInteractionBehavior
 
         public void OnKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key is Key.Enter or Key.Return)
+            {
+                if (_listView.SelectedItem is TrackModel track)
+                {
+                    _viewModel.PlayTrackCommand.Execute(track);
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             if (e.Key == Key.Delete)
             {
                 var selected = _listView.SelectedItems.OfType<TrackModel>().ToList();

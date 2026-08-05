@@ -19,8 +19,8 @@
       x:Name="PageRoot"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
       behaviors:DisableAncestorScrollBehavior.DisableVerticalAncestorScroll="True"
-      Loaded="LibraryPage_Loaded"
-      SizeChanged="LibraryPage_SizeChanged"
+      behaviors:FrameworkElementCommandBehavior.LoadedCommand="{Binding InitializeViewCommand}"
+      behaviors:FrameworkElementCommandBehavior.ActualWidthChangedCommand="{Binding UpdateLayoutCommand}"
       ScrollViewer.VerticalScrollBarVisibility="Disabled">
 
     <Page.Background>
@@ -29,7 +29,6 @@
     <Page.Resources>
         <ResourceDictionary>
             <classes:PathToImageConverter x:Key="PathToImageConverter"/>
-            <utils:HalfValueConverter x:Key="HalfValueConverter"/>
             <utils:BindingProxy x:Key="PageViewModel" Data="{Binding}"/>
 
             <!-- Global Styles -->
@@ -313,8 +312,8 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Slider Minimum="100"
-                                                            Maximum="250"
+                                                    <Slider Minimum="{Binding Data.PageModel.MinimumGridItemSize, Source={StaticResource PageViewModel}}"
+                                                            Maximum="{Binding Data.PageModel.MaximumGridItemSize, Source={StaticResource PageViewModel}}"
                                                             Value="{Binding Settings.LibraryGridItemSize, Mode=TwoWay}"
                                                             TickFrequency="10"
                                                             IsSnapToTickEnabled="True"
@@ -345,8 +344,8 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Slider Minimum="32"
-                                                            Maximum="96"
+                                                    <Slider Minimum="{Binding Data.PageModel.MinimumTrackIconSize, Source={StaticResource PageViewModel}}"
+                                                            Maximum="{Binding Data.PageModel.MaximumTrackIconSize, Source={StaticResource PageViewModel}}"
                                                             Value="{Binding Settings.LibraryTrackIconSize, Mode=TwoWay}"
                                                             TickFrequency="4"
                                                             IsSnapToTickEnabled="True"
@@ -377,8 +376,8 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Slider Minimum="0"
-                                                            Maximum="32"
+                                                    <Slider Minimum="{Binding Data.PageModel.MinimumCornerRadius, Source={StaticResource PageViewModel}}"
+                                                            Maximum="{Binding Data.PageModel.MaximumCornerRadius, Source={StaticResource PageViewModel}}"
                                                             Value="{Binding Settings.LibraryItemCornerRadius, Mode=TwoWay}"
                                                             TickFrequency="2"
                                                             IsSnapToTickEnabled="True"
@@ -489,10 +488,13 @@
                             </Style>
                         </WrapPanel.Style>
                         <!-- Botón de Reproducir Todo -->
-                        <ui:Button Content="{DynamicResource Lib_PlayAll}"
+                        <ui:Button x:Name="PlayAllButton"
+                                   Content="{DynamicResource Lib_PlayAll}"
                                    Icon="{ui:SymbolIcon Play24}"
                                    Command="{Binding PlayVisibleTracksCommand}"
                                    Appearance="Primary"
+                                   Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                   BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                    Margin="0,0,8,0"/>
 
@@ -769,22 +771,11 @@
                                                        VerticalAlignment="Center"
                                                        SnapsToDevicePixels="True"/>
                                         </Border>
-                                        <TextBlock Text="{Binding FullArtistDisplay}"
-                                                    FontSize="12"
-                                                    Opacity="0.7"
-                                                    TextTrimming="CharacterEllipsis"
-                                                    VerticalAlignment="Center"/>
-                                         <TextBlock Text=" • "
-                                                    FontSize="12"
-                                                    Opacity="0.4"
-                                                    VerticalAlignment="Center"
-                                                    Visibility="{Binding Album, Converter={StaticResource NullToCollapsedConverter}}"/>
-                                         <TextBlock Text="{Binding Album}"
-                                                    FontSize="12"
-                                                    Opacity="0.5"
-                                                    TextTrimming="CharacterEllipsis"
-                                                    VerticalAlignment="Center"
-                                                    Visibility="{Binding Album, Converter={StaticResource NullToCollapsedConverter}}"/>
+                                        <TextBlock Text="{Binding Artist}"
+                                                   FontSize="12"
+                                                   Opacity="0.6"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2"

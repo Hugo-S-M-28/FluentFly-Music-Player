@@ -1,24 +1,27 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.Services;
+using FluentFlyoutWPF.Models.WindowsModels;
 using System.Windows;
 using System.Windows.Media;
+
+using FluentFlyoutWPF.Models;
 
 namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 public partial class LockWindowViewModel : ObservableObject
 {
     private readonly ISettingsService _settingsService;
-    private long _visualStateRevision;
+    public LockWindowModel WindowModel { get; }
 
-    public LockWindowViewModel(ISettingsService settingsService)
+    public LockWindowViewModel(ISettingsService settingsService, LockWindowModel windowModel)
     {
         _settingsService = settingsService;
+        WindowModel = windowModel;
     }
 
-    public FluentFlyoutWPF.ViewModels.UserSettings Settings => _settingsService.Current;
+    public UserSettings Settings => _settingsService.Current;
 
     [ObservableProperty]
     private string statusText = string.Empty;
@@ -44,26 +47,16 @@ public partial class LockWindowViewModel : ObservableObject
     [ObservableProperty]
     private Brush notificationForeground = Brushes.White;
 
-    [ObservableProperty]
-    private LockWindowVisualState visualState = LockWindowVisualState.Default;
-
-    public void UpdateState(
-        string status,
-        bool isOn,
-        int animationDuration = 0)
+    public void UpdateState(string status, bool isOn)
     {
         StatusText = status;
         IsLockOn = isOn;
-        StatusFontWeight = Settings.LockKeysBoldUi ? FontWeights.Medium : FontWeights.Normal;
-        IndicatorOpacity = isOn ? 1.0 : 0.2;
-        IndicatorWidth = isOn ? 60.0 : 36.0;
-        ShackleAngle = isOn ? 0.0 : 25.0;
+        var state = WindowModel.CalculateVisualState(isOn, Settings.LockKeysBoldUi);
+        StatusFontWeight = state.UseMediumFontWeight ? FontWeights.Medium : FontWeights.Normal;
+        IndicatorOpacity = state.IndicatorOpacity;
+        IndicatorWidth = state.IndicatorWidth;
+        ShackleAngle = state.ShackleAngle;
         UseAnimation = Settings.LockKeysAnimated;
         NotificationForeground = ThemeResourceHelper.GetPrimaryTextBrush();
-        VisualState = LockWindowModel.CreateVisualState(
-            isOn,
-            UseAnimation,
-            animationDuration,
-            ++_visualStateRevision);
     }
 }

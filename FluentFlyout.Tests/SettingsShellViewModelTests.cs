@@ -22,20 +22,22 @@ public class SettingsShellViewModelTests
         public void Save() { }
     }
 
-    private static SettingsShellViewModel CreateViewModel(
+    private static SettingsWindowViewModel CreateViewModel(
         FakeDialogService? dialogService = null,
         FakeAppShellService? appShellService = null,
         ISettingsService? settingsService = null)
     {
-        return new SettingsShellViewModel(
+        return new SettingsWindowViewModel(
             new FakeFileDialogService(),
             dialogService ?? new FakeDialogService(),
             new FakeSystemShellService(),
             appShellService ?? new FakeAppShellService(),
-            new FakeWindowManager(),
+            new FakeNavigationService(),
             new FakeMonitorService(),
             settingsService ?? new FakeSettingsService(),
-            WeakReferenceMessenger.Default);
+            new TestAcrylicSupportService(),
+            WeakReferenceMessenger.Default,
+            new SettingsWindowModel());
     }
 
     private sealed class FakeFileDialogService : IFileDialogService
@@ -78,23 +80,25 @@ public class SettingsShellViewModelTests
     private sealed class FakeAppShellService : IAppShellService
     {
         public int OpenLogsCalls { get; private set; }
+        public int SetStartupBehaviorCalls { get; private set; }
+        public bool? LastStartupBehavior { get; private set; }
+        public int RestartApplicationCalls { get; private set; }
         public void OpenSettings() { }
-        public void OpenRepository() { }
         public void OpenLogsFolder() => OpenLogsCalls++;
-        public void ReportBug() { }
+        public void SetStartupBehavior(bool enable)
+        {
+            SetStartupBehaviorCalls++;
+            LastStartupBehavior = enable;
+        }
+        public void RestartApplication() => RestartApplicationCalls++;
     }
 
-    private sealed class FakeWindowManager : IWindowManager
+    private sealed class FakeNavigationService : IAppNavigationService
     {
-        public void ShowSettings(string? navigationPage = null) { }
-        public void NavigateSettings(Type pageType) { }
-        public void ShowEditTrack(TrackModel track, bool lyricsOnly = false) { }
-        public void ShowEqualizer() { }
-        public void ShowManageLibrary() { }
-        public TaskbarWindow ShowTaskbarWindow() => throw new NotSupportedException();
-        public TaskbarWindow RecreateTaskbarWindow() => throw new NotSupportedException();
-        public NextUpWindow CreateNextUp(FluentFlyoutWPF.Models.WindowsModels.NextUpPresentation presentation) => throw new NotSupportedException();
-        public LockWindow GetOrCreateLockWindow() => throw new NotSupportedException();
+        public void OpenSettings(SettingsSection section = SettingsSection.Home) { }
+        public void OpenEditTrack(TrackModel track, EditTrackMode mode = EditTrackMode.Full) { }
+        public void OpenEqualizer() { }
+        public void OpenLibraryManager() { }
     }
 
     private sealed class FakeMonitorService : IMonitorService
@@ -107,17 +111,19 @@ public class SettingsShellViewModelTests
     public void StartupChanged_InvokesSetStartupBehavior()
     {
         var dialogService = new FakeDialogService();
-        var vm = CreateViewModel(dialogService);
+        var appShellService = new FakeAppShellService();
+        var vm = CreateViewModel(dialogService, appShellService);
 
         // Reset settings state to default (false)
         vm.Settings.Startup = false;
+        int callsBeforeEnable = appShellService.SetStartupBehaviorCalls;
 
         // Toggle startup setting
         vm.Settings.Startup = true;
 
-        // We can assert registry state or just that it was processed without throwing unhandled exceptions.
-        // On CI/headless runners registry writes might fail or succeed, but exceptions are handled internally.
         Assert.True(vm.Settings.Startup);
+        Assert.Equal(callsBeforeEnable + 1, appShellService.SetStartupBehaviorCalls);
+        Assert.True(appShellService.LastStartupBehavior);
     }
 
     [Fact]

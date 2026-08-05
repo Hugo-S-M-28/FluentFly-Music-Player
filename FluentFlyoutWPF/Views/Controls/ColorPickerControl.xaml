@@ -122,7 +122,7 @@
                           Margin="0,0,12,0"
                           DockPanel.Dock="Left">
                         <Ellipse Fill="{StaticResource CheckerPatternBrush}"/>
-                        <Ellipse Fill="{Binding ViewModel.SelectedColorBrush, ElementName=Root}"
+                        <Ellipse Fill="{Binding DataContext.SelectedColorBrush, ElementName=Root}"
                                  Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
                                  StrokeThickness="1"/>
                     </Grid>
@@ -132,7 +132,7 @@
                                    FontSize="11"
                                    Opacity="0.85"
                                    Margin="0,0,0,2"/>
-                        <ui:TextBox Text="{Binding ViewModel.LocalColorHex, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                        <ui:TextBox Text="{Binding DataContext.LocalColorHex, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                     Background="Transparent"
                                     BorderThickness="0,0,0,1"
@@ -177,7 +177,7 @@
                             IsHitTestVisible="False">
                         <Grid>
                             <Rectangle Fill="White"/>
-                            <Rectangle Fill="{Binding ViewModel.HuePreviewBrush, ElementName=Root}"/>
+                            <Rectangle Fill="{Binding DataContext.HuePreviewBrush, ElementName=Root}"/>
                             <Rectangle>
                                 <Rectangle.Fill>
                                     <LinearGradientBrush StartPoint="0,0.5"
@@ -212,7 +212,7 @@
                              IsHitTestVisible="False"
                              HorizontalAlignment="Left"
                              VerticalAlignment="Top"
-                             Margin="{Binding ViewModel.SaturationValueThumbMargin, ElementName=Root}">
+                             Margin="{Binding DataContext.SaturationValueThumbMargin, ElementName=Root}">
                         <Ellipse.Effect>
                             <DropShadowEffect BlurRadius="4"
                                               ShadowDepth="1"
@@ -273,7 +273,7 @@
                             HorizontalAlignment="Center"
                             VerticalAlignment="Top"
                             IsHitTestVisible="False"
-                            Margin="{Binding ViewModel.HueThumbMargin, ElementName=Root}">
+                            Margin="{Binding DataContext.HueThumbMargin, ElementName=Root}">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="4"
                                               ShadowDepth="1"
@@ -304,7 +304,7 @@
                             <Rectangle Margin="0"
                                        Fill="{StaticResource CheckerPatternBrush}"/>
                             <Rectangle Margin="0"
-                                       Fill="{Binding ViewModel.AlphaGradientBrush, ElementName=Root}"/>
+                                       Fill="{Binding DataContext.AlphaGradientBrush, ElementName=Root}"/>
                         </Grid>
                     </Border>
                     <!-- Pill-style Alpha selection indicator -->
@@ -318,7 +318,7 @@
                             HorizontalAlignment="Center"
                             VerticalAlignment="Top"
                             IsHitTestVisible="False"
-                            Margin="{Binding ViewModel.AlphaThumbMargin, ElementName=Root}">
+                            Margin="{Binding DataContext.AlphaThumbMargin, ElementName=Root}">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="4"
                                               ShadowDepth="1"
@@ -349,7 +349,7 @@
 
                 <!-- R Input -->
                 <StackPanel Grid.Column="0">
-                    <ui:TextBox Text="{Binding ViewModel.R, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    <ui:TextBox Text="{Binding DataContext.R, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 TextAlignment="Center"
                                 Padding="2,4"
                                 MinHeight="0"
@@ -365,7 +365,7 @@
 
                 <!-- G Input -->
                 <StackPanel Grid.Column="2">
-                    <ui:TextBox Text="{Binding ViewModel.G, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    <ui:TextBox Text="{Binding DataContext.G, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 TextAlignment="Center"
                                 Padding="2,4"
                                 MinHeight="0"
@@ -381,7 +381,7 @@
 
                 <!-- B Input -->
                 <StackPanel Grid.Column="4">
-                    <ui:TextBox Text="{Binding ViewModel.B, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    <ui:TextBox Text="{Binding DataContext.B, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 TextAlignment="Center"
                                 Padding="2,4"
                                 MinHeight="0"
@@ -397,7 +397,7 @@
 
                 <!-- A Input -->
                 <StackPanel Grid.Column="6">
-                    <ui:TextBox Text="{Binding ViewModel.A, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    <ui:TextBox Text="{Binding DataContext.A, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 TextAlignment="Center"
                                 Padding="2,4"
                                 MinHeight="0"
@@ -427,7 +427,7 @@
                             Height="20"
                             Background="#E81123"
                             Tag="#E81123"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Red}"
                             HorizontalAlignment="Center"/>
@@ -437,7 +437,7 @@
                             Height="20"
                             Background="#F7630C"
                             Tag="#F7630C"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Orange}"
                             HorizontalAlignment="Center"/>
@@ -447,7 +447,7 @@
                             Height="20"
                             Background="#FFB900"
                             Tag="#FFB900"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Yellow}"
                             HorizontalAlignment="Center"/>
@@ -457,7 +457,7 @@
                             Height="20"
                             Background="#107C41"
                             Tag="#107C41"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Green}"
                             HorizontalAlignment="Center"/>
@@ -467,7 +467,7 @@
                             Height="20"
                             Background="#00B7C3"
                             Tag="#00B7C3"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Teal}"
                             HorizontalAlignment="Center"/>
@@ -477,7 +477,7 @@
                             Height="20"
                             Background="#0078D4"
                             Tag="#0078D4"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Blue}"
                             HorizontalAlignment="Center"/>
@@ -487,7 +487,7 @@
                             Height="20"
                             Background="#5010B4"
                             Tag="#5010B4"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Purple}"
                             HorizontalAlignment="Center"/>
@@ -497,7 +497,7 @@
                             Height="20"
                             Background="#E3008C"
                             Tag="#E3008C"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Pink}"
                             HorizontalAlignment="Center"/>
@@ -507,7 +507,7 @@
                             Height="20"
                             Background="#7A7574"
                             Tag="#7A7574"
-                            Command="{Binding ViewModel.SelectSwatchCommand, ElementName=Root}"
+                            Command="{Binding DataContext.SelectSwatchCommand, ElementName=Root}"
                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"
                             ToolTip="{DynamicResource Color_Grey}"
                             HorizontalAlignment="Center"/>
@@ -521,7 +521,7 @@
                 <ui:Button Content="{DynamicResource ColorPicker_Cancel}"
                            Width="100"
                            Margin="0,0,8,0"
-                           Command="{Binding ViewModel.CancelCommand, ElementName=Root}"/>
+                           Command="{Binding DataContext.CancelCommand, ElementName=Root}"/>
                 <ui:Button Content="{DynamicResource ColorPicker_Confirm}"
                            Appearance="Primary"
                            Background="{DynamicResource AccentFillColorDefaultBrush}"
@@ -529,7 +529,7 @@
                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                            FontWeight="SemiBold"
                            Width="100"
-                           Command="{Binding ViewModel.ConfirmCommand, ElementName=Root}"/>
+                           Command="{Binding DataContext.ConfirmCommand, ElementName=Root}"/>
             </StackPanel>
         </Grid>
     </Border>

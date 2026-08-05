@@ -4,12 +4,27 @@ public sealed record LibraryPageModel(
     double DefaultGridItemSize = 160,
     double DefaultTrackIconSize = 40,
     double DefaultCornerRadius = 12,
+    double MinimumGridItemSize = 100,
+    double MaximumGridItemSize = 250,
+    double MinimumTrackIconSize = 32,
+    double MaximumTrackIconSize = 96,
+    double MinimumCornerRadius = 0,
+    double MaximumCornerRadius = 32,
     double AlphabetNotificationDurationSeconds = 4,
     // The page is hosted beside NavigationView's left rail, so its usable width
     // is noticeably smaller than the window width. Keep the documented 1000 px
     // desktop layout side-by-side and switch only once the page reaches 900 px.
     double CompactBreakpoint = 900)
 {
+    public double ClampGridItemSize(double value) =>
+        double.IsFinite(value) ? Math.Clamp(value, MinimumGridItemSize, MaximumGridItemSize) : DefaultGridItemSize;
+
+    public double ClampTrackIconSize(double value) =>
+        double.IsFinite(value) ? Math.Clamp(value, MinimumTrackIconSize, MaximumTrackIconSize) : DefaultTrackIconSize;
+
+    public double ClampCornerRadius(double value) =>
+        double.IsFinite(value) ? Math.Clamp(value, MinimumCornerRadius, MaximumCornerRadius) : DefaultCornerRadius;
+
     public static string GetEmptyAlphabetMessageKey(int tabIndex) => tabIndex switch
     {
         1 => "Lib_NoAlbumsForLetterFormat",

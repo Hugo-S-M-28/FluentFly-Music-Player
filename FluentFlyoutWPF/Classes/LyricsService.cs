@@ -12,16 +12,45 @@ public struct LyricWord
     public string Text { get; set; }
 }
 
-public struct LyricLine
+public class LyricLine
 {
     public TimeSpan Time { get; set; }
-    public string Text { get; set; }
+    public string Text { get; set; } = string.Empty;
     public List<LyricWord>? Words { get; set; }
 }
 
 public class LyricsService
 {
-    private static readonly Regex TimestampRegex = new(@"\[(?<time>\d{2}:\d{2}(?:\.\d{1,3})?)\]", RegexOptions.Compiled);
+    private static readonly Regex TimestampRegex = new(@"\[(?<time>\d{1,3}:\d{2}(?:[:\.]\d{1,3})?)\]", RegexOptions.Compiled);
+    private static readonly Regex WordTimestampRegex = new(@"<(?<time>\d{1,3}:\d{2}(?:[:\.]\d{1,3})?)>(?<text>[^<]*)", RegexOptions.Compiled);
+
+    public static bool TryParseLrcTimeSpan(string timeString, out TimeSpan timeSpan)
+    {
+        timeSpan = TimeSpan.Zero;
+        if (string.IsNullOrWhiteSpace(timeString)) return false;
+
+        var parts = timeString.Split(new[] { ':', '.' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2 &&
+            int.TryParse(parts[0], out int minutes) &&
+            int.TryParse(parts[1], out int seconds))
+        {
+            int ms = 0;
+            if (parts.Length >= 3 && int.TryParse(parts[2], out int fraction))
+            {
+                ms = parts[2].Length switch
+                {
+                    1 => fraction * 100,
+                    2 => fraction * 10,
+                    3 => fraction,
+                    _ => fraction
+                };
+            }
+            timeSpan = new TimeSpan(0, 0, minutes, seconds, ms);
+            return true;
+        }
+
+        return TimeSpan.TryParse("00:" + timeString, out timeSpan);
+    }
 
     public List<LyricLine> ParseLrc(string filePath)
     {
@@ -38,8 +67,6 @@ public class LyricsService
             return new List<LyricLine>();
         }
     }
-
-    private static readonly Regex WordTimestampRegex = new(@"<(?<time>\d{2}:\d{2}(?:\.\d{1,3})?)>(?<text>[^<]*)", RegexOptions.Compiled);
 
     public List<LyricLine> ParseLrcText(string lrcText)
     {
@@ -63,7 +90,7 @@ public class LyricsService
                 {
                     foreach (Match wordMatch in wordMatches)
                     {
-                        if (TimeSpan.TryParse("00:" + wordMatch.Groups["time"].Value, out var wordTime))
+                        if (TryParseLrcTimeSpan(wordMatch.Groups["time"].Value, out var wordTime))
                         {
                             words.Add(new LyricWord
                             {
@@ -79,7 +106,7 @@ public class LyricsService
 
                 foreach (Match match in matches)
                 {
-                    if (TimeSpan.TryParse("00:" + match.Groups["time"].Value, out var time))
+                    if (TryParseLrcTimeSpan(match.Groups["time"].Value, out var time))
                     {
                         lyrics.Add(new LyricLine
                         {
@@ -91,32 +118,60 @@ public class LyricsService
                 }
             }
         }
-        return lyrics.OrderBy(l => l.Time).ToList();
-    }
 
-    public void SaveLrc(string filePath, List<LyricLine> lyrics)
-    {
-        try
+        // If no timestamped LRC lines were found, treat input as plain multiline text
+        if (lyrics.Count == 0)
         {
-            var lines = lyrics.OrderBy(l => l.Time)
-                             .Select(l => $"[{FormatTime(l.Time)}]{l.Text}");
-            File.WriteAllLines(filePath, lines, System.Text.Encoding.UTF8);
+            foreach (var line in lines)
+            {
+                var trimmed = line.Trim();
+                if (!string.IsNullOrWhiteSpace(trimmed))
+                {
+                    lyrics.Add(new LyricLine
+                    {
+                        Time = TimeSpan.Zero,
+                        Text = trimmed,
+                        Words = null
+                    });
+                }
+            }
         }
-        catch (Exception ex)
-        {
-            NLog.LogManager.GetCurrentClassLogger().Error(ex, "Failed to save .lrc file");
-            throw;
-        }
+
+        return lyrics.OrderBy(l => l.Time).ToList();
     }
 
     public string? FindLrcFile(string audioFilePath)
     {
+        if (string.IsNullOrWhiteSpace(audioFilePath)) return null;
+
         var lrcPath = Path.ChangeExtension(audioFilePath, ".lrc");
-        return File.Exists(lrcPath) ? lrcPath : null;
+        if (File.Exists(lrcPath)) return lrcPath;
+
+        try
+        {
+            var directory = Path.GetDirectoryName(audioFilePath);
+            if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory))
+            {
+                var fileNameWithoutExt = Path.GetFileNameWithoutExtension(audioFilePath);
+                var exactLrc = Path.Combine(directory, fileNameWithoutExt + ".lrc");
+                if (File.Exists(exactLrc)) return exactLrc;
+
+                var matches = Directory.GetFiles(directory, "*.lrc");
+                foreach (var match in matches)
+                {
+                    if (string.Equals(Path.GetFileNameWithoutExtension(match), fileNameWithoutExt, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return match;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            NLog.LogManager.GetCurrentClassLogger().Error(ex, "Error searching for .lrc file");
+        }
+
+        return null;
     }
 
-    private string FormatTime(TimeSpan time)
-    {
-        return $"{(int)time.TotalMinutes:D2}:{time.Seconds:D2}.{time.Milliseconds / 10:D2}";
-    }
 }

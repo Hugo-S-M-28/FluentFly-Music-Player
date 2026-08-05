@@ -78,8 +78,8 @@ public class ColorConfigurationContractTests
         string projectDirectory = FindProjectDirectory();
         string palettePath = Path.Combine(
             projectDirectory,
-            "Models",
-            "ColorModels",
+            "Services",
+            "Contracts",
             "AccentColorPalette.cs");
         Assert.True(File.Exists(palettePath));
 

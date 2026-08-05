@@ -7,6 +7,7 @@
       xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
       xmlns:localControls="clr-namespace:FluentFlyoutWPF.Controls"
       xmlns:pageViewModels="clr-namespace:FluentFlyoutWPF.ViewModels.PagesViewsModels"
+      xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils"
       mc:Ignorable="d"
       d:DesignHeight="1600"
       d:DesignWidth="800"
@@ -15,6 +16,80 @@
       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
       d:Background="White"
       x:Name="PageRoot">
+
+    <Page.Resources>
+        <!-- Custom Style for Backdrop Style Selection Cards -->
+        <Style x:Key="BackdropStyleCardItem"
+               TargetType="ListBoxItem">
+            <Setter Property="Background"
+                    Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness"
+                    Value="1"/>
+            <Setter Property="Padding"
+                    Value="12"/>
+            <Setter Property="Margin"
+                    Value="6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="CardBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True"
+                                Cursor="Hand">
+                            <Grid>
+                                <ContentPresenter/>
+                                <!-- Selection Badge/Border indicator -->
+                                <Border x:Name="SelectionBadge"
+                                        Width="16"
+                                        Height="16"
+                                        CornerRadius="8"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="-4,-4,0,0"
+                                        Visibility="Collapsed">
+                                    <ui:SymbolIcon Symbol="Checkmark12"
+                                                   Foreground="White"
+                                                   FontSize="9"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="CardBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter TargetName="CardBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected"
+                                     Value="True">
+                                <Setter TargetName="CardBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <Setter TargetName="CardBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter TargetName="SelectionBadge"
+                                        Property="Visibility"
+                                        Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
 
     <Grid>
         <ScrollViewer x:Name="PageScrollViewer"
@@ -71,8 +146,8 @@
                             </StackPanel>
                         </ui:CardControl.Header>
                         <StackPanel Orientation="Horizontal">
-                            <Slider Minimum="0"
-                                    Maximum="255"
+                             <Slider Minimum="{Binding DataContext.PageModel.MinimumAcrylicBlurOpacity, ElementName=PageRoot}"
+                                     Maximum="{Binding DataContext.PageModel.MaximumAcrylicBlurOpacity, ElementName=PageRoot}"
                                     Value="{Binding AcrylicBlurOpacity, Mode=TwoWay}"
                                     TickFrequency="5"
                                     IsSnapToTickEnabled="True"
@@ -204,7 +279,8 @@
 
                             <!-- Color Picker Popup -->
                             <Popup x:Name="ColorPickerPopup"
-                                   IsOpen="{Binding DataContext.IsColorPickerOpen, RelativeSource={RelativeSource AncestorType=Page}, Mode=TwoWay}"
+                                   DataContext="{Binding DataContext, ElementName=PageRoot}"
+                                   IsOpen="{Binding DataContext.IsColorPickerOpen, ElementName=PageRoot, Mode=TwoWay}"
                                    PlacementTarget="{Binding ElementName=ColorPickerToggleButton}"
                                    Placement="Bottom"
                                    StaysOpen="False"
@@ -218,8 +294,8 @@
                                               VerticalScrollBarVisibility="Auto">
                                     <localControls:ColorPickerControl
                                         x:Name="EmbeddedColorPicker"
-                                        ViewModel="{Binding DataContext.ColorPicker, ElementName=PageRoot}"
-                                        SelectedColorHex="{Binding CustomAccentColorHex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                        DataContext="{Binding DataContext.ColorPicker, ElementName=PageRoot}"
+                                        SelectedColorHex="{Binding DataContext.Settings.CustomAccentColorHex, ElementName=PageRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                 </ScrollViewer>
                             </Popup>
 
@@ -230,6 +306,7 @@
                                        Visibility="{Binding HasCustomAccentColorHexError, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
                         </StackPanel>
                     </ui:CardControl>
+                    
                     <ui:CardControl Icon="{ui:SymbolIcon Globe24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -402,6 +479,364 @@
                         <controls:ToggleSwitch IsChecked="{Binding TurntableModeEnabled, Mode=TwoWay}"/>
                     </ui:CardControl>
 
+                    <!-- Desenfoque de Fondo (Presets) -->
+                    <StackPanel Margin="0,12,0,16">
+                        <TextBlock Text="{DynamicResource MediaFlyout_BackgroundStyleTitle}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource MediaFlyout_BackgroundStyleDescription}"
+                                   FontSize="12"
+                                   Opacity="0.6"
+                                   Margin="0,0,0,12"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveBannerTextWidthConverter}}"/>
+
+                        <ListBox SelectedIndex="{Binding MediaFlyoutBackgroundBlur, Mode=TwoWay}"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 Margin="0"
+                                 HorizontalAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <utils:CenteredUniformGrid Columns="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveColumnsConverter}}"/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+
+                            <!-- Item 0: Ninguno -->
+                            <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
+                                <Grid MinHeight="195">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0"
+                                               Text="{DynamicResource BackgroundBlurOption1}"
+                                               FontWeight="SemiBold"
+                                               FontSize="14"
+                                               Margin="0,0,0,4"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Row="1"
+                                            CornerRadius="6"
+                                            Margin="0,6"
+                                            MinHeight="75"
+                                            ClipToBounds="True"
+                                            Background="#1A1A1E">
+                                        <Grid>
+                                            <Border Width="56"
+                                                    Height="56"
+                                                    CornerRadius="6"
+                                                    Background="#2D2D32"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Center">
+                                                <ui:SymbolIcon Symbol="Dismiss24"
+                                                               FontSize="24"
+                                                               Foreground="#40FFFFFF"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Row="2"
+                                               Text="{DynamicResource MediaFlyout_BackgroundBlurOption1Desc}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               TextWrapping="Wrap"
+                                               MinHeight="38"
+                                               VerticalAlignment="Top"/>
+                                </Grid>
+                            </ListBoxItem>
+
+                            <!-- Item 1: Resplandor de Portada -->
+                            <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
+                                <Grid MinHeight="195">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0"
+                                               Text="{DynamicResource BackgroundBlurOption2}"
+                                               FontWeight="SemiBold"
+                                               FontSize="14"
+                                               Margin="0,0,0,4"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Row="1"
+                                            CornerRadius="6"
+                                            Margin="0,6"
+                                            MinHeight="75"
+                                            ClipToBounds="True"
+                                            Background="#1A1A1E">
+                                        <Grid>
+                                            <Ellipse Width="100"
+                                                     Height="100"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center">
+                                                <Ellipse.Fill>
+                                                    <RadialGradientBrush Center="0.5,0.5"
+                                                                         RadiusX="0.5"
+                                                                         RadiusY="0.5">
+                                                        <GradientStop Color="#900078D7" Offset="0"/>
+                                                        <GradientStop Color="#000078D7" Offset="1"/>
+                                                    </RadialGradientBrush>
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <Border Width="40"
+                                                    Height="40"
+                                                    CornerRadius="4"
+                                                    Background="#FF0078D7"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Center">
+                                                <ui:SymbolIcon Symbol="MusicNote124"
+                                                               FontSize="16"
+                                                               Foreground="White"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Row="2"
+                                               Text="{DynamicResource MediaFlyout_BackgroundBlurOption2Desc}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               TextWrapping="Wrap"
+                                               MinHeight="38"
+                                               VerticalAlignment="Top"/>
+                                </Grid>
+                            </ListBoxItem>
+
+                            <!-- Item 2: Resplandor Ascendente -->
+                            <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
+                                <Grid MinHeight="195">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0"
+                                               Text="{DynamicResource BackgroundBlurOption3}"
+                                               FontWeight="SemiBold"
+                                               FontSize="14"
+                                               Margin="0,0,0,4"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Row="1"
+                                            CornerRadius="6"
+                                            Margin="0,6"
+                                            MinHeight="75"
+                                            ClipToBounds="True"
+                                            Background="#1A1A1E">
+                                        <Grid>
+                                            <Border VerticalAlignment="Bottom"
+                                                    Height="50">
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0.5,1"
+                                                                         EndPoint="0.5,0">
+                                                        <GradientStop Color="#908E24AA" Offset="0"/>
+                                                        <GradientStop Color="#008E24AA" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                            <Border Width="40"
+                                                    Height="40"
+                                                    CornerRadius="4"
+                                                    Background="#FF8E24AA"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Center">
+                                                <ui:SymbolIcon Symbol="MusicNote124"
+                                                               FontSize="16"
+                                                               Foreground="White"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Row="2"
+                                               Text="{DynamicResource MediaFlyout_BackgroundBlurOption3Desc}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               TextWrapping="Wrap"
+                                               MinHeight="38"
+                                               VerticalAlignment="Top"/>
+                                </Grid>
+                            </ListBoxItem>
+
+                            <!-- Item 3: Desenfoque Suave -->
+                            <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
+                                <Grid MinHeight="195">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0"
+                                               Text="{DynamicResource BackgroundBlurOption4}"
+                                               FontWeight="SemiBold"
+                                               FontSize="14"
+                                               Margin="0,0,0,4"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Row="1"
+                                            CornerRadius="6"
+                                            Margin="0,6"
+                                            MinHeight="75"
+                                            ClipToBounds="True"
+                                            Background="#1A1A1E">
+                                        <Grid>
+                                            <Grid.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#FF0B1E28" Offset="0"/>
+                                                    <GradientStop Color="#FF24122C" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Grid.Background>
+                                            <Ellipse Width="150"
+                                                     Height="150"
+                                                     Margin="-50,-50,0,0"
+                                                     HorizontalAlignment="Left"
+                                                     VerticalAlignment="Top">
+                                                <Ellipse.Fill>
+                                                    <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                                        <GradientStop Color="#4000D2C4" Offset="0"/>
+                                                        <GradientStop Color="#0000D2C4" Offset="1"/>
+                                                    </RadialGradientBrush>
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <Ellipse Width="150"
+                                                     Height="150"
+                                                     Margin="0,0,-50,-50"
+                                                     HorizontalAlignment="Right"
+                                                     VerticalAlignment="Bottom">
+                                                <Ellipse.Fill>
+                                                    <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                                        <GradientStop Color="#40E040FB" Offset="0"/>
+                                                        <GradientStop Color="#00E040FB" Offset="1"/>
+                                                    </RadialGradientBrush>
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <Border Width="40"
+                                                    Height="40"
+                                                    CornerRadius="4"
+                                                    Background="#FF00D2C4"
+                                                    VerticalAlignment="Center"
+                                                    HorizontalAlignment="Center">
+                                                <ui:SymbolIcon Symbol="MusicNote124"
+                                                               FontSize="16"
+                                                               Foreground="White"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Row="2"
+                                               Text="{DynamicResource MediaFlyout_BackgroundBlurOption4Desc}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               TextWrapping="Wrap"
+                                               MinHeight="38"
+                                               VerticalAlignment="Top"/>
+                                </Grid>
+                            </ListBoxItem>
+
+                            <!-- Item 4: Alquimia -->
+                            <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
+                                <Grid MinHeight="195">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0"
+                                               Text="{DynamicResource BackgroundBlurOption5}"
+                                               FontWeight="SemiBold"
+                                               FontSize="14"
+                                               Margin="0,0,0,4"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Row="1"
+                                            CornerRadius="6"
+                                            Margin="0,6"
+                                            MinHeight="75"
+                                            ClipToBounds="True"
+                                            Background="#090611">
+                                        <Grid>
+                                            <Grid.Background>
+                                                <RadialGradientBrush Center="0.5,0.5" RadiusX="0.72" RadiusY="0.72">
+                                                    <GradientStop Color="#FF3C155F" Offset="0"/>
+                                                    <GradientStop Color="#FF160A2A" Offset="0.58"/>
+                                                    <GradientStop Color="#FF050308" Offset="1"/>
+                                                </RadialGradientBrush>
+                                            </Grid.Background>
+                                            <Canvas Width="116"
+                                                    Height="86"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center">
+                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#B5F2B84B"/>
+                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#9B9B4DFF">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform Angle="60" CenterX="58" CenterY="43"/>
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#A9D56AF7">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform Angle="120" CenterX="58" CenterY="43"/>
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#8FF2B84B">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform Angle="180" CenterX="58" CenterY="43"/>
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#879B4DFF">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform Angle="240" CenterX="58" CenterY="43"/>
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#8DD56AF7">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform Angle="300" CenterX="58" CenterY="43"/>
+                                                    </Path.RenderTransform>
+                                                </Path>
+
+                                                <Border Width="106" Height="1" Background="#CCF7C65A" Canvas.Left="5" Canvas.Top="42"/>
+                                                <Border Width="106" Height="1" Background="#B8B56CFF" Canvas.Left="5" Canvas.Top="42" RenderTransformOrigin="0.5,0.5">
+                                                    <Border.RenderTransform>
+                                                        <RotateTransform Angle="60"/>
+                                                    </Border.RenderTransform>
+                                                </Border>
+                                                <Border Width="106" Height="1" Background="#A8E398FF" Canvas.Left="5" Canvas.Top="42" RenderTransformOrigin="0.5,0.5">
+                                                    <Border.RenderTransform>
+                                                        <RotateTransform Angle="120"/>
+                                                    </Border.RenderTransform>
+                                                </Border>
+
+                                                <Path Data="M58,20 L82,43 L58,66 L34,43 Z" Stroke="#DDF7C65A" StrokeThickness="1" Fill="#321A0B35"/>
+                                                <Ellipse Width="12" Height="12" Canvas.Left="52" Canvas.Top="37" Fill="#FFF7D176"/>
+                                                <Ellipse Width="28" Height="28" Canvas.Left="44" Canvas.Top="29" Stroke="#88C986FF" StrokeThickness="1"/>
+                                            </Canvas>
+
+                                            <Border>
+                                                <Border.Background>
+                                                    <RadialGradientBrush Center="0.5,0.5" RadiusX="0.72" RadiusY="0.72">
+                                                        <GradientStop Color="#00000000" Offset="0.38"/>
+                                                        <GradientStop Color="#A8000000" Offset="1"/>
+                                                    </RadialGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Row="2"
+                                               Text="{DynamicResource MediaFlyout_BackgroundBlurOption5Desc}"
+                                               FontSize="11"
+                                               Opacity="0.6"
+                                               TextWrapping="Wrap"
+                                               MinHeight="38"
+                                               VerticalAlignment="Top"/>
+                                </Grid>
+                            </ListBoxItem>
+                        </ListBox>
+                    </StackPanel>
+
                     <!-- library appearance section -->
                     <StackPanel Orientation="Horizontal"
                                 Margin="0,12,0,6">
@@ -471,8 +906,8 @@
                                            Opacity="0.5"
                                            VerticalAlignment="Center"
                                            Margin="0,0,8,0"/>
-                                <Slider Minimum="100"
-                                        Maximum="250"
+                                 <Slider Minimum="{Binding DataContext.PageModel.MinimumLibraryGridItemSize, ElementName=PageRoot}"
+                                         Maximum="{Binding DataContext.PageModel.MaximumLibraryGridItemSize, ElementName=PageRoot}"
                                         Value="{Binding LibraryGridItemSize, Mode=TwoWay}"
                                         TickFrequency="10"
                                         IsSnapToTickEnabled="True"
@@ -511,8 +946,8 @@
                                        Opacity="0.5"
                                        VerticalAlignment="Center"
                                        Margin="0,0,8,0"/>
-                            <Slider Minimum="32"
-                                    Maximum="96"
+                             <Slider Minimum="{Binding DataContext.PageModel.MinimumLibraryTrackIconSize, ElementName=PageRoot}"
+                                     Maximum="{Binding DataContext.PageModel.MaximumLibraryTrackIconSize, ElementName=PageRoot}"
                                     Value="{Binding LibraryTrackIconSize, Mode=TwoWay}"
                                     TickFrequency="4"
                                     IsSnapToTickEnabled="True"
@@ -550,8 +985,8 @@
                                            Opacity="0.5"
                                            VerticalAlignment="Center"
                                            Margin="0,0,8,0"/>
-                            <Slider Minimum="0"
-                                    Maximum="32"
+                             <Slider Minimum="{Binding DataContext.PageModel.MinimumLibraryCornerRadius, ElementName=PageRoot}"
+                                     Maximum="{Binding DataContext.PageModel.MaximumLibraryCornerRadius, ElementName=PageRoot}"
                                     Value="{Binding LibraryItemCornerRadius, Mode=TwoWay}"
                                     TickFrequency="2"
                                     IsSnapToTickEnabled="True"
@@ -655,23 +1090,6 @@
                             <ui:Button Content="{DynamicResource ImportSettings}"
                                        Command="{Binding DataContext.Shell.ImportSettingsCommand, RelativeSource={RelativeSource AncestorType=Page}}"/>
                         </StackPanel>
-                    </ui:CardControl>
-
-                    <ui:CardControl Icon="{ui:SymbolIcon FolderOpen24}"
-                                    Margin="0,0,0,3">
-                        <ui:CardControl.Header>
-                            <StackPanel Orientation="Vertical">
-                                <TextBlock Text="{DynamicResource TrayIcon_ViewLogsOption}"
-                                           FontSize="14"
-                                           FontWeight="Regular"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Text="{DynamicResource ViewLogsDescription}"
-                                           FontSize="12"
-                                           Opacity="0.5"/>
-                            </StackPanel>
-                        </ui:CardControl.Header>
-                        <ui:Button Content="{DynamicResource TrayIcon_ViewLogsOption}"
-                                   Command="{Binding DataContext.Shell.ViewLogsCommand, RelativeSource={RelativeSource AncestorType=Page}}"/>
                     </ui:CardControl>
 
                     <!-- update section -->

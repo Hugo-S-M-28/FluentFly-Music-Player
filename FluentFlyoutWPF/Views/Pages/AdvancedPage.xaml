@@ -8,13 +8,17 @@
     xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.PagesViewsModels"
     mc:Ignorable="d"
-    d:DesignHeight="400"
+    d:DesignHeight="600"
     d:DesignWidth="800"
     Title="AdvancedPage"
     d:DataContext="{d:DesignInstance viewModels:AdvancedPageViewModel, IsDesignTimeCreatable=False}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     d:Background="White"
     x:Name="PageRoot">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </Page.Resources>
 
     <Grid>
         <ScrollViewer x:Name="PageScrollViewer"
@@ -102,7 +106,7 @@
                         </StackPanel>
                     </ui:CardExpander>
                     <ui:CardControl Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
-                                    Margin="0,0,0,76">
+                                    Margin="0,0,0,16">
                         <ui:CardControl.Header>
                             <StackPanel Orientation="Vertical">
                                 <StackPanel Orientation="Horizontal">
@@ -125,6 +129,130 @@
                             <controls:ToggleSwitch IsChecked="{Binding LegacyTaskbarWidthEnabled, Mode=TwoWay}"/>
                         </StackPanel>
                     </ui:CardControl>
+
+                    <!-- Developer Mode & Diagnostics Section (Only available in Development/Debug builds) -->
+                    <StackPanel Visibility="{Binding DataContext.IsDevelopmentBuild, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                        <TextBlock Text="{DynamicResource DevMode_Title}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Margin="0,12,0,6"/>
+
+                        <!-- Developer Mode Main Toggle -->
+                        <ui:CardControl Icon="{ui:SymbolIcon Code24}"
+                                        Margin="0,0,0,3">
+                            <ui:CardControl.Header>
+                                <StackPanel Orientation="Vertical">
+                                    <TextBlock Text="{DynamicResource DevMode_Title}"
+                                               FontSize="14"
+                                               FontWeight="Regular"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource DevMode_Description}"
+                                               FontSize="12"
+                                               Opacity="0.5"/>
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <controls:ToggleSwitch IsChecked="{Binding DeveloperModeEnabled, Mode=TwoWay}"/>
+                            </StackPanel>
+                        </ui:CardControl>
+
+                        <!-- Developer Options (Visible when DeveloperModeEnabled is True) -->
+                        <StackPanel Visibility="{Binding DeveloperModeEnabled, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                    Margin="0,3,0,76">
+
+                            <!-- Verbose Logging Toggle -->
+                            <ui:CardControl Icon="{ui:SymbolIcon DocumentBulletList24}"
+                                            Margin="0,0,0,3">
+                                <ui:CardControl.Header>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="{DynamicResource DevMode_VerboseTitle}"
+                                                   FontSize="14"
+                                                   FontWeight="Regular"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource DevMode_VerboseDescription}"
+                                                   FontSize="12"
+                                                   Opacity="0.5"/>
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <controls:ToggleSwitch IsChecked="{Binding VerboseLoggingEnabled, Mode=TwoWay}"/>
+                                </StackPanel>
+                            </ui:CardControl>
+
+                            <!-- Live Log Viewer -->
+                            <ui:CardControl Icon="{ui:SymbolIcon DocumentText24}"
+                                            Margin="0,0,0,3">
+                                <ui:CardControl.Header>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="{DynamicResource DevMode_OpenLogViewer}"
+                                                   FontSize="14"
+                                                   FontWeight="Regular"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ui:Button Content="{DynamicResource DevMode_OpenLogViewer}"
+                                           Command="{Binding DataContext.OpenLogViewerCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           Icon="{ui:SymbolIcon Open24}"/>
+                            </ui:CardControl>
+
+                            <!-- Export Diagnostic ZIP -->
+                            <ui:CardControl Icon="{ui:SymbolIcon FolderZip24}"
+                                            Margin="0,0,0,3">
+                                <ui:CardControl.Header>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="{DynamicResource DevMode_ExportDiagnostics}"
+                                                   FontSize="14"
+                                                   FontWeight="Regular"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ui:Button Content="{DynamicResource DevMode_ExportDiagnostics}"
+                                           Command="{Binding DataContext.ExportDiagnosticsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           Icon="{ui:SymbolIcon ArrowDownload24}"/>
+                            </ui:CardControl>
+
+                            <!-- Open Logs Folder -->
+                            <ui:CardControl Icon="{ui:SymbolIcon Folder24}"
+                                            Margin="0,0,0,3">
+                                <ui:CardControl.Header>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="{DynamicResource TrayIcon_ViewLogsOption}"
+                                                   FontSize="14"
+                                                   FontWeight="Regular"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ui:Button Content="{DynamicResource TrayIcon_ViewLogsOption}"
+                                           Command="{Binding DataContext.OpenLogsFolderCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           Icon="{ui:SymbolIcon FolderOpen24}"/>
+                            </ui:CardControl>
+
+                            <!-- Test UI Exception -->
+                            <ui:CardControl Icon="{ui:SymbolIcon Bug24}"
+                                            Margin="0,0,0,3">
+                                <ui:CardControl.Header>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="{DynamicResource DevMode_TestException}"
+                                                   FontSize="14"
+                                                   FontWeight="Regular"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ui:Button Content="{DynamicResource DevMode_TestException}"
+                                           Command="{Binding DataContext.TestUiExceptionCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           Icon="{ui:SymbolIcon Warning24}"
+                                           Appearance="Danger"/>
+                            </ui:CardControl>
+
+                            <!-- Privacy Warning InfoBar -->
+                            <ui:InfoBar Title="{DynamicResource DevMode_PrivacyWarningTitle}"
+                                        Message="{DynamicResource DevMode_PrivacyWarning}"
+                                        IsOpen="True"
+                                        Severity="Warning"
+                                        IsClosable="False"
+                                        Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

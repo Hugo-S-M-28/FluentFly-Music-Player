@@ -12,9 +12,7 @@ public class NullToVisibilityConverter : IValueConverter
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        if (value == null) return NullValue;
-        if (value is string str && string.IsNullOrWhiteSpace(str)) return NullValue;
-        return NotNullValue;
+        return value == null ? NullValue : NotNullValue;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

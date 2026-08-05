@@ -1,19 +1,16 @@
 using System;
 using System.IO;
-using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyout.Classes;
+using FluentFlyoutWPF.Classes.Messages;
 using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
-using NAudio.Wave;
-using NAudio.Dsp;
+using FluentFlyoutWPF.Models.WindowsModels;
 
 namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
@@ -27,6 +24,11 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     private readonly IDialogService _dialogService;
     private readonly ISystemShellService _systemShellService;
     private readonly ILibraryService _libraryService;
+    private readonly IMessenger _messenger;
+    private readonly IUiDispatcher _uiDispatcher;
+    private readonly ILyricsContentService _lyricsContentService;
+    private readonly IArtworkCache _artworkCache;
+    private readonly ITrackAudioAnalysisService _trackAudioAnalysisService;
 
     [ObservableProperty]
     private string title = string.Empty;
@@ -72,13 +74,28 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 
     private string? _newAlbumArtPath;
 
+    /// <summary>
+    /// Lets the View refresh its visual layout after a theme or accent update,
+    /// without coupling the View to the application messenger.
+    /// </summary>
+    public event EventHandler? VisualRefreshRequested;
+    public event EventHandler? CloseRequested;
+
+    public EditTrackWindowModel WindowModel { get; }
+
     public EditTrackWindowViewModel(
         TrackModel track,
         IPlaybackService playbackService,
         IFileDialogService fileDialogService,
         IDialogService dialogService,
         ISystemShellService systemShellService,
-        ILibraryService libraryService)
+        ILibraryService libraryService,
+        IMessenger messenger,
+        IUiDispatcher uiDispatcher,
+        ILyricsContentService lyricsContentService,
+        IArtworkCache artworkCache,
+        ITrackAudioAnalysisService trackAudioAnalysisService,
+        EditTrackWindowModel windowModel)
     {
         _track = track;
         _playbackService = playbackService;
@@ -86,6 +103,12 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         _dialogService = dialogService;
         _systemShellService = systemShellService;
         _libraryService = libraryService;
+        _messenger = messenger;
+        _uiDispatcher = uiDispatcher;
+        _lyricsContentService = lyricsContentService;
+        _artworkCache = artworkCache;
+        _trackAudioAnalysisService = trackAudioAnalysisService;
+        WindowModel = windowModel;
 
         Title = track.Title ?? string.Empty;
         Artist = track.Artist ?? string.Empty;
@@ -94,8 +117,8 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         Genre = track.Genre ?? string.Empty;
         TrackNumber = track.TrackNumber > 0 ? track.TrackNumber.ToString() : string.Empty;
 
-        HeaderTitle = string.IsNullOrWhiteSpace(Title) ? LocalizationManager.GetString("Edit_Untitled") : Title;
-        HeaderArtist = string.IsNullOrWhiteSpace(Artist) ? LocalizationManager.GetString("Edit_UnknownArtist") : Artist;
+        HeaderTitle = EditTrackWindowModel.FormatHeaderTitle(Title, LocalizationManager.GetString("Edit_Untitled"));
+        HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(Artist, LocalizationManager.GetString("Edit_UnknownArtist"));
         HeaderFileInfo = Path.GetFileName(track.FilePath) ?? string.Empty;
         HeaderDuration = track.Duration.ToString(@"m\:ss");
 
@@ -103,7 +126,17 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         LoadAlbumArt(track.AlbumArtPath);
 
         _playbackService.PropertyChanged += PlayerService_PropertyChanged;
+        _messenger.Register<ThemeChangedMessage>(this, static (recipient, _) =>
+            ((EditTrackWindowViewModel)recipient).RequestVisualRefresh());
+        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
+            ((EditTrackWindowViewModel)recipient).RequestVisualRefresh());
         UpdatePlayPauseState();
+    }
+
+    private void RequestVisualRefresh()
+    {
+        _ = _uiDispatcher.InvokeAsync(() =>
+            VisualRefreshRequested?.Invoke(this, EventArgs.Empty));
     }
 
     private void PlayerService_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -124,15 +157,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var lrcPath = Path.ChangeExtension(_track.FilePath, ".lrc");
-            if (File.Exists(lrcPath))
-            {
-                Lyrics = File.ReadAllText(lrcPath, System.Text.Encoding.UTF8);
-            }
-            else
-            {
-                Lyrics = _track.Lyrics ?? string.Empty;
-            }
+            Lyrics = _lyricsContentService.LoadText(_track);
         }
         catch (Exception ex)
         {
@@ -142,39 +167,25 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 
     private void LoadAlbumArt(string? artPath)
     {
-        if (!string.IsNullOrEmpty(artPath) && File.Exists(artPath))
+        try
         {
-            try
-            {
-                var image = new BitmapImage();
-                image.BeginInit();
-                image.UriSource = new Uri(artPath);
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                image.DecodePixelWidth = 240;
-                image.EndInit();
-                image.Freeze();
-                AlbumArtImage = image;
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn(ex, "Failed to load album art image");
-                AlbumArtImage = null;
-            }
+            AlbumArtImage = _artworkCache.GetFromFile(artPath, 240);
         }
-        else
+        catch (Exception ex)
         {
+            Logger.Warn(ex, "Failed to load album art image");
             AlbumArtImage = null;
         }
     }
 
     partial void OnTitleChanged(string value)
     {
-        HeaderTitle = string.IsNullOrWhiteSpace(value) ? LocalizationManager.GetString("Edit_Untitled") : value;
+        HeaderTitle = EditTrackWindowModel.FormatHeaderTitle(value, LocalizationManager.GetString("Edit_Untitled"));
     }
 
     partial void OnArtistChanged(string value)
     {
-        HeaderArtist = string.IsNullOrWhiteSpace(value) ? LocalizationManager.GetString("Edit_UnknownArtist") : value;
+        HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(value, LocalizationManager.GetString("Edit_UnknownArtist"));
     }
 
     [RelayCommand]
@@ -193,7 +204,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    public async Task SaveAsync(Window? window)
+    public async Task SaveAsync()
     {
         try
         {
@@ -218,7 +229,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
             {
                 await _libraryService.UpdateTrackLyricsAsync(_track, Lyrics);
                 await Task.Delay(100);
-                window?.Close();
+                CloseRequested?.Invoke(this, EventArgs.Empty);
             }
             else
             {
@@ -239,9 +250,9 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    public void Cancel(Window? window)
+    public void Cancel()
     {
-        window?.Close();
+        CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]
@@ -257,11 +268,8 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
-    public void InsertTimestamp(System.Windows.Controls.TextBox? lyricsBox)
+    public int InsertTimestamp(int selectionStart, int selectionLength)
     {
-        if (lyricsBox == null) return;
-
         try
         {
             if (_playbackService.CurrentTrack?.FilePath != _track.FilePath)
@@ -269,17 +277,18 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
                 _playbackService.PlaySingle(_track, [_track]);
             }
 
-            var currentTime = _playbackService.CurrentPosition;
-            var timestamp = $"[{(int)currentTime.TotalMinutes:D2}:{currentTime.Seconds:D2}.{currentTime.Milliseconds / 10:D2}] ";
-
-            var caretIndex = lyricsBox.CaretIndex;
-            lyricsBox.SelectedText = timestamp;
-            lyricsBox.CaretIndex = caretIndex + timestamp.Length;
-            lyricsBox.Focus();
+            LyricsInsertionResult result = EditTrackWindowModel.InsertTimestamp(
+                Lyrics,
+                selectionStart,
+                selectionLength,
+                _playbackService.CurrentPosition);
+            Lyrics = result.Lyrics;
+            return result.CaretIndex;
         }
         catch (Exception ex)
         {
             Logger.Error(ex, "Failed to sync lyrics with current time");
+            return Math.Clamp(selectionStart, 0, Lyrics.Length);
         }
     }
 
@@ -295,7 +304,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         {
             try
             {
-                Lyrics = File.ReadAllText(filePath, System.Text.Encoding.UTF8);
+                Lyrics = _lyricsContentService.LoadTextFile(filePath);
             }
             catch (Exception ex)
             {
@@ -315,9 +324,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         {
             if (string.IsNullOrWhiteSpace(Lyrics)) return;
 
-            var regex = new Regex(@"\[(\d+):(\d+)([\.:])(\d+)\]");
-            var firstMatch = regex.Match(Lyrics);
-            if (!firstMatch.Success)
+            if (!EditTrackWindowModel.ContainsTimestamp(Lyrics))
             {
                 await _dialogService.ShowMessageAsync(
                     LocalizationManager.GetString("Edit_AutoSyncNoTimestampsTitle"),
@@ -328,7 +335,8 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 
             IsAutoSyncEnabled = false;
 
-            double audioPeakMs = await Task.Run(() => DetectFirstVocalOnsetSpectral(_track.FilePath));
+            double audioPeakMs = await _trackAudioAnalysisService
+                .DetectFirstVocalOnsetAsync(_track.FilePath);
 
             if (audioPeakMs < 0)
             {
@@ -336,21 +344,19 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
                     LocalizationManager.GetString("Edit_ErrorTitle"),
                     LocalizationManager.GetString("Edit_AutoSyncAnalysisError")
                 );
-                IsAutoSyncEnabled = true;
                 return;
             }
 
-            int lMin = int.Parse(firstMatch.Groups[1].Value);
-            int lSec = int.Parse(firstMatch.Groups[2].Value);
-            int lFrac = int.Parse(firstMatch.Groups[4].Value);
-            double lMillis = lFrac;
-            if (firstMatch.Groups[4].Value.Length == 2) lMillis *= 10;
-            else if (firstMatch.Groups[4].Value.Length == 1) lMillis *= 100;
+            if (!WindowModel.TrySynchronizeLyrics(
+                    Lyrics,
+                    audioPeakMs,
+                    out string synchronizedLyrics,
+                    out double offsetMs))
+            {
+                return;
+            }
 
-            double lyricFirstMs = (lMin * 60000) + (lSec * 1000) + lMillis;
-            double offsetMs = audioPeakMs - lyricFirstMs;
-
-            ShiftTimestamps(offsetMs);
+            Lyrics = synchronizedLyrics;
 
             await _dialogService.ShowMessageAsync(
                 LocalizationManager.GetString("Edit_AutoSyncSuccessTitle"),
@@ -372,7 +378,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     {
         if (double.TryParse(amountStr, out double amount))
         {
-            ShiftTimestamps(amount);
+            Lyrics = WindowModel.ShiftTimestamps(Lyrics, amount);
         }
     }
 
@@ -390,151 +396,8 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _playbackService.PropertyChanged -= PlayerService_PropertyChanged;
+        _messenger.Unregister<ThemeChangedMessage>(this);
+        _messenger.Unregister<UpdateAccentColorMessage>(this);
         GC.SuppressFinalize(this);
-    }
-
-    private double DetectFirstVocalOnsetSpectral(string filePath)
-    {
-        try
-        {
-            if (!File.Exists(filePath)) return -1;
-
-            using var reader = new AudioFileReader(filePath);
-
-            int fftSize = 1024;
-            int hopSize = fftSize / 2;
-            float[] buffer = new float[fftSize * reader.WaveFormat.Channels];
-            Complex[] fftBuffer = new Complex[fftSize];
-            float[] prevMagnitudes = new float[fftSize / 2];
-
-            double currentTimeMs = 0;
-            double msPerHop = (hopSize / (double)reader.WaveFormat.SampleRate) * 1000.0;
-
-            var fluxPoints = new System.Collections.Generic.List<(double time, double flux)>();
-            double maxFlux = 0;
-
-            while (reader.Read(buffer, 0, buffer.Length) > 0)
-            {
-                for (int i = 0; i < fftSize; i++)
-                {
-                    float sample = 0;
-                    for (int c = 0; c < reader.WaveFormat.Channels; c++)
-                    {
-                        if (i * reader.WaveFormat.Channels + c < buffer.Length)
-                            sample += buffer[i * reader.WaveFormat.Channels + c];
-                    }
-                    sample /= reader.WaveFormat.Channels;
-
-                    float window = (float)(0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (fftSize - 1))));
-                    fftBuffer[i].X = sample * window;
-                    fftBuffer[i].Y = 0;
-                }
-
-                FastFourierTransform.FFT(true, (int)Math.Log(fftSize, 2), fftBuffer);
-
-                double currentFlux = 0;
-                for (int i = 0; i < fftSize / 2; i++)
-                {
-                    float magnitude = (float)Math.Sqrt(fftBuffer[i].X * fftBuffer[i].X + fftBuffer[i].Y * fftBuffer[i].Y);
-                    double freq = i * (double)reader.WaveFormat.SampleRate / fftSize;
-
-                    if (freq >= 300 && freq <= 3500)
-                    {
-                        float diff = magnitude - prevMagnitudes[i];
-                        if (diff > 0) currentFlux += diff;
-                    }
-                    prevMagnitudes[i] = magnitude;
-                }
-
-                fluxPoints.Add((currentTimeMs, currentFlux));
-                if (currentFlux > maxFlux) maxFlux = currentFlux;
-
-                currentTimeMs += msPerHop;
-                if (currentTimeMs > 30000) break;
-
-                reader.Position -= (fftSize - hopSize) * reader.WaveFormat.BlockAlign;
-            }
-
-            if (fluxPoints.Count == 0) return -1;
-
-            double threshold = maxFlux * 0.25;
-            int consecutive = 0;
-            foreach (var point in fluxPoints)
-            {
-                if (point.flux > threshold)
-                {
-                    consecutive++;
-                    if (consecutive >= 3)
-                    {
-                        return Math.Max(0, point.time - (consecutive * msPerHop));
-                    }
-                }
-                else
-                {
-                    consecutive = 0;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn(ex, "Spectral analysis failed");
-        }
-        return -1;
-    }
-
-    private void ShiftTimestamps(double offsetMs)
-    {
-        try
-        {
-            if (string.IsNullOrWhiteSpace(Lyrics)) return;
-
-            var regex = new Regex(@"\[(\d+):(\d+)([\.:])(\d+)\]");
-
-            var newText = regex.Replace(Lyrics, match => {
-                try
-                {
-                    int minutes = int.Parse(match.Groups[1].Value);
-                    int seconds = int.Parse(match.Groups[2].Value);
-                    string separator = match.Groups[3].Value;
-                    int fractions = int.Parse(match.Groups[4].Value);
-
-                    double millis = fractions;
-                    if (match.Groups[4].Value.Length == 2) millis *= 10;
-                    else if (match.Groups[4].Value.Length == 1) millis *= 100;
-
-                    var time = TimeSpan.FromMinutes(minutes) + TimeSpan.FromSeconds(seconds) + TimeSpan.FromMilliseconds(millis);
-                    var shiftedTime = time.Add(TimeSpan.FromMilliseconds(offsetMs));
-
-                    if (shiftedTime < TimeSpan.Zero) shiftedTime = TimeSpan.Zero;
-
-                    return $"[{(int)shiftedTime.TotalMinutes:D2}:{shiftedTime.Seconds:D2}{separator}{shiftedTime.Milliseconds / 10:D2}]";
-                }
-                catch
-                {
-                    return match.Value;
-                }
-            });
-
-            Lyrics = newText;
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to shift timestamps");
-        }
-    }
-}
-
-// Alias for backwards compatibility during migration
-public class EditTrackViewModel : EditTrackWindowViewModel
-{
-    public EditTrackViewModel(
-        TrackModel track,
-        IPlaybackService playbackService,
-        IFileDialogService fileDialogService,
-        IDialogService dialogService,
-        ISystemShellService systemShellService,
-        ILibraryService libraryService)
-        : base(track, playbackService, fileDialogService, dialogService, systemShellService, libraryService)
-    {
     }
 }

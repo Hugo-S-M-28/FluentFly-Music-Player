@@ -4,21 +4,25 @@ using FluentFlyout.Classes.Utils;
 using FluentFlyout.Controls;
 using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Classes.Utils;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Windows;
 using System.Xml.Serialization;
 using System.ComponentModel;
+using System.Globalization;
+using FluentFlyoutWPF.Models.PagesModels;
 using PlaybackMode = FluentFlyoutWPF.Models.PlaybackSourceMode;
 
-namespace FluentFlyoutWPF.ViewModels;
+namespace FluentFlyoutWPF.Models;
 
 /**
  * User Settings data model.
  */
 public partial class UserSettings : ObservableObject
 {
+    private static readonly SystemPageModel SystemPresentationPolicy = new();
+    private static readonly LibraryPageModel LibraryPresentationPolicy = new();
+    private static readonly TaskbarWidgetPageModel TaskbarWidgetPresentationPolicy = new();
+    private static readonly TaskbarVisualizerPageModel TaskbarVisualizerPresentationPolicy = new();
     /// <summary>
     /// Serialized playback mode for new settings files.
     /// </summary>
@@ -303,6 +307,44 @@ public partial class UserSettings : ObservableObject
     public partial int FlyoutAnimationEasingStyle { get; set; }
 
     /// <summary>
+    /// Enable developer mode tools and diagnostics
+    /// </summary>
+    [ObservableProperty]
+    [XmlElement(ElementName = "DeveloperModeEnabled")]
+    public partial bool DeveloperModeEnabled { get; set; }
+
+    /// <summary>
+    /// Enable verbose log file and detailed memory logging
+    /// </summary>
+    [ObservableProperty]
+    [XmlElement(ElementName = "VerboseLoggingEnabled")]
+    public partial bool VerboseLoggingEnabled { get; set; }
+
+    partial void OnDeveloperModeEnabledChanged(bool value)
+    {
+        if (value && !DeveloperModePolicy.IsAvailable)
+        {
+            DeveloperModeEnabled = false;
+            return;
+        }
+
+        if (!value)
+        {
+            VerboseLoggingEnabled = false;
+        }
+    }
+
+    partial void OnVerboseLoggingEnabledChanged(bool value)
+    {
+        if (value &&
+            (!DeveloperModePolicy.IsAvailable || !DeveloperModeEnabled))
+        {
+            VerboseLoggingEnabled = false;
+        }
+    }
+
+
+    /// <summary>
     /// Enable lock keys flyout (shows Caps/Num/Scroll status)
     /// </summary>
     [ObservableProperty]
@@ -479,7 +521,7 @@ public partial class UserSettings : ObservableObject
 
     [XmlIgnore]
     [ObservableProperty]
-    public partial FlowDirection FlowDirection { get; set; }
+    public partial LayoutFlowDirection FlowDirection { get; set; }
 
     [XmlIgnore]
     [ObservableProperty]
@@ -576,6 +618,12 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool TaskbarWidgetAnimated { get; set; }
+
+    /// <summary>
+    /// Corner radius for the taskbar widget (0 = square, 6 = default, 20 = pill shape).
+    /// </summary>
+    [ObservableProperty]
+    public partial double TaskbarWidgetCornerRadius { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the taskbar visualizer is enabled.
@@ -677,7 +725,7 @@ public partial class UserSettings : ObservableObject
 
     [XmlIgnore]
     public bool IsCustomAccentColorHexValid
-        => AccentColorResolver.TryParseCustomAccent(CustomAccentColorHex, out _);
+        => IsValidColorHex(CustomAccentColorHex);
 
     [XmlIgnore]
     public bool HasCustomAccentColorHexError
@@ -686,6 +734,18 @@ public partial class UserSettings : ObservableObject
     [XmlIgnore]
     public string CustomAccentColorHexValidationMessage
         => HasCustomAccentColorHexError ? "Use #RRGGBB or #AARRGGBB." : string.Empty;
+
+    private static bool IsValidColorHex(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value[0] != '#')
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> digits = value.AsSpan(1);
+        return (digits.Length == 6 || digits.Length == 8) &&
+               uint.TryParse(digits, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _);
+    }
 
     /// <summary>
     /// Enable turntable mode in the home page
@@ -824,7 +884,7 @@ public partial class UserSettings : ObservableObject
         MediaFlyoutBackgroundBlur = 3;
         MediaFlyoutAcrylicWindowEnabled = true;
         AppLanguage = "es";
-        FlowDirection = FlowDirection.LeftToRight;
+        FlowDirection = LayoutFlowDirection.LeftToRight;
         FontFamily = "Segoe UI Variable, Microsoft YaHei UI, Yu Gothic UI";
         NextUpAcrylicWindowEnabled = true;
         LockKeysAcrylicWindowEnabled = true;
@@ -839,6 +899,7 @@ public partial class UserSettings : ObservableObject
         TaskbarWidgetControlsEnabled = true;
         TaskbarWidgetControlsPosition = 1;
         TaskbarWidgetAnimated = true;
+        TaskbarWidgetCornerRadius = 6.0;
         TaskbarVisualizerEnabled = true;
         TaskbarVisualizerPosition = 1;
         TaskbarVisualizerClickable = true;
@@ -865,29 +926,56 @@ public partial class UserSettings : ObservableObject
         LibraryPlaylistVisible = true;
         LibraryItemCornerRadius = 12.0;
         TurntableModeEnabled = true;
+        DeveloperModeEnabled = false;
+        VerboseLoggingEnabled = false;
     }
-
 
     /// <summary>
     /// Called after deserialization to finalize initialization
     /// </summary>
-    internal void CompleteInitialization()
+    internal void CompleteInitialization(IReadOnlyList<string>? defaultLibraryFolders = null)
     {
         try
         {
-            EnsureDefaultLibraryFolders();
+            EnsureDefaultLibraryFolders(defaultLibraryFolders);
             RemoveDuplicateLibraryEntries();
             InitializePlaybackSourceMode();
             NormalizeTrayIconSettings();
+            NormalizeDeveloperSettings();
+            NormalizePresentationSettings();
             SubscribeToCollectionChanges();
         }
-        catch (Exception ex)
+        catch
         {
-            NLog.LogManager.GetCurrentClassLogger().Error(ex, "Error during settings initialization, proceeding with partial init");
+            // Preserve a usable partially migrated settings object. Infrastructure
+            // records deserialization failures before invoking this pure state pass.
         }
         finally
         {
             _initializing = false;
+        }
+    }
+
+    private void NormalizeDeveloperSettings()
+    {
+        if (!DeveloperModePolicy.IsAvailable)
+        {
+            DeveloperModeEnabled = false;
+            VerboseLoggingEnabled = false;
+            return;
+        }
+
+        if (!DeveloperModeEnabled)
+        {
+            VerboseLoggingEnabled = false;
+        }
+    }
+
+    private void NormalizeTrayIconSettings()
+    {
+        if (NIconSymbol && NIconHide)
+        {
+            NIconHide = false;
         }
     }
 
@@ -941,52 +1029,43 @@ public partial class UserSettings : ObservableObject
         };
     }
 
-    private void NormalizeTrayIconSettings()
-    {
-        if (NIconSymbol && NIconHide)
-        {
-            NIconHide = false;
-        }
-    }
-
-    private void EnsureDefaultLibraryFolders()
+    private void EnsureDefaultLibraryFolders(IReadOnlyList<string>? defaultLibraryFolders)
     {
         if (MusicLibraryFolders.Count > 0)
         {
             return;
         }
 
-        // Preserve known-folder redirection (for example, Music on another
-        // drive). For the standard location, store a portable environment
-        // variable instead of an account-specific absolute path.
-        string myMusicFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
-        bool usesStandardUserMusicFolder =
-            !string.IsNullOrWhiteSpace(myMusicFolder) &&
-            EnvironmentPathResolver.RefersToSamePath(
-                myMusicFolder,
-                EnvironmentPathResolver.UserMusicPath);
-
-        if (!string.IsNullOrWhiteSpace(myMusicFolder) &&
-            !usesStandardUserMusicFolder &&
-            System.IO.Directory.Exists(myMusicFolder))
+        if (defaultLibraryFolders != null)
         {
-            MusicLibraryFolders.Add(myMusicFolder);
+            foreach (string folder in defaultLibraryFolders)
+            {
+                if (!string.IsNullOrWhiteSpace(folder) &&
+                    !MusicLibraryFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+                {
+                    MusicLibraryFolders.Add(folder);
+                }
+            }
         }
-        else
+
+        if (MusicLibraryFolders.Count == 0)
         {
             MusicLibraryFolders.Add(EnvironmentPathResolver.UserMusicPath);
         }
+    }
 
-        // Keep the optional shared library portable as well.
-        if (EnvironmentPathResolver.TryResolve(
-                EnvironmentPathResolver.PublicMusicPath,
-                out string publicMusic) &&
-            System.IO.Directory.Exists(publicMusic) &&
-            !MusicLibraryFolders.Any(path =>
-                EnvironmentPathResolver.RefersToSamePath(path, publicMusic)))
-        {
-            MusicLibraryFolders.Add(EnvironmentPathResolver.PublicMusicPath);
-        }
+    private void NormalizePresentationSettings()
+    {
+        AcrylicBlurOpacity = SystemPresentationPolicy.ClampAcrylicBlurOpacity(AcrylicBlurOpacity);
+        LibraryGridItemSize = LibraryPresentationPolicy.ClampGridItemSize(LibraryGridItemSize);
+        LibraryTrackIconSize = LibraryPresentationPolicy.ClampTrackIconSize(LibraryTrackIconSize);
+        LibraryItemCornerRadius = LibraryPresentationPolicy.ClampCornerRadius(LibraryItemCornerRadius);
+        TaskbarWidgetCornerRadius = TaskbarWidgetPresentationPolicy.ClampCornerRadius(TaskbarWidgetCornerRadius);
+        TaskbarVisualizerBarCount = TaskbarVisualizerPresentationPolicy.ClampBarCount(TaskbarVisualizerBarCount);
+        TaskbarVisualizerAudioSensitivity =
+            TaskbarVisualizerPresentationPolicy.ClampAudioSensitivity(TaskbarVisualizerAudioSensitivity);
+        TaskbarVisualizerAudioPeakLevel =
+            TaskbarVisualizerPresentationPolicy.ClampAudioPeakLevel(TaskbarVisualizerAudioPeakLevel);
     }
 
     private void RemoveDuplicateLibraryEntries()
@@ -1044,7 +1123,7 @@ public partial class UserSettings : ObservableObject
     partial void OnAcrylicBlurOpacityChanged(uint oldValue, uint newValue)
     {
         if (_initializing) return;
-        uint clamped = Math.Min(newValue, 255u);
+        uint clamped = SystemPresentationPolicy.ClampAcrylicBlurOpacity(newValue);
         if (clamped != newValue)
         {
             AcrylicBlurOpacity = clamped;
@@ -1061,6 +1140,13 @@ public partial class UserSettings : ObservableObject
     partial void OnTaskbarVisualizerAudioSensitivityChanged(int oldValue, int newValue)
     {
         if (oldValue == newValue || _initializing) return;
+
+        int clamped = TaskbarVisualizerPresentationPolicy.ClampAudioSensitivity(newValue);
+        if (clamped != newValue)
+        {
+            TaskbarVisualizerAudioSensitivity = clamped;
+            return;
+        }
 
         // Sensitivity controls minDb = -20 - (val * 8)
         // Peak controls maxDb = -45 + (val * 5)
@@ -1080,6 +1166,13 @@ public partial class UserSettings : ObservableObject
     {
         if (oldValue == newValue || _initializing) return;
 
+        int clamped = TaskbarVisualizerPresentationPolicy.ClampAudioPeakLevel(newValue);
+        if (clamped != newValue)
+        {
+            TaskbarVisualizerAudioPeakLevel = clamped;
+            return;
+        }
+
         float maxDb = -45f + (newValue * 5f);
         float minDb = -20f - (TaskbarVisualizerAudioSensitivity * 8f);
 
@@ -1089,6 +1182,41 @@ public partial class UserSettings : ObservableObject
             int requiredSens = (int)Math.Floor((-20f - (maxDb - 10f)) / 8f);
             TaskbarVisualizerAudioSensitivity = Math.Clamp(requiredSens, 1, 10);
         }
+    }
+
+    partial void OnTaskbarVisualizerBarCountChanged(int oldValue, int newValue)
+    {
+        if (_initializing) return;
+        int clamped = TaskbarVisualizerPresentationPolicy.ClampBarCount(newValue);
+        if (clamped != newValue) TaskbarVisualizerBarCount = clamped;
+    }
+
+    partial void OnTaskbarWidgetCornerRadiusChanged(double oldValue, double newValue)
+    {
+        if (_initializing) return;
+        double clamped = TaskbarWidgetPresentationPolicy.ClampCornerRadius(newValue);
+        if (!clamped.Equals(newValue)) TaskbarWidgetCornerRadius = clamped;
+    }
+
+    partial void OnLibraryGridItemSizeChanged(double oldValue, double newValue)
+    {
+        if (_initializing) return;
+        double clamped = LibraryPresentationPolicy.ClampGridItemSize(newValue);
+        if (!clamped.Equals(newValue)) LibraryGridItemSize = clamped;
+    }
+
+    partial void OnLibraryTrackIconSizeChanged(double oldValue, double newValue)
+    {
+        if (_initializing) return;
+        double clamped = LibraryPresentationPolicy.ClampTrackIconSize(newValue);
+        if (!clamped.Equals(newValue)) LibraryTrackIconSize = clamped;
+    }
+
+    partial void OnLibraryItemCornerRadiusChanged(double oldValue, double newValue)
+    {
+        if (_initializing) return;
+        double clamped = LibraryPresentationPolicy.ClampCornerRadius(newValue);
+        if (!clamped.Equals(newValue)) LibraryItemCornerRadius = clamped;
     }
 
 

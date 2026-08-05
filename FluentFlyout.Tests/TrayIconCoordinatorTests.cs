@@ -1,12 +1,12 @@
 using System.Windows;
 using System.Windows.Media;
 using FluentFlyoutWPF.Classes.Coordinators;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using Xunit;
 
 namespace FluentFlyout.Tests;
-
 public class TrayIconCoordinatorTests
 {
     [Fact]

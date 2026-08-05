@@ -14,11 +14,12 @@ using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyout.Classes.Utils;
+using FluentFlyout.Classes;
 using Windows.Media.Control;
 
 namespace FluentFlyoutWPF.ViewModels;
 
-public partial class NowPlayingViewModel : ObservableObject, IDisposable
+public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlaybackPresentationRefresher
 {
     private bool _isUserSeeking;
     private System.Threading.CancellationTokenSource? _syncCts;
@@ -27,9 +28,10 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
     private readonly IExternalMediaService _externalMediaService;
     private readonly ISettingsService _settingsService;
     private readonly ILibraryService _libraryService;
-    private readonly IWindowService _windowService;
+    private readonly IAppNavigationService _navigationService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly IMessenger _messenger;
+    private readonly IUiDispatcher _uiDispatcher;
     private bool _disposed;
 
     public UserSettings Settings => _settingsService.Current;
@@ -46,22 +48,24 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
         IExternalMediaService externalMediaService,
         ISettingsService settingsService,
         ILibraryService libraryService,
-        IWindowService windowService,
+        IAppNavigationService navigationService,
         IPlaybackSourceResolver playbackSourceResolver,
-        IMessenger messenger)
+        IMessenger messenger,
+        IUiDispatcher uiDispatcher)
     {
         _dialogService = dialogService;
         _playbackService = playbackService;
         _externalMediaService = externalMediaService;
         _settingsService = settingsService;
         _libraryService = libraryService;
-        _windowService = windowService;
+        _navigationService = navigationService;
         _playbackSourceResolver = playbackSourceResolver;
         _messenger = messenger;
+        _uiDispatcher = uiDispatcher;
 
         _playbackService.PlaybackError += OnPlaybackError;
-        title = System.Windows.Application.Current.Resources["Player_NoTrack"] as string ?? "No track playing";
-        artist = System.Windows.Application.Current.Resources["Player_SelectTrackMsg"] as string ?? "Select a track from the library";
+        title = LocalizationManager.GetString("Player_NoTrack", "No track playing");
+        artist = LocalizationManager.GetString("Player_SelectTrackMsg", "Select a track from the library");
         volume = _playbackService.Volume;
         playPauseSymbol = Wpf.Ui.Controls.SymbolRegular.Play24;
         playPauseCompactSymbol = Wpf.Ui.Controls.SymbolRegular.Play16;
@@ -78,6 +82,9 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
         shuffleForeground = initialPalette.NeutralPrimaryBrush;
         orderForeground = initialPalette.NeutralPrimaryBrush;
         repeatForeground = initialPalette.NeutralPrimaryBrush;
+        isPlaylistVisible = Settings.LibraryPlaylistVisible;
+
+        Settings.PropertyChanged += OnSettingsPropertyChanged;
 
         // Auto-sync with PlaybackService
         _playbackService.TrackChanged += OnTrackChanged;
@@ -90,7 +97,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
 
         _messenger.Register<UpdateAccentColorMessage>(this, (r, m) =>
         {
-            System.Windows.Application.Current?.Dispatcher.Invoke(UpdateForegrounds);
+            _uiDispatcher.Invoke(UpdateForegrounds);
         });
 
         SyncWithPlayer();
@@ -98,7 +105,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
 
     private async void OnPlaybackError(object? sender, string message)
     {
-        var titleText = Application.Current.TryFindResource("Edit_ErrorTitle")?.ToString() ?? "Error";
+        var titleText = LocalizationManager.GetString("Edit_ErrorTitle", "Error");
         await _dialogService.ShowErrorAsync(titleText, message);
     }
 
@@ -169,7 +176,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
                 Artist = track.FullArtistDisplay;
                 HasTrack = true;
                 CurrentTrack = track;
-                CoverImage = track.AlbumArt ?? _libraryService.GetAlbumArt(track, 400);
+                CoverImage = _libraryService.GetAlbumArt(track, 400);
                 CoverUrl = track.CoverUrl;
                 BackdropImage = CoverImage ?? MediaBackdropStyleService.GetFallbackImageSource();
                 IsPlaying = _playbackService.IsPlaying;
@@ -237,8 +244,8 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
         }
 
         // 3. Default state
-        Title = System.Windows.Application.Current.Resources["Player_NoTrack"] as string ?? "No track playing";
-        Artist = System.Windows.Application.Current.Resources["Player_SelectTrackMsg"] as string ?? "Select a track from the library";
+        Title = LocalizationManager.GetString("Player_NoTrack", "No track playing");
+        Artist = LocalizationManager.GetString("Player_SelectTrackMsg", "Select a track from the library");
         HasTrack = false;
         CurrentTrack = null;
         CoverImage = null;
@@ -270,6 +277,11 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
             SeekValue = pos.TotalSeconds;
             CurrentTime = pos.ToString(@"mm\:ss");
             CurrentPositionTimeSpan = pos;
+            if (!ReferenceEquals(ActiveLyricLine, _playbackService.CurrentLyricLine))
+            {
+                ActiveLyricLine = _playbackService.CurrentLyricLine;
+                Lyrics = ActiveLyricLine?.Text ?? string.Empty;
+            }
         }
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
@@ -438,7 +450,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
 
     private bool SyncLyricsCollection(IReadOnlyList<LyricLine> source)
     {
-        if (LyricLines.Count != source.Count || LyricLines.Where((line, index) => !EqualityComparer<LyricLine>.Default.Equals(line, source[index])).Any())
+        if (!LyricLines.SequenceEqual(source))
         {
             LyricLines.Clear();
             foreach (var line in source)
@@ -464,6 +476,26 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private bool isPlaylistVisible;
+
+    partial void OnIsPlaylistVisibleChanged(bool value)
+    {
+        if (Settings.LibraryPlaylistVisible != value)
+        {
+            Settings.LibraryPlaylistVisible = value;
+        }
+        _settingsService.Save();
+    }
+
+    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(UserSettings.LibraryPlaylistVisible))
+        {
+            if (IsPlaylistVisible != Settings.LibraryPlaylistVisible)
+            {
+                IsPlaylistVisible = Settings.LibraryPlaylistVisible;
+            }
+        }
+    }
 
     [ObservableProperty]
     private bool isPlaying;
@@ -695,14 +727,14 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
     {
         if (_playbackService.CurrentTrack != null)
         {
-            _windowService.ShowEditTrack(_playbackService.CurrentTrack, true);
+            _navigationService.OpenEditTrack(_playbackService.CurrentTrack, EditTrackMode.Lyrics);
         }
     }
 
     [RelayCommand]
     private void OpenEqualizer()
     {
-        _windowService.ShowEqualizer();
+        _navigationService.OpenEqualizer();
     }
 
     public void Dispose()
@@ -722,6 +754,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable
         _externalMediaService.MediaPropertyChanged -= OnExternalMediaPropertyChanged;
         _externalMediaService.PlaybackStateChanged -= OnExternalPlaybackStateChanged;
         _externalMediaService.TimelinePropertyChanged -= OnExternalTimelinePropertyChanged;
+        Settings.PropertyChanged -= OnSettingsPropertyChanged;
         _messenger.UnregisterAll(this);
         BackdropImage = null;
     }

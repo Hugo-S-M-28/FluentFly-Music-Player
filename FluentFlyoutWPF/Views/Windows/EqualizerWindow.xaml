@@ -194,8 +194,8 @@
                                                 IsHitTestVisible="False"/>
                                         <Slider Orientation="Vertical"
                                                 Height="142"
-                                                Minimum="-12"
-                                                Maximum="12"
+                                                Minimum="{Binding DataContext.WindowModel.MinGain, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                Maximum="{Binding DataContext.WindowModel.MaxGain, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 Value="{Binding Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 SmallChange="0.5"
                                                 LargeChange="1"

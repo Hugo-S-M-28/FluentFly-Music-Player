@@ -1,6 +1,7 @@
 using FluentFlyout.Classes.Utils;
 using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyoutWPF.Models.ColorModels;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using System.Windows.Media;
@@ -316,6 +317,15 @@ public class AccentColorResolverTests
         Assert.Same(
             palette.TertiaryAccentBrush,
             resources["NavigationViewItemBackgroundSelectedLeftFluent"]);
+        Assert.Equal(
+            palette.AccentBrush.Color,
+            Assert.IsType<Color>(resources["SystemAccentColorPrimary"]));
+        Assert.Equal(
+            palette.SecondaryAccentBrush.Color,
+            Assert.IsType<Color>(resources["SystemAccentColorSecondary"]));
+        Assert.Equal(
+            palette.TertiaryAccentBrush.Color,
+            Assert.IsType<Color>(resources["SystemAccentColorTertiary"]));
     }
 
     [Fact]

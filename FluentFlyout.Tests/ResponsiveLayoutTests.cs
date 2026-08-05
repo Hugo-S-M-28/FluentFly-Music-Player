@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Xml.Linq;
 using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.PagesModels;
 using Xunit;
 
@@ -28,12 +29,14 @@ public class ResponsiveLayoutTests
             "Views",
             "SettingsWindow.xaml"));
 
+        Assert.Null(library.Root?.Attribute("SizeChanged"));
+        Assert.Null(library.Root?.Attribute("Loaded"));
         Assert.Equal(
-            "LibraryPage_SizeChanged",
-            library.Root?.Attribute("SizeChanged")?.Value);
+            "{Binding InitializeViewCommand}",
+            library.Root?.Attribute("{clr-namespace:FluentFlyoutWPF.Classes.Behaviors}FrameworkElementCommandBehavior.LoadedCommand")?.Value);
         Assert.Equal(
-            "LibraryPage_Loaded",
-            library.Root?.Attribute("Loaded")?.Value);
+            "{Binding UpdateLayoutCommand}",
+            library.Root?.Attribute("{clr-namespace:FluentFlyoutWPF.Classes.Behaviors}FrameworkElementCommandBehavior.ActualWidthChangedCommand")?.Value);
         Assert.Equal(
             4,
             library.Descendants()
@@ -69,8 +72,14 @@ public class ResponsiveLayoutTests
                 element.Name.LocalName == "ScrollViewer" &&
                 element.Attribute("VerticalScrollBarVisibility")?.Value == "Auto" &&
                 element.Attribute("HorizontalScrollBarVisibility")?.Value == "Disabled");
-        Assert.Equal("560", settingsWindow.Root?.Attribute("MinWidth")?.Value);
-        Assert.Equal("420", settingsWindow.Root?.Attribute("MinHeight")?.Value);
+        Assert.Null(settingsWindow.Root?.Attribute("MinWidth"));
+        Assert.Null(settingsWindow.Root?.Attribute("MinHeight"));
+
+        string settingsCodeBehind = File.ReadAllText(Path.Combine(
+            projectDirectory,
+            "Views",
+            "SettingsWindow.xaml.cs"));
+        Assert.Contains("WindowModel.CalculateInitialBounds", settingsCodeBehind, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -320,15 +329,22 @@ public class ResponsiveLayoutTests
     {
         var model = new HomePageModel();
 
-        HomePageLayout compact = model.CalculateLayout(767, isPlaylistVisible: true);
-        HomePageLayout intermediate = model.CalculateLayout(900, isPlaylistVisible: true);
-        HomePageLayout desktop = model.CalculateLayout(1200, isPlaylistVisible: true);
+        HomePageLayoutState compact = model.CalculateLayout(767, isPlaylistVisible: true);
+        HomePageLayoutState intermediate = model.CalculateLayout(900, isPlaylistVisible: true);
+        HomePageLayoutState desktop = model.CalculateLayout(1200, isPlaylistVisible: true);
 
         Assert.True(compact.IsCompact);
         Assert.Equal(1, compact.MainContentColumnSpan);
-        Assert.Equal(GridUnitType.Star, compact.HomePlaylistHostColumnWidth.GridUnitType);
+        Assert.Equal(LayoutLengthUnit.Star, compact.HomePlaylistHostColumnWidth.Unit);
         Assert.Equal(0, compact.NowPlayingLyricsColumnWidth.Value);
-        Assert.Equal(GridUnitType.Auto, compact.NowPlayingPrimaryRowHeight.GridUnitType);
+        // NowPlayingPrimaryRowHeight is now 2* (not Auto) so that Height="*" spacer rows
+        // inside NowPlayingCoverSection get actual measured height, enabling centering.
+        Assert.Equal(LayoutLengthUnit.Star, compact.NowPlayingPrimaryRowHeight.Unit);
+        Assert.Equal(1, compact.NowPlayingPrimaryRowHeight.Value);
+        Assert.Equal(LayoutLengthUnit.Star, compact.NowPlayingSecondaryRowHeight.Unit);
+        Assert.Equal(1, compact.NowPlayingSecondaryRowHeight.Value);
+        Assert.Equal(2, compact.CoverColumnSpan);
+        Assert.Equal(new LayoutInsets(12, 4, 12, 4), compact.CoverMargin);
 
         Assert.False(intermediate.IsCompact);
         Assert.Equal(260, intermediate.HomePlaylistHostColumnWidth.Value);

@@ -1,6 +1,6 @@
 using System.Windows.Media;
 
-namespace FluentFlyoutWPF.Models.ColorModels;
+namespace FluentFlyoutWPF.Contracts;
 
 public enum AccentColorSource
 {
@@ -10,8 +10,8 @@ public enum AccentColorSource
 }
 
 /// <summary>
-/// Immutable, fully resolved color contract consumed by views and ViewModels.
-/// Every brush is frozen by <see cref="AccentColorResolver"/> before publication.
+/// Frozen presentation resources produced by the accent presentation adapter.
+/// This contract intentionally lives outside the deterministic Models layer.
 /// </summary>
 public sealed record AccentColorPalette(
     AccentColorSource Source,

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 using System;
+using System.Buffers;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -42,14 +43,6 @@ public sealed class PlaybackAccentColorService
     public PlaybackAccentColorService(IMessenger messenger)
     {
         _messenger = messenger;
-    }
-
-    public string GetCurrentRequestKey()
-    {
-        lock (_stateLock)
-        {
-            return _currentRequestKey;
-        }
     }
 
     public async Task<PlaybackAccentColorResult> ProcessPlaybackAccentColorAsync(
@@ -120,12 +113,18 @@ public sealed class PlaybackAccentColorService
                         int width = formattedBitmap.PixelWidth;
                         int height = formattedBitmap.PixelHeight;
                         int stride = width * 4;
-                        byte[] pixels = new byte[height * stride];
-                        formattedBitmap.CopyPixels(pixels, stride, 0);
-
-                        if (BitmapHelper.IsNearlyFlat(pixels, width, height))
+                        byte[] pixels = ArrayPool<byte>.Shared.Rent(height * stride);
+                        try
                         {
-                            isFlat = true;
+                            formattedBitmap.CopyPixels(pixels, stride, 0);
+                            if (BitmapHelper.IsNearlyFlat(pixels, width, height))
+                            {
+                                isFlat = true;
+                            }
+                        }
+                        finally
+                        {
+                            ArrayPool<byte>.Shared.Return(pixels);
                         }
                     }).ConfigureAwait(false);
                 }

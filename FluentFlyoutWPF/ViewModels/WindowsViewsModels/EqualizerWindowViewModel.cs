@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Linq;
 using Wpf.Ui.Controls;
 using FluentFlyoutWPF.Services;
+using FluentFlyoutWPF.Models.WindowsModels;
 
 namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
@@ -26,15 +27,19 @@ public partial class EqualizerWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string activePresetName = "Normal";
 
+    public EqualizerWindowModel WindowModel { get; }
+
     public EqualizerWindowViewModel(
         EqualizerService equalizerService,
-        ISettingsService settingsService)
+        ISettingsService settingsService,
+        EqualizerWindowModel windowModel)
     {
         _equalizerService = equalizerService;
         _settingsService = settingsService;
+        WindowModel = windowModel;
         foreach (var band in _equalizerService.Bands)
         {
-            Bands.Add(new EqualizerBandViewModel(band, OnBandGainChanged));
+            Bands.Add(new EqualizerBandViewModel(band, WindowModel, OnBandGainChanged));
         }
 
         foreach (var preset in _equalizerService.Presets)
@@ -128,6 +133,7 @@ public partial class EqualizerWindowViewModel : ObservableObject, IDisposable
 public partial class EqualizerBandViewModel : ObservableObject, IDisposable
 {
     private readonly EqualizerBand _band;
+    private readonly EqualizerWindowModel _windowModel;
     private readonly Action _onGainChanged;
     private bool _isSynchronizing;
 
@@ -139,9 +145,10 @@ public partial class EqualizerBandViewModel : ObservableObject, IDisposable
 
     public string Label => _band.Label;
 
-    public EqualizerBandViewModel(EqualizerBand band, Action onGainChanged)
+    public EqualizerBandViewModel(EqualizerBand band, EqualizerWindowModel windowModel, Action onGainChanged)
     {
         _band = band;
+        _windowModel = windowModel;
         _onGainChanged = onGainChanged;
         _band.PropertyChanged += Band_PropertyChanged;
         SyncFromModel();
@@ -149,16 +156,8 @@ public partial class EqualizerBandViewModel : ObservableObject, IDisposable
 
     partial void OnGainChanged(double value)
     {
-        float normalizedGain = EqualizerService.NormalizeGain((float)value);
-        if (Math.Abs(value - normalizedGain) > 0.001)
-        {
-            _isSynchronizing = true;
-            Gain = normalizedGain;
-            _isSynchronizing = false;
-            return;
-        }
-
-        GainLabel = FormatGain(normalizedGain);
+        float normalizedGain = _windowModel.NormalizeGain((float)value);
+        GainLabel = _windowModel.FormatGain(normalizedGain);
 
         if (_isSynchronizing)
         {
@@ -176,7 +175,7 @@ public partial class EqualizerBandViewModel : ObservableObject, IDisposable
     {
         _isSynchronizing = true;
         Gain = _band.Gain;
-        GainLabel = FormatGain(_band.Gain);
+        GainLabel = _windowModel.FormatGain(_band.Gain);
         _isSynchronizing = false;
     }
 
@@ -186,17 +185,6 @@ public partial class EqualizerBandViewModel : ObservableObject, IDisposable
         {
             SyncFromModel();
         }
-    }
-
-    internal static string FormatGain(double value)
-    {
-        if (Math.Abs(value) < 0.05)
-        {
-            return "0";
-        }
-
-        string sign = value > 0 ? "+" : string.Empty;
-        return $"{sign}{value:0.#}";
     }
 
     public void Dispose()
@@ -219,16 +207,5 @@ public partial class EqualizerPresetViewModel : ObservableObject
         IconSymbol = Enum.TryParse<SymbolRegular>(preset.IconSymbol, out var symbol)
             ? symbol
             : SymbolRegular.Emoji24;
-    }
-}
-
-// Alias for backwards compatibility during migration
-public class EqualizerViewModel : EqualizerWindowViewModel
-{
-    public EqualizerViewModel(
-        EqualizerService equalizerService,
-        ISettingsService settingsService)
-        : base(equalizerService, settingsService)
-    {
     }
 }

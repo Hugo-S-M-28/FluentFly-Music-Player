@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows.Input;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
@@ -141,8 +142,8 @@ public class ExternalHomePageViewModelTests
     {
         var model = new ExternalHomePageModel();
 
-        ExternalHomePageLayout small = model.CalculateLayout(560, 600);
-        ExternalHomePageLayout large = model.CalculateLayout(1700, 1200);
+        ExternalHomePageLayoutState small = model.CalculateLayout(560, 600);
+        ExternalHomePageLayoutState large = model.CalculateLayout(1700, 1200);
 
         Assert.True(small.IsCompact);
         Assert.True(small.IsNarrow);
@@ -162,7 +163,9 @@ public class ExternalHomePageViewModelTests
             new ExternalHomePageModel(),
             player,
             catalog,
-            new ImmediateDispatcher());
+            new ImmediateDispatcher(),
+            new FakeSystemShellService(),
+            new FakePlaybackPresentationRefresher());
     }
 
     private static ExternalPlaybackSessionInfo CreateSession(string id, bool isSelected = false) =>
@@ -189,6 +192,17 @@ public class ExternalHomePageViewModelTests
             action();
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class FakeSystemShellService : ISystemShellService
+    {
+        public void RevealInFileExplorer(string filePath) { }
+        public void OpenUrl(string url) { }
+    }
+
+    private sealed class FakePlaybackPresentationRefresher : IPlaybackPresentationRefresher
+    {
+        public void RefreshFromServices() { }
     }
 
     private sealed class FakeCatalog(IReadOnlyList<ExternalPlaybackSessionInfo> sessions) : IExternalPlaybackCatalog

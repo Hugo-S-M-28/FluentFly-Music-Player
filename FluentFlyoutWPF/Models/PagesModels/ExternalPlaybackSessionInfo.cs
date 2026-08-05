@@ -1,5 +1,3 @@
-using System.Windows.Media;
-
 namespace FluentFlyoutWPF.Models.PagesModels;
 
 public sealed record ExternalPlaybackState(
@@ -10,18 +8,15 @@ public sealed record ExternalPlaybackState(
     TimeSpan Position,
     TimeSpan Duration);
 
-public sealed record ExternalPlaybackSessionInfo(
-    string SessionId,
-    string ApplicationName,
-    string Title,
-    string Artist,
-    string AlbumTitle,
-    ImageSource? ApplicationIcon,
-    ImageSource? Artwork,
-    ExternalPlaybackState Playback,
-    bool CanSeek,
-    bool CanShuffle,
-    bool CanRepeat,
-    bool IsSelected);
+public enum SuggestedAppIconKind
+{
+    Music,
+    Video,
+    Web,
+    MediaPlayer
+}
 
-public sealed record SuggestedAppModel(string Name, Wpf.Ui.Controls.SymbolRegular IconSymbol, string ActionUrl);
+public sealed record SuggestedAppModel(
+    string Name,
+    string ActionUrl,
+    SuggestedAppIconKind IconKind);

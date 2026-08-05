@@ -10,6 +10,11 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.WindowsModels;
+using System.Windows.Media.Imaging;
+using Windows.Media.Control;
 using static FluentFlyout.Classes.NativeMethods;
 
 namespace FluentFlyout.Windows;
@@ -17,7 +22,7 @@ namespace FluentFlyout.Windows;
 /// <summary>
 /// Interaction logic for TaskbarWindow.xaml
 /// </summary>
-public partial class TaskbarWindow : Window
+public partial class TaskbarWindow : Window, ITaskbarWindowHost
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
@@ -29,25 +34,49 @@ public partial class TaskbarWindow : Window
     private bool _positionUpdateInProgress;
     private readonly Dictionary<string, Task> _pendingAutomationTasks = [];
     
-    public TaskbarWindowViewModel ViewModel { get; }
+    public TaskbarWindowViewModel ViewModel { get; private set; } = null!;
 
-    public TaskbarWindow(TaskbarWindowViewModel viewModel)
+    public TaskbarWindow(TaskbarWindowViewModel viewModel) : this()
     {
         ViewModel = viewModel;
         WindowHelper.SetNoActivate(this);
-        InitializeComponent();
         WindowHelper.SetTopmost(this);
 
         // Set DataContext for bindings
         DataContext = ViewModel;
-
     }
+
+    public bool HasThreadAccess() => Dispatcher.CheckAccess();
+
+    public Task InvokeAsync(Func<Task> callback) =>
+        Dispatcher.InvokeAsync(callback).Task.Unwrap();
+
+    public Task UpdatePlaybackAsync(
+        string title,
+        string artist,
+        BitmapImage? artwork,
+        GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus,
+        GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null) =>
+        ViewModel.UpdatePlaybackAsync(
+            title,
+            artist,
+            artwork,
+            playbackStatus,
+            playbackControls);
+
+    public void SetExplorerRestarting(bool isRestarting) =>
+        ViewModel.IsExplorerRestarting = isRestarting;
+
+    public void UpdateProgress(double currentSeconds, double totalSeconds) =>
+        ViewModel.Widget.UpdateProgress(currentSeconds, totalSeconds);
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        HwndSource source = (HwndSource)PresentationSource.FromDependencyObject(this);
-        source.AddHook(WindowProc);
+        if (PresentationSource.FromDependencyObject(this) is HwndSource source)
+        {
+            source.AddHook(WindowProc);
+        }
     }
 
     private static IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -67,16 +96,6 @@ public partial class TaskbarWindow : Window
             case 0x0282: // WM_IME_NOTIFY
                 handled = true;
                 return IntPtr.Zero;
-
-                // Handle other known harmless messages that are sent when FluentFlyout starts, Windows locks, etc.
-                // Needs testing
-                //case 0x0047:
-                //case 0x02B1:
-                //case 0x001E:
-                //case 0x0164:
-                //case 0xC25F:
-                //    handled = true;
-                //    return IntPtr.Zero;
         }
 
         return IntPtr.Zero;
@@ -430,8 +449,8 @@ public partial class TaskbarWindow : Window
             ApplyLayoutPlan(layoutPlan, dpiScale);
             UpdateWindowRegion(
                 taskbarWindowHandle,
-                layoutPlan.WidgetBounds,
-                layoutPlan.VisualizerBounds);
+                ToRect(layoutPlan.WidgetBounds),
+                ToRect(layoutPlan.VisualizerBounds));
 
             _lastSelectedMonitor = ViewModel.TaskbarWidgetSelectedMonitor;
         }
@@ -447,15 +466,15 @@ public partial class TaskbarWindow : Window
         double dpiScale,
         bool isMainTaskbarSelected)
     {
-        Rect? nativeWidgetBounds = null;
-        Rect? trayBounds = null;
+        LayoutRect? nativeWidgetBounds = null;
+        LayoutRect? trayBounds = null;
 
         try
         {
             (bool foundWidget, Rect widgetRect) = await GetTaskbarWidgetRectAsync(taskbarHandle);
             if (foundWidget)
             {
-                nativeWidgetBounds = ToRelativeTaskbarRect(widgetRect, taskbarRect);
+                nativeWidgetBounds = ToRelativeTaskbarLayoutRect(widgetRect, taskbarRect);
             }
         }
         catch (Exception ex)
@@ -471,7 +490,7 @@ public partial class TaskbarWindow : Window
                 (bool foundTray, Rect secondaryTrayRect) = await GetSystemTrayRectAsync(taskbarHandle);
                 if (foundTray)
                 {
-                    trayBounds = ToRelativeTaskbarRect(secondaryTrayRect, taskbarRect);
+                    trayBounds = ToRelativeTaskbarLayoutRect(secondaryTrayRect, taskbarRect);
                 }
             }
             else
@@ -485,7 +504,7 @@ public partial class TaskbarWindow : Window
                 if (_trayHandle != IntPtr.Zero)
                 {
                     GetWindowRect(_trayHandle, out RECT trayRect);
-                    trayBounds = ToRelativeTaskbarRect(
+                    trayBounds = ToRelativeTaskbarLayoutRect(
                         new Rect(
                             trayRect.Left,
                             trayRect.Top,
@@ -515,9 +534,9 @@ public partial class TaskbarWindow : Window
             trayBounds));
     }
 
-    private static Rect ToRelativeTaskbarRect(Rect absoluteRect, RECT taskbarRect)
+    private static LayoutRect ToRelativeTaskbarLayoutRect(Rect absoluteRect, RECT taskbarRect)
     {
-        return new Rect(
+        return new LayoutRect(
             absoluteRect.Left - taskbarRect.Left,
             absoluteRect.Top - taskbarRect.Top,
             absoluteRect.Width,
@@ -561,18 +580,20 @@ public partial class TaskbarWindow : Window
     {
         if (plan.WidgetBounds.IsEmpty)
         {
-            return plan.VisualizerBounds;
+            return ToRect(plan.VisualizerBounds);
         }
 
         if (plan.VisualizerBounds.IsEmpty)
         {
-            return plan.WidgetBounds;
+            return ToRect(plan.WidgetBounds);
         }
 
-        Rect groupBounds = plan.WidgetBounds;
-        groupBounds.Union(plan.VisualizerBounds);
-        return groupBounds;
+        return ToRect(plan.WidgetBounds.Union(plan.VisualizerBounds));
     }
+
+    private static Rect ToRect(LayoutRect rect) => rect.IsEmpty
+        ? Rect.Empty
+        : new Rect(rect.Left, rect.Top, rect.Width, rect.Height);
 
     private static void ApplyBackdropBounds(
         FrameworkElement backdropHost,
@@ -600,7 +621,7 @@ public partial class TaskbarWindow : Window
     {
         _ = Dispatcher.InvokeAsync(() =>
         {
-            Widget.ApplyPlaybackState(e.TrackChanged);
+            Widget.PlayEntranceAnimation(e.TrackChanged);
             TaskbarVisualizer.UpdateBackground(e.Icon);
             RefreshTaskbarBackdrops();
             UpdatePosition();

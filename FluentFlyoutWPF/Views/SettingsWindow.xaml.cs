@@ -3,9 +3,9 @@
 
 using FluentFlyout.Classes;
 using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Pages;
 using FluentFlyoutWPF.ViewModels;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -17,11 +17,7 @@ namespace FluentFlyoutWPF;
 
 public partial class SettingsWindow : FluentWindow
 {
-    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private CancellationTokenSource? _visualWorkCts;
-    private bool _viewModelEventsAttached;
-    private bool _isClosing;
-
+    private readonly CancellationTokenSource _visualLifetime = new();
     public SettingsWindowViewModel ViewModel { get; }
 
     public SettingsWindow(SettingsWindowViewModel viewModel)
@@ -29,176 +25,107 @@ public partial class SettingsWindow : FluentWindow
         InitializeComponent();
         ViewModel = viewModel;
         DataContext = ViewModel;
-        Size fittedSize = ResponsiveLayoutMetrics.FitWindowToWorkArea(
+        SettingsWindowBounds fittedSize = ViewModel.WindowModel.CalculateInitialBounds(
             Width,
             Height,
             SystemParameters.WorkArea.Width,
             SystemParameters.WorkArea.Height);
-        MinWidth = Math.Min(MinWidth, fittedSize.Width);
-        MinHeight = Math.Min(MinHeight, fittedSize.Height);
+        MinWidth = fittedSize.MinimumWidth;
+        MinHeight = fittedSize.MinimumHeight;
         Width = fittedSize.Width;
         Height = fittedSize.Height;
 
         RootNavigation.SetCurrentValue(NavigationView.IsPaneOpenProperty, false);
+        ViewModel.NavigationRequested += OnNavigationRequested;
+        ViewModel.ThemeRefreshRequested += OnThemeRefreshRequested;
         PreviewMouseWheel += SettingsWindow_PreviewMouseWheel;
         SizeChanged += SettingsWindow_SizeChanged;
     }
 
-    public void NavigateToPage(Type pageType)
+    public void NavigateToSection(SettingsSection section)
     {
-        ViewModel.NavigateToPage(pageType);
+        ViewModel.NavigateToSection(section);
     }
 
     private async void SettingsWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        _isClosing = false;
-        AttachViewModelEvents();
-        CancellationToken token = RestartVisualWork();
+        CancellationToken visualToken = _visualLifetime.Token;
         RootNavigation.IsPaneOpen = false;
-        ViewModel.ActivateNavigation(ViewModel.CurrentPageType);
 
         // wrkaround for WPF-UI NavigationView theme change bug:
         // force pane initialization by toggling it once to prevent width corruption on theme changes
         // not sure why this has to be done
         try
         {
-            await Task.Delay(100, token);
+            await Task.Delay(100, visualToken);
             RootNavigation.IsPaneOpen = true;
-            await Task.Delay(10, token);
+            await Task.Delay(10, visualToken);
             RootNavigation.IsPaneOpen = false;
         }
         catch (OperationCanceledException)
         {
-            // Closing or a newer visual refresh superseded this workaround.
+            // Closing the window cancels the pending visual workaround.
         }
+
     }
 
-    private void OnNavigationRequested(object? sender, Type pageType)
+    private void OnNavigationRequested(object? sender, SettingsNavigationRequest request)
     {
-        if (_isClosing)
-        {
-            return;
-        }
-
-        if (Dispatcher.CheckAccess())
-        {
-            RootNavigation.Navigate(pageType);
-        }
-        else
-        {
-            _ = Dispatcher.InvokeAsync(() => RootNavigation.Navigate(pageType));
-        }
+        RootNavigation.Navigate(SettingsHomePageResolver.ResolvePage(
+            request.Section,
+            request.PlaybackMode));
     }
 
-    private void OnThemeRefreshRequested(object? sender, EventArgs e)
+    private async void OnThemeRefreshRequested(object? sender, EventArgs e)
     {
-        if (_isClosing)
-        {
-            return;
-        }
-
-        if (Dispatcher.CheckAccess())
-        {
-            _ = RefreshNavigationThemeAsync();
-        }
-        else
-        {
-            _ = Dispatcher.InvokeAsync(
-                () => _ = RefreshNavigationThemeAsync());
-        }
-    }
-
-    private async Task RefreshNavigationThemeAsync()
-    {
-        CancellationToken token = RestartVisualWork();
-        bool wasPaneOpen = RootNavigation.IsPaneOpen;
+        CancellationToken visualToken = _visualLifetime.Token;
         try
         {
-            await Task.Delay(100, token);
-            if (!IsLoaded || _isClosing)
+            await Dispatcher.InvokeAsync(async () =>
             {
-                return;
-            }
+                bool wasPaneOpen = RootNavigation.IsPaneOpen;
+                await Task.Delay(100, visualToken);
+                if (!IsLoaded)
+                {
+                    return;
+                }
 
-            RootNavigation.IsPaneOpen = !wasPaneOpen;
-            await Task.Delay(10, token);
-            if (!IsLoaded || _isClosing)
-            {
-                return;
-            }
+                RootNavigation.IsPaneOpen = !wasPaneOpen;
+                await Task.Delay(10, visualToken);
+                if (!IsLoaded)
+                {
+                    return;
+                }
 
-            RootNavigation.IsPaneOpen = wasPaneOpen;
-            await Task.Delay(300, token);
-            if (IsLoaded &&
-                !_isClosing &&
-                ViewModel.CurrentPageType is { } pageType)
-            {
-                RootNavigation.Navigate(pageType);
-            }
+                RootNavigation.IsPaneOpen = wasPaneOpen;
+                await Task.Delay(300, visualToken);
+                if (IsLoaded)
+                {
+                    SettingsNavigationRequest request = ViewModel.CurrentNavigationRequest;
+                    RootNavigation.Navigate(SettingsHomePageResolver.ResolvePage(
+                        request.Section,
+                        request.PlaybackMode));
+                }
+            }, System.Windows.Threading.DispatcherPriority.Loaded).Task.Unwrap();
         }
         catch (OperationCanceledException)
         {
-            // A newer theme refresh or window closing owns the visual state.
+            // The visual-only refresh is canceled when the window closes.
         }
-        catch (Exception ex)
+        catch
         {
-            Logger.Error(ex, "Error during NavigationView theme change workaround");
+            // The visual tree may disappear while the theme transition is pending.
         }
     }
 
     private void SettingsWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
-        _isClosing = true;
-        CancelVisualWork();
-        DetachViewModelEvents();
-        ViewModel.DeactivateNavigation();
-        PreviewMouseWheel -= SettingsWindow_PreviewMouseWheel;
-        SizeChanged -= SettingsWindow_SizeChanged;
-        ViewModel.SaveSettings();
-    }
-
-    private void AttachViewModelEvents()
-    {
-        if (_viewModelEventsAttached)
-        {
-            return;
-        }
-
-        ViewModel.NavigationRequested += OnNavigationRequested;
-        ViewModel.ThemeRefreshRequested += OnThemeRefreshRequested;
-        _viewModelEventsAttached = true;
-    }
-
-    private void DetachViewModelEvents()
-    {
-        if (!_viewModelEventsAttached)
-        {
-            return;
-        }
-
+        _visualLifetime.Cancel();
         ViewModel.NavigationRequested -= OnNavigationRequested;
         ViewModel.ThemeRefreshRequested -= OnThemeRefreshRequested;
-        _viewModelEventsAttached = false;
-    }
-
-    private CancellationToken RestartVisualWork()
-    {
-        CancelVisualWork();
-        _visualWorkCts = new CancellationTokenSource();
-        return _visualWorkCts.Token;
-    }
-
-    private void CancelVisualWork()
-    {
-        _visualWorkCts?.Cancel();
-        _visualWorkCts?.Dispose();
-        _visualWorkCts = null;
-    }
-
-    private void SaveButton_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel.SaveSettings();
-        Close();
+        PreviewMouseWheel -= SettingsWindow_PreviewMouseWheel;
+        SizeChanged -= SettingsWindow_SizeChanged;
+        _visualLifetime.Dispose();
     }
 
     private void ResetScrollPosition()
@@ -216,9 +143,9 @@ public partial class SettingsWindow : FluentWindow
                     contentScrollViewer.ScrollToVerticalOffset(0);
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Logger.Error(ex, "Error resetting scroll position in SettingsWindow");
+                // Ignore a visual-tree race while navigation is replacing the page.
             }
         }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -322,8 +249,10 @@ public partial class SettingsWindow : FluentWindow
         if (scrollViewer.ScrollableHeight <= 0 && scrollViewer.ComputedVerticalScrollBarVisibility != Visibility.Visible)
             return;
 
-        double targetOffset = scrollViewer.VerticalOffset - e.Delta;
-        targetOffset = Math.Max(0, Math.Min(scrollViewer.ScrollableHeight, targetOffset));
+        double targetOffset = SettingsWindowModel.CalculateScrollOffset(
+            scrollViewer.VerticalOffset,
+            e.Delta,
+            scrollViewer.ScrollableHeight);
         scrollViewer.ScrollToVerticalOffset(targetOffset);
         e.Handled = true;
     }
@@ -341,15 +270,15 @@ public partial class SettingsWindow : FluentWindow
                 if (frame == null || scrollViewer == null)
                     return;
 
-                double viewportHeight = Math.Max(120, frame.ActualHeight - 8);
+                double viewportHeight = SettingsWindowModel.CalculateViewportHeight(frame.ActualHeight);
                 if (!double.IsNaN(viewportHeight) && viewportHeight > 0)
                 {
                     scrollViewer.Height = viewportHeight;
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Logger.Error(ex, "Error syncing settings page scroll viewport");
+                // Ignore a visual-tree race while the window is closing or navigating.
             }
         }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -359,7 +288,7 @@ public partial class SettingsWindow : FluentWindow
         Type? pageType = e.Page?.GetType();
         if (pageType is not null)
         {
-            ViewModel.AcceptNavigatedPage(pageType);
+            ViewModel.AcceptNavigatedSection(SettingsHomePageResolver.ResolveSection(pageType));
         }
 
         SyncCurrentPageScrollViewerViewport();

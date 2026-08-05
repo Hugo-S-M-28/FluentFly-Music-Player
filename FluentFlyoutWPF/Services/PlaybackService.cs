@@ -97,8 +97,8 @@ public sealed class PlaybackService : IPlaybackService
     public void MoveTracks(IReadOnlyList<int> oldIndices, int newIndex) => Player.MoveTracks(oldIndices.ToList(), newIndex);
     public void Play(TrackModel track) => Player.Play(track);
     public void PlayAtIndex(int index) => Player.PlayAtIndex(index);
-    public void PlayQueue(IReadOnlyList<TrackModel> tracks, int startIndex) => Player.PlayQueue(tracks.ToList(), startIndex);
-    public void PlaySingle(TrackModel track, IReadOnlyList<TrackModel> visibleTracks) => Player.PlaySingle(track, visibleTracks.ToList());
+    public void PlayQueue(IReadOnlyList<TrackModel> tracks, int startIndex) => Player.PlayQueue(tracks, startIndex);
+    public void PlaySingle(TrackModel track, IReadOnlyList<TrackModel> visibleTracks) => Player.PlaySingle(track, visibleTracks);
     public void RemoveFromQueue(TrackModel track) => Player.RemoveFromQueue(track);
     public void Undo() => Player.Undo();
 

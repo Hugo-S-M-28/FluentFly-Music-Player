@@ -121,18 +121,6 @@ public class AppVolumeService : IAudioSessionEventsHandler, IDisposable
     public void OnStateChanged(AudioSessionState state) { }
     public void OnSessionDisconnected(AudioSessionDisconnectReason disconnectReason) { }
 
-    public float GetVolume()
-    {
-        try
-        {
-            return _sessionControl?.SimpleAudioVolume.Volume ?? 1f;
-        }
-        catch
-        {
-            return 1f;
-        }
-    }
-
     public void SetVolume(float volume)
     {
         try

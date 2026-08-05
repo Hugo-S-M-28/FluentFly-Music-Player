@@ -10,8 +10,9 @@
     xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
     xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Classes.Behaviors"
-    Height="150"
-    Width="380"
+    xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils"
+    Height="{Binding LayoutState.WindowHeight, Mode=OneWay}"
+    Width="{Binding LayoutState.WindowWidth, Mode=OneWay}"
     Top="-9999"
     WindowStyle="None"
     ShowInTaskbar="False"
@@ -22,9 +23,8 @@
     FontFamily="{Binding Settings.FontFamily}"
     FlowDirection="{Binding Settings.FlowDirection}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    MouseEnter="MicaWindow_MouseEnter"
-    Loaded="MicaWindow_Loaded"
     Icon="/Resources/FluentFlyout2.ico"
+    behaviors:AnimatedWindowHeightBehavior.IsEnabled="True"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance viewModels:MainWindowViewModel}">
 
@@ -91,7 +91,7 @@
 
         <Grid>
             <Image x:Name="BackgroundImageBackground"
-                   Stretch="UniformToFill"
+                   Stretch="{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
                    IsHitTestVisible="False"
                    HorizontalAlignment="Stretch"
                    VerticalAlignment="Stretch"
@@ -109,36 +109,17 @@
 
                 <StackPanel Name="MainStackPanel"
                             Grid.Row="0"
-                            Orientation="Horizontal">
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Setter Property="Margin" Value="12"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding LayoutState.IsCompact}" Value="True">
-                                    <Setter Property="Margin" Value="12,4"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
+                            Orientation="Horizontal"
+                            Margin="{Binding LayoutState.OuterPanelMargin}">
 
                     <Border Name="SongImageBorder"
                             CornerRadius="6"
                             BorderThickness="1"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            Width="{Binding LayoutState.AlbumArtSize}"
+                            Height="{Binding LayoutState.AlbumArtSize}"
                             Margin="0"
                             ClipToBounds="False">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Width" Value="78"/>
-                                <Setter Property="Height" Value="78"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding LayoutState.IsCompact}" Value="True">
-                                        <Setter Property="Width" Value="48"/>
-                                        <Setter Property="Height" Value="48"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
                         <Border.Effect>
                             <DropShadowEffect x:Name="SongImageGlow"
                                               BlurRadius="15"
@@ -160,7 +141,7 @@
 
                     <Grid Name="BodyGrid"
                           Width="{Binding LayoutState.BodyWidth}"
-                          Margin="12,0,0,0"
+                          Margin="{Binding LayoutState.BodyMargin}"
                           VerticalAlignment="Center">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -174,23 +155,19 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Name="SongInfoStackPanel"
-                                    Margin="12,0,0,0"
                                     Orientation="Vertical"
                                     VerticalAlignment="Center"
                                     ToolTipService.InitialShowDelay="800"
                                     ToolTipService.Placement="Top"
-                                    ToolTipService.VerticalOffset="-16">
+                                    ToolTipService.VerticalOffset="-16"
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="{Binding LayoutState.SongTitleColumnSpan}"
+                                    MaxWidth="{Binding LayoutState.SongInfoMaxWidth}"
+                                    HorizontalAlignment="Left">
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
-                                    <Setter Property="Grid.Row" Value="0"/>
-                                    <Setter Property="Grid.Column" Value="0"/>
-                                    <Setter Property="Grid.ColumnSpan" Value="2"/>
-                                    <Setter Property="MaxWidth" Value="{Binding LayoutState.SongInfoMaxWidth}"/>
-                                    <Setter Property="HorizontalAlignment" Value="Left"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding LayoutState.IsCompact}" Value="True">
-                                            <Setter Property="Grid.ColumnSpan" Value="1"/>
-                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}" Value="True">
                                             <Setter Property="HorizontalAlignment" Value="Stretch"/>
                                         </DataTrigger>
@@ -204,16 +181,14 @@
                                        LineHeight="18"
                                        LineStackingStrategy="BlockLineHeight"
                                        TextWrapping="Wrap"
-                                       TextTrimming="CharacterEllipsis">
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxHeight="{Binding LayoutState.SongTitleMaxHeight}"
+                                       SizeChanged="SongTitle_SizeChanged">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="MaxHeight" Value="54"/>
                                         <Setter Property="HorizontalAlignment" Value="Left"/>
                                         <Setter Property="TextAlignment" Value="Left"/>
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding LayoutState.IsCompact}" Value="True">
-                                                <Setter Property="MaxHeight" Value="36"/>
-                                            </DataTrigger>
                                             <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}" Value="True">
                                                 <Setter Property="HorizontalAlignment" Value="Center"/>
                                                 <Setter Property="TextAlignment" Value="Center"/>
@@ -247,26 +222,13 @@
 
                         <StackPanel Name="ControlsStackPanel"
                                     Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    Height="35">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Grid.Row" Value="1"/>
-                                    <Setter Property="Grid.Column" Value="0"/>
-                                    <Setter Property="Grid.ColumnSpan" Value="2"/>
-                                    <Setter Property="Margin" Value="0,8,0,0"/>
-                                    <Setter Property="VerticalAlignment" Value="Top"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding LayoutState.IsCompact}" Value="True">
-                                            <Setter Property="Grid.Row" Value="0"/>
-                                            <Setter Property="Grid.Column" Value="1"/>
-                                            <Setter Property="Grid.ColumnSpan" Value="1"/>
-                                            <Setter Property="Margin" Value="12,0,0,0"/>
-                                            <Setter Property="VerticalAlignment" Value="Center"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
+                                    HorizontalAlignment="{Binding LayoutState.ControlsHorizontalAlignment}"
+                                    Height="35"
+                                    Grid.Row="{Binding LayoutState.ControlsRow}"
+                                    Grid.Column="{Binding LayoutState.ControlsColumn}"
+                                    Grid.ColumnSpan="{Binding LayoutState.ControlsColumnSpan}"
+                                    Margin="{Binding LayoutState.ControlsMargin}"
+                                    VerticalAlignment="{Binding LayoutState.ControlsVerticalAlignment}">
 
                             <ui:Button Name="ControlBack"
                                        Style="{StaticResource PlayerFlyoutTransportButtonStyle}"
@@ -399,15 +361,14 @@
                             VerticalContentAlignment="Center"
                             Cursor="Hand"
                             Height="18"
-                            PreviewMouseLeftButtonDown="Seekbar_OnPreviewMouseLeftButtonDown"
-                            PreviewMouseLeftButtonUp="Seekbar_OnPreviewMouseLeftButtonUp"
-                            ValueChanged="Seekbar_OnValueChanged"/>
+                            behaviors:SeekBarBehavior.BeginCommand="{Binding BeginSeekFromShellCommand}"
+                            behaviors:SeekBarBehavior.PreviewCommand="{Binding PreviewSeekFromShellCommand}"
+                            behaviors:SeekBarBehavior.CommitCommand="{Binding CommitSeekFromShellCommand}"/>
                 </DockPanel>
             </Grid>
         </Grid>
 
         <tray:NotifyIcon x:Name="nIcon"
-                         LeftClick="nIcon_LeftClick"
                          FocusOnLeftClick="False"
                          MenuOnRightClick="True"
                          TooltipText="{DynamicResource App_ProductName}"
@@ -418,7 +379,7 @@
                 <ContextMenu>
                     <ui:MenuItem x:Name="NotifyIconSettings"
                                  Header="{DynamicResource TrayIcon_SettingsOption}"
-                                 Click="openSettings">
+                                 Command="{Binding OpenSettingsCommand}">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Settings20"/>
                         </ui:MenuItem.Icon>
@@ -426,33 +387,18 @@
 
                     <Separator/>
 
-                    <ui:MenuItem x:Name="NotifyIconRepository"
-                                 Header="{DynamicResource TrayIcon_GitHubRepositoryOption}"
-                                 Click="openRepository">
-                        <ui:MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="DocumentChevronDouble20"/>
-                        </ui:MenuItem.Icon>
-                    </ui:MenuItem>
                     <ui:MenuItem x:Name="NotifyIconViewLogs"
                                  Header="{DynamicResource TrayIcon_ViewLogsOption}"
-                                 Click="openLogsFolder">
+                                 Command="{Binding OpenLogsFolderCommand}">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="FolderOpen20"/>
                         </ui:MenuItem.Icon>
                     </ui:MenuItem>
-                    <ui:MenuItem x:Name="NotifyIconReportBug"
-                                 Header="{DynamicResource TrayIcon_ReportBugOption}"
-                                 Click="reportBug">
-                        <ui:MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Bug20"/>
-                        </ui:MenuItem.Icon>
-                    </ui:MenuItem>
-
                     <Separator/>
 
                     <ui:MenuItem x:Name="NotifyIconQuit"
                                  Header="{DynamicResource TrayIcon_QuitOption}"
-                                 Click="NotifyIconQuit_Click">
+                                 Command="{Binding QuitApplicationCommand}">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="ArrowExit20"/>
                         </ui:MenuItem.Icon>

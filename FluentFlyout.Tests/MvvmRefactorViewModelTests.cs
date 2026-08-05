@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.Models.ControlsModels;
+using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
@@ -18,9 +19,9 @@ public sealed class LockWindowViewModelTests
         var settings = new FakeSettingsService();
         settings.Current.LockKeysBoldUi = true;
         settings.Current.LockKeysAnimated = true;
-        var viewModel = new LockWindowViewModel(settings);
+        var viewModel = new LockWindowViewModel(settings, new LockWindowModel());
 
-        viewModel.UpdateState("Caps Lock On", true, animationDuration: 300);
+        viewModel.UpdateState("Caps Lock On", true);
 
         Assert.Equal("Caps Lock On", viewModel.StatusText);
         Assert.True(viewModel.IsLockOn);
@@ -29,12 +30,6 @@ public sealed class LockWindowViewModelTests
         Assert.Equal(60, viewModel.IndicatorWidth);
         Assert.Equal(0, viewModel.ShackleAngle);
         Assert.True(viewModel.UseAnimation);
-        Assert.Equal(300, viewModel.VisualState.AnimationDuration);
-        Assert.Equal(60, viewModel.VisualState.IndicatorWidth);
-
-        long revision = viewModel.VisualState.Revision;
-        viewModel.UpdateState("Caps Lock On", true, animationDuration: 300);
-        Assert.True(viewModel.VisualState.Revision > revision);
     }
 
     [Fact]
@@ -43,7 +38,7 @@ public sealed class LockWindowViewModelTests
         var settings = new FakeSettingsService();
         settings.Current.LockKeysBoldUi = false;
         settings.Current.LockKeysAnimated = false;
-        var viewModel = new LockWindowViewModel(settings);
+        var viewModel = new LockWindowViewModel(settings, new LockWindowModel());
 
         viewModel.UpdateState("Num Lock Off", false);
 
@@ -61,7 +56,9 @@ public sealed class NextUpWindowViewModelTests
     [Fact]
     public void Configure_ClampsLongContentAndExposesPresentation()
     {
-        var viewModel = new NextUpWindowViewModel(new FakeSettingsService());
+        var viewModel = new NextUpWindowViewModel(
+            new FakeSettingsService(),
+            new NextUpWindowModel());
         var presentation = new NextUpPresentation(
             new string('T', 500),
             new string('A', 500),
@@ -84,7 +81,9 @@ public sealed class NextUpWindowViewModelTests
     [Fact]
     public void Configure_AppliesReadableAccentToAllPresentationBrushes()
     {
-        var viewModel = new NextUpWindowViewModel(new FakeSettingsService());
+        var viewModel = new NextUpWindowViewModel(
+            new FakeSettingsService(),
+            new NextUpWindowModel());
         var presentation = new NextUpPresentation(
             "Title",
             "Artist",
@@ -106,7 +105,7 @@ public sealed class ColorPickerStateViewModelTests
     [Fact]
     public void InvalidHex_DoesNotCorruptCurrentColor()
     {
-        var viewModel = new ColorPickerControlViewModel();
+        var viewModel = new ColorPickerControlViewModel(new StrongReferenceMessenger(), new ColorPickerControlModel());
         viewModel.Load("#FF0000");
         Color original = viewModel.CurrentColor;
 
@@ -119,7 +118,7 @@ public sealed class ColorPickerStateViewModelTests
     [Fact]
     public void Cancel_RestoresOriginalColorAndRaisesRequest()
     {
-        var viewModel = new ColorPickerControlViewModel();
+        var viewModel = new ColorPickerControlViewModel(new StrongReferenceMessenger(), new ColorPickerControlModel());
         viewModel.Load("#123456");
         viewModel.SetHue(0.5);
         bool requested = false;
@@ -135,7 +134,7 @@ public sealed class ColorPickerStateViewModelTests
     [Fact]
     public void Confirm_RaisesCurrentHex()
     {
-        var viewModel = new ColorPickerControlViewModel();
+        var viewModel = new ColorPickerControlViewModel(new StrongReferenceMessenger(), new ColorPickerControlModel());
         viewModel.Load("#80402010");
         string? confirmed = null;
         viewModel.ConfirmRequested += (_, value) => confirmed = value;
@@ -205,11 +204,11 @@ public sealed class TaskbarWindowLayoutViewModelTests
             40,
             160,
             40,
-            new Rect(0, 0, 100, 48),
+            new LayoutRect(0, 0, 100, 48),
             null));
 
-        Assert.Equal(new Rect(102, 0, 200, 48), plan.WidgetBounds);
-        Assert.Equal(Rect.Empty, plan.VisualizerBounds);
+        Assert.Equal(new LayoutRect(102, 0, 200, 48), plan.WidgetBounds);
+        Assert.True(plan.VisualizerBounds.IsEmpty);
     }
 
     [Fact]
@@ -231,9 +230,9 @@ public sealed class TaskbarWindowLayoutViewModelTests
             160,
             40,
             null,
-            new Rect(900, 0, 100, 48)));
+            new LayoutRect(900, 0, 100, 48)));
 
-        Assert.Equal(new Rect(704, 0, 200, 48), plan.WidgetBounds);
+        Assert.Equal(new LayoutRect(704, 0, 200, 48), plan.WidgetBounds);
     }
 
     [Fact]
@@ -267,14 +266,23 @@ public sealed class TaskbarWindowLayoutViewModelTests
             new FakePlaybackService(),
             new FakePlaybackSourceResolver(),
             settings,
-            new StrongReferenceMessenger());
-        var visualizer = new TaskbarVisualizerControlViewModel();
+            new StrongReferenceMessenger(),
+            new TestUiScheduler(),
+            new TestUiDispatcher(),
+            new TestFlyoutAnimationService(),
+            new TaskbarWidgetControlModel());
+        var visualizer = new TaskbarVisualizerControlViewModel(
+            new TestAppNavigationService(),
+            settings,
+            new StrongReferenceMessenger(),
+            new TaskbarVisualizerControlModel());
         return new TaskbarWindowViewModel(
             settings,
             new MonitorService(),
             widget,
             visualizer,
             TimeProvider.System,
-            new StrongReferenceMessenger());
+            new StrongReferenceMessenger(),
+            new TaskbarWindowModel());
     }
 }

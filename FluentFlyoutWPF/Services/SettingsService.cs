@@ -1,4 +1,5 @@
 using FluentFlyoutWPF.ViewModels;
+using FluentFlyoutWPF.Classes.Utils;
 using System.IO;
 using System.Xml.Linq;
 using System.Xml.Serialization;
@@ -43,7 +44,7 @@ public sealed class SettingsService : ISettingsService
             }
 
             var defaults = new UserSettings();
-            defaults.CompleteInitialization();
+            defaults.CompleteInitialization(ResolveDefaultLibraryFolders());
             Replace(defaults);
             return Current;
         }
@@ -62,6 +63,8 @@ public sealed class SettingsService : ISettingsService
     }
 
     public void Save() => Save(null);
+
+    public Task SaveAsync(string? filePath = null) => Task.Run(() => Save(filePath));
 
     public void Save(string? filePath)
     {
@@ -130,7 +133,7 @@ public sealed class SettingsService : ISettingsService
             using var reader = new StreamReader(path);
             var serializer = new XmlSerializer(typeof(UserSettings));
             settings = serializer.Deserialize(reader) as UserSettings;
-            settings?.CompleteInitialization();
+            settings?.CompleteInitialization(ResolveDefaultLibraryFolders());
             return settings is not null;
         }
         catch (Exception ex)
@@ -155,5 +158,37 @@ public sealed class SettingsService : ISettingsService
         {
             Logger.Warn(ex, "Failed to delete temporary settings file.");
         }
+    }
+
+    private static IReadOnlyList<string> ResolveDefaultLibraryFolders()
+    {
+        var folders = new List<string>();
+        string myMusicFolder = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
+        bool usesStandardUserMusicFolder =
+            !string.IsNullOrWhiteSpace(myMusicFolder) &&
+            EnvironmentPathResolver.RefersToSamePath(
+                myMusicFolder,
+                EnvironmentPathResolver.UserMusicPath);
+
+        if (!string.IsNullOrWhiteSpace(myMusicFolder) &&
+            !usesStandardUserMusicFolder &&
+            Directory.Exists(myMusicFolder))
+        {
+            folders.Add(myMusicFolder);
+        }
+        else
+        {
+            folders.Add(EnvironmentPathResolver.UserMusicPath);
+        }
+
+        if (EnvironmentPathResolver.TryResolve(
+                EnvironmentPathResolver.PublicMusicPath,
+                out string publicMusic) &&
+            Directory.Exists(publicMusic))
+        {
+            folders.Add(EnvironmentPathResolver.PublicMusicPath);
+        }
+
+        return folders;
     }
 }

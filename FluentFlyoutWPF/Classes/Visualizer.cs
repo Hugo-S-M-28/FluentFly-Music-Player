@@ -2,6 +2,7 @@ using FluentFlyout.Classes.Utils;
 using FluentFlyoutWPF.Classes.Utils;
 using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Services;
 using Microsoft.Win32;
 using NAudio.CoreAudioApi;
 using NAudio.Dsp;
@@ -20,6 +21,7 @@ namespace FluentFlyoutWPF.Classes
         private readonly IPlaybackService _playbackService;
         private readonly AudioDeviceMonitor _deviceMonitor;
         private readonly IMessenger _messenger;
+        private readonly AudioSpectrumService _audioSpectrumService;
 
         public int BarCount { get; private set; } = 10;
         private readonly int ImageWidth = 76 * 3;
@@ -45,6 +47,7 @@ namespace FluentFlyoutWPF.Classes
         private WasapiLoopbackCapture? _capture;
         private MMDevice? _renderDevice;
         private float[]? _barValues;
+        private float[] _currentBars = [];
         private WriteableBitmap? _bitmap;
         private bool _isRunning;
         private readonly object _lock = new();
@@ -70,7 +73,11 @@ namespace FluentFlyoutWPF.Classes
             if (!ShouldBeRunning) Stop();
         }
 
-        public bool ShouldBeRunning => _settingsService.Current.TaskbarVisualizerEnabled || _clientCount > 0;
+        private bool ShouldRenderVisualizer =>
+            _settingsService.Current.TaskbarVisualizerEnabled || _clientCount > 0;
+
+        public bool ShouldBeRunning =>
+            ShouldRenderVisualizer || _audioSpectrumService.HasClients;
 
         private readonly int _fftLength = 1024;
         private int _fftPosL = 0;
@@ -89,6 +96,7 @@ namespace FluentFlyoutWPF.Classes
         private DateTime _lastDataAvailableUtc = DateTime.MinValue;
         private int _restartInProgress; // 0=false, 1=true (Interlocked)
         private readonly object _barValuesLock = new(); // Lock for thread-safe access to _barValues
+        private int _bitmapUpdatePending;
 
         private readonly struct BarGeometry
         {
@@ -124,12 +132,14 @@ namespace FluentFlyoutWPF.Classes
             ISettingsService settingsService,
             IPlaybackService playbackService,
             AudioDeviceMonitor deviceMonitor,
-            IMessenger messenger)
+            IMessenger messenger,
+            AudioSpectrumService audioSpectrumService)
         {
             _settingsService = settingsService;
             _playbackService = playbackService;
             _deviceMonitor = deviceMonitor;
             _messenger = messenger;
+            _audioSpectrumService = audioSpectrumService;
             InitializeBitmap();
 
             _fftBufferL = new Complex[_fftLength];
@@ -142,12 +152,30 @@ namespace FluentFlyoutWPF.Classes
 
             SetBarCountInternal(_settingsService.Current.TaskbarVisualizerBarCount);
             _deviceMonitor.DefaultDeviceChanged += OnDefaultDeviceChanged;
+            _audioSpectrumService.ClientActivityChanged += OnSpectrumClientActivityChanged;
             TryRegisterSystemEvents();
 
             _messenger.Register<UpdateAccentColorMessage>(this, (r, m) =>
             {
                 _cachedAccentBrush = null;
             });
+
+            if (_audioSpectrumService.HasClients)
+            {
+                Start();
+            }
+        }
+
+        private void OnSpectrumClientActivityChanged(bool hasClients)
+        {
+            if (hasClients)
+            {
+                Start();
+            }
+            else if (!ShouldBeRunning)
+            {
+                Stop();
+            }
         }
 
         private void TryRegisterSystemEvents()
@@ -267,8 +295,13 @@ namespace FluentFlyoutWPF.Classes
 
         private void SetBarCountInternal(int newBarCount)
         {
-            BarCount = newBarCount;
-            _barValues = new float[BarCount];
+            newBarCount = Math.Clamp(newBarCount, 1, 64);
+            lock (_barValuesLock)
+            {
+                BarCount = newBarCount;
+                _barValues = new float[newBarCount];
+                _currentBars = new float[newBarCount];
+            }
             RebuildFrequencyBands();
         }
 
@@ -276,9 +309,6 @@ namespace FluentFlyoutWPF.Classes
         {
             if (_isRunning)
                 return;
-
-            float barCount = BarCount >= 0 ? BarCount : 8;
-            _barValues = new float[(int)barCount];
 
             try
             {
@@ -303,11 +333,14 @@ namespace FluentFlyoutWPF.Classes
                 // Show the visualizer immediately when capture starts so it appears
                 // at the same time as the music note, without waiting for the first
                 // FFT frame with actual audio content.
-                Application.Current.Dispatcher.BeginInvoke(() =>
+                if (ShouldRenderVisualizer)
                 {
-                    _settingsService.Current.TaskbarVisualizerHasContent = true;
-                    UpdateBitmap();
-                });
+                    Application.Current.Dispatcher.BeginInvoke(() =>
+                    {
+                        _settingsService.Current.TaskbarVisualizerHasContent = true;
+                        UpdateBitmap();
+                    });
+                }
 
                 // Rebuild frequency bands if sample rate changed
                 RebuildFrequencyBands();
@@ -339,10 +372,15 @@ namespace FluentFlyoutWPF.Classes
                         }
                     }
                 }
-                UpdateBitmap();
+                _audioSpectrumService.Reset();
 
-                if (!_settingsService.Current.TaskbarVisualizerBaseline)
-                    _settingsService.Current.TaskbarVisualizerHasContent = false;
+                if (ShouldRenderVisualizer)
+                {
+                    UpdateBitmap();
+
+                    if (!_settingsService.Current.TaskbarVisualizerBaseline)
+                        _settingsService.Current.TaskbarVisualizerHasContent = false;
+                }
 
                 var silenceFor = DateTime.UtcNow - _lastDataAvailableUtc;
                 if (silenceFor > TimeSpan.FromSeconds(2))
@@ -355,7 +393,10 @@ namespace FluentFlyoutWPF.Classes
         public void Stop()
         {
             if (!_isRunning)
+            {
+                _audioSpectrumService.Reset();
                 return;
+            }
 
             _isRunning = false;
 
@@ -375,6 +416,7 @@ namespace FluentFlyoutWPF.Classes
                 _captureWatchdog.Dispose();
             }
             _captureWatchdog = null;
+            _audioSpectrumService.Reset();
 
             // Reset HasContent so the visualizer container collapses when stopped.
             Application.Current?.Dispatcher.BeginInvoke(() =>
@@ -433,6 +475,9 @@ namespace FluentFlyoutWPF.Classes
                 // perform FFT on both channels
                 _fftPosL = 0;
                 ProcessFftData();
+
+                if (!ShouldRenderVisualizer)
+                    continue;
 
                 // Update UI with frame rate limiting
                 DateTime now = DateTime.UtcNow;
@@ -533,11 +578,6 @@ namespace FluentFlyoutWPF.Classes
             FastFourierTransform.FFT(true, fftLog, _fftBufferL);
             FastFourierTransform.FFT(true, fftLog, _fftBufferR);
 
-            // Ensure frequency bands are cached and correct for current mode
-            RebuildFrequencyBands();
-
-            var bands = _frequencyBands!;
-
             float minDb = -20f - (_settingsService.Current.TaskbarVisualizerAudioSensitivity * 8f);
             float maxDb = -45f + (_settingsService.Current.TaskbarVisualizerAudioPeakLevel * 5f);
 
@@ -545,15 +585,30 @@ namespace FluentFlyoutWPF.Classes
             
             float dbRangeInv = 1f / (maxDb - minDb);
 
+            _audioSpectrumService.Publish(
+                GetNormalizedSpectrumLevel(40, 250, minDb, dbRangeInv),
+                GetNormalizedSpectrumLevel(250, 2000, minDb, dbRangeInv),
+                GetNormalizedSpectrumLevel(2000, 8000, minDb, dbRangeInv));
+
+            if (!ShouldRenderVisualizer)
+                return;
+
+            // Ensure frequency bands are cached and correct for current mode
+            RebuildFrequencyBands();
+
+            var bands = _frequencyBands!;
+
             bool stereoMirror = _settingsService.Current.TaskbarVisualizerStereoMode == 1;
-            float[] currentBars = new float[BarCount];
+            float[] currentBars = _currentBars;
+            int barCount = currentBars.Length;
+            Array.Clear(currentBars);
             float maxDbDetected = -100f;
 
-            if (stereoMirror && BarCount >= 2)
+            if (stereoMirror && barCount >= 2)
             {
                 // Stereo mirror mode: left half = L channel, right half = R channel
-                int halfBars = BarCount / 2;
-                bool isOdd = BarCount % 2 != 0;
+                int halfBars = barCount / 2;
+                bool isOdd = barCount % 2 != 0;
 
                 // Process left channel (rendered from center to left, so reversed)
                 for (int i = 0; i < halfBars; i++)
@@ -601,7 +656,7 @@ namespace FluentFlyoutWPF.Classes
             else
             {
                 // Mono mode: average L+R channels
-                for (int i = 0; i < BarCount; i++)
+                for (int i = 0; i < barCount; i++)
                 {
                     ref readonly FrequencyBand band = ref bands[i];
 
@@ -637,7 +692,8 @@ namespace FluentFlyoutWPF.Classes
             {
                 lock (_barValuesLock)
                 {
-                    for (int i = 0; i < BarCount; i++)
+                    int count = Math.Min(barCount, _barValues.Length);
+                    for (int i = 0; i < count; i++)
                     {
                         if (currentBars[i] > _barValues[i])
                         {
@@ -669,6 +725,40 @@ namespace FluentFlyoutWPF.Classes
             return maxAmplitude;
         }
 
+        private float GetNormalizedSpectrumLevel(
+            double startFrequency,
+            double endFrequency,
+            float minDb,
+            float dbRangeInv)
+        {
+            int sampleRate = _capture?.WaveFormat.SampleRate ?? 44100;
+            double frequencyPerBin = sampleRate / (double)_fftLength;
+            int startBin = Math.Clamp(
+                (int)Math.Floor(startFrequency / frequencyPerBin),
+                1,
+                (_fftLength / 2) - 1);
+            int endBin = Math.Clamp(
+                (int)Math.Ceiling(endFrequency / frequencyPerBin),
+                startBin + 1,
+                _fftLength / 2);
+
+            float maxAmplitude = 0f;
+            for (int bin = startBin; bin < endBin; bin++)
+            {
+                float left = MathF.Sqrt(
+                    (_fftBufferL[bin].X * _fftBufferL[bin].X) +
+                    (_fftBufferL[bin].Y * _fftBufferL[bin].Y));
+                float right = MathF.Sqrt(
+                    (_fftBufferR[bin].X * _fftBufferR[bin].X) +
+                    (_fftBufferR[bin].Y * _fftBufferR[bin].Y));
+                maxAmplitude = Math.Max(maxAmplitude, (left + right) * 0.5f);
+            }
+
+            maxAmplitude = Math.Max(maxAmplitude, 1e-7f);
+            float db = 20f * MathF.Log10(maxAmplitude);
+            return Math.Clamp((db - minDb) * dbRangeInv, 0f, 1f);
+        }
+
         private static float AWeighting(double f)
         {
             double f2 = f * f;
@@ -683,36 +773,44 @@ namespace FluentFlyoutWPF.Classes
             if (_bitmap == null)
                 return;
 
+            if (Interlocked.Exchange(ref _bitmapUpdatePending, 1) != 0)
+                return;
+
             Application.Current.Dispatcher.InvokeAsync(() =>
             {
-                lock (_lock)
+                try
                 {
-                    if (_bitmap == null)
-                        return;
-
-                    _bitmap.Lock();
-
-                    try
+                    lock (_lock)
                     {
-                        unsafe
+                        if (_bitmap == null)
+                            return;
+
+                        _bitmap.Lock();
+
+                        try
                         {
-                            IntPtr pBackBuffer = _bitmap.BackBuffer;
-                            int stride = _bitmap.BackBufferStride;
-                            int bufferSize = stride * ImageHeight;
+                            unsafe
+                            {
+                                IntPtr pBackBuffer = _bitmap.BackBuffer;
+                                int stride = _bitmap.BackBufferStride;
+                                int bufferSize = stride * ImageHeight;
 
-                            Span<byte> buffer = new Span<byte>(pBackBuffer.ToPointer(), bufferSize);
+                                Span<byte> buffer = new Span<byte>(pBackBuffer.ToPointer(), bufferSize);
+                                buffer.Clear();
+                                DrawBars(stride, buffer);
+                            }
 
-                            buffer.Clear();
-
-                            DrawBars(stride, buffer);
+                            _bitmap.AddDirtyRect(new Int32Rect(0, 0, ImageWidth, ImageHeight));
                         }
-
-                        _bitmap.AddDirtyRect(new Int32Rect(0, 0, ImageWidth, ImageHeight));
+                        finally
+                        {
+                            _bitmap.Unlock();
+                        }
                     }
-                    finally
-                    {
-                        _bitmap.Unlock();
-                    }
+                }
+                finally
+                {
+                    Volatile.Write(ref _bitmapUpdatePending, 0);
                 }
             }, System.Windows.Threading.DispatcherPriority.Render);
         }
@@ -927,6 +1025,7 @@ namespace FluentFlyoutWPF.Classes
 
         public void Dispose()
         {
+            _audioSpectrumService.ClientActivityChanged -= OnSpectrumClientActivityChanged;
             Stop();
 
             _messenger.Unregister<UpdateAccentColorMessage>(this);

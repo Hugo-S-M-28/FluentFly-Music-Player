@@ -1,3 +1,18 @@
+using System;
+
 namespace FluentFlyoutWPF.Models.PagesModels;
 
-public sealed record LockKeysPageModel(int LockKeysDuration = 2000);
+public sealed record LockKeysPageModel(
+    int DefaultLockKeysDuration = 2000,
+    int MinDuration = 0,
+    int MaxDuration = 10000)
+{
+    public int ValidateAndClampDuration(string? textInput, int fallbackValue)
+    {
+        if (int.TryParse(textInput, out var result))
+        {
+            return Math.Clamp(result, MinDuration, MaxDuration);
+        }
+        return Math.Clamp(fallbackValue, MinDuration, MaxDuration);
+    }
+}

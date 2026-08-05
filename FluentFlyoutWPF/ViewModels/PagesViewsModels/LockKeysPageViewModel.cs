@@ -1,12 +1,16 @@
 using System;
+using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
 public sealed class LockKeysPageViewModel : SettingsPageViewModel
 {
-    public LockKeysPageViewModel(SettingsWindowViewModel shell) : base(shell)
+    public LockKeysPageModel PageModel { get; }
+
+    public LockKeysPageViewModel(SettingsWindowViewModel shell, LockKeysPageModel pageModel) : base(shell)
     {
+        PageModel = pageModel;
     }
 
     public string LockKeysDurationText
@@ -14,9 +18,7 @@ public sealed class LockKeysPageViewModel : SettingsPageViewModel
         get => Settings.LockKeysDuration.ToString();
         set
         {
-            Settings.LockKeysDuration = int.TryParse(value, out int result)
-                ? Math.Clamp(result, 0, 10000)
-                : 2000;
+            Settings.LockKeysDuration = PageModel.ValidateAndClampDuration(value, Settings.LockKeysDuration);
             OnPropertyChanged();
         }
     }

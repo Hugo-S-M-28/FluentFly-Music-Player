@@ -24,41 +24,18 @@ public sealed class TaskbarViewModelsCollectionDefinition
 public class TaskbarWidgetViewModelTests
 {
     [Fact]
-    public void Model_CachesTextMeasurementsAndCalculatesControlPlacement()
+    public void ControlLayout_PlacesEnabledControlsWithoutViewCalculations()
     {
         var model = new TaskbarWidgetControlModel();
-        int measurementCalls = 0;
 
-        model.UpdateTextMetrics(
-            "Song",
-            "Artist",
-            text =>
-            {
-                measurementCalls++;
-                return text.Length * 10;
-            });
-        model.UpdateTextMetrics(
-            "Song",
-            "Artist",
-            _ =>
-            {
-                measurementCalls++;
-                return 0;
-            });
+        TaskbarWidgetControlLayoutState left = model.CalculateControlLayout(true, 0);
+        TaskbarWidgetControlLayoutState right = model.CalculateControlLayout(true, 1);
 
-        TaskbarWidgetLayout size = model.CalculateLayout(controlsEnabled: true);
-        TaskbarWidgetControlsLayout left = model.CalculateControlsLayout(
-            controlsEnabled: true,
-            controlsPosition: 0);
-        TaskbarWidgetControlsLayout right = model.CalculateControlsLayout(
-            controlsEnabled: true,
-            controlsPosition: 1);
-
-        Assert.Equal(2, measurementCalls);
-        Assert.True(size.AvailableTextWidth > 0);
         Assert.Equal(0, left.ControlsColumn);
         Assert.Equal(96, left.LeftControlsWidth);
+        Assert.Equal(0, left.RightControlsWidth);
         Assert.Equal(6, right.ControlsColumn);
+        Assert.Equal(0, right.LeftControlsWidth);
         Assert.Equal(96, right.RightControlsWidth);
     }
 
@@ -137,7 +114,11 @@ public class TaskbarWidgetViewModelTests
             playbackService,
             playbackSourceResolver,
             settingsService,
-            new StrongReferenceMessenger());
+            new StrongReferenceMessenger(),
+            new TestUiScheduler(),
+            new TestUiDispatcher(),
+            new TestFlyoutAnimationService(),
+            new TaskbarWidgetControlModel());
     }
 }
 
@@ -147,10 +128,11 @@ public class TaskbarVisualizerViewModelTests
     [Fact]
     public void UpdateBackground_StoresBindableImage()
     {
-        var viewModel = new TaskbarVisualizerViewModel(
-            new FakeWindowManager(),
+        var viewModel = new TaskbarVisualizerControlViewModel(
+            new FakeNavigationService(),
             new FakeSettingsService(),
-            new StrongReferenceMessenger());
+            new StrongReferenceMessenger(),
+            new TaskbarVisualizerControlModel());
         var image = new DrawingImage();
 
         viewModel.UpdateBackground(image);
@@ -169,30 +151,25 @@ public class TaskbarVisualizerViewModelTests
                 TaskbarVisualizerHasContent = true
             }
         };
-        var windowManager = new FakeWindowManager();
-        var viewModel = new TaskbarVisualizerViewModel(
-            windowManager,
+        var navigationService = new FakeNavigationService();
+        var viewModel = new TaskbarVisualizerControlViewModel(
+            navigationService,
             settingsService,
-            new StrongReferenceMessenger());
+            new StrongReferenceMessenger(),
+            new TaskbarVisualizerControlModel());
 
         viewModel.OpenSettingsCommand.Execute(null);
 
-        Assert.Equal("TaskbarVisualizerPage", windowManager.LastNavigationPage);
+        Assert.Equal(SettingsSection.TaskbarVisualizer, navigationService.LastSettingsSection);
     }
 
-    private sealed class FakeWindowManager : IWindowManager
+    private sealed class FakeNavigationService : IAppNavigationService
     {
-        public string? LastNavigationPage { get; private set; }
-
-        public void ShowSettings(string? navigationPage = null) => LastNavigationPage = navigationPage;
-        public void NavigateSettings(Type pageType) { }
-        public void ShowEditTrack(TrackModel track, bool lyricsOnly = false) { }
-        public void ShowEqualizer() { }
-        public void ShowManageLibrary() { }
-        public TaskbarWindow ShowTaskbarWindow() => throw new NotSupportedException();
-        public TaskbarWindow RecreateTaskbarWindow() => throw new NotSupportedException();
-        public NextUpWindow CreateNextUp(FluentFlyoutWPF.Models.WindowsModels.NextUpPresentation presentation) => throw new NotSupportedException();
-        public LockWindow GetOrCreateLockWindow() => throw new NotSupportedException();
+        public SettingsSection? LastSettingsSection { get; private set; }
+        public void OpenSettings(SettingsSection section = SettingsSection.Home) => LastSettingsSection = section;
+        public void OpenEditTrack(TrackModel track, EditTrackMode mode = EditTrackMode.Full) { }
+        public void OpenEqualizer() { }
+        public void OpenLibraryManager() { }
     }
 }
 
