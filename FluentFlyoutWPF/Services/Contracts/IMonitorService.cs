@@ -1,4 +1,4 @@
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
 
 namespace FluentFlyoutWPF.Contracts;

@@ -4,13 +4,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes;
-using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
+using FluentFlyoutWPF.Contracts;
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -18,7 +17,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Windows.Storage.Streams;
 
 namespace FluentFlyoutWPF.ViewModels;
 
@@ -29,6 +27,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly IAppShellService _appShellService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly IMessenger _messenger;
+    private readonly IMediaArtworkAnalysisService _artworkAnalysisService;
 
     public MainWindowModel WindowModel { get; }
     public UserSettings Settings => _settingsService.Current;
@@ -41,7 +40,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         IAppShellService appShellService,
         IPlaybackSourceResolver playbackSourceResolver,
         IMessenger messenger,
-        MainWindowModel windowModel)
+        MainWindowModel windowModel,
+        IMediaArtworkAnalysisService artworkAnalysisService)
     {
         NowPlaying = nowPlaying;
         _playbackService = playbackService;
@@ -49,6 +49,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         _appShellService = appShellService;
         _playbackSourceResolver = playbackSourceResolver;
         _messenger = messenger;
+        _artworkAnalysisService = artworkAnalysisService;
         WindowModel = windowModel;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
         RefreshLayoutState();
@@ -382,22 +383,12 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public void SetCurrentArtwork(BitmapImage? image)
     {
-        BitmapHelper.SetCurrentBitmap(image);
+        _artworkAnalysisService.SetCurrent(image);
     }
 
     public SolidColorBrush? RefreshDominantAccent()
     {
-        return BitmapHelper.GetDominantColors(1).FirstOrDefault();
-    }
-
-    public BitmapImage? GetThumbnail(IRandomAccessStreamReference? thumbnail)
-    {
-        return BitmapHelper.GetThumbnail(thumbnail);
-    }
-
-    public int GetStableThumbnailHash(IRandomAccessStreamReference thumbnail)
-    {
-        return BitmapHelper.GetStableThumbnailHash(thumbnail);
+        return _artworkAnalysisService.GetCurrentDominantColors(1).FirstOrDefault();
     }
 
     public void ApplyLocalization()

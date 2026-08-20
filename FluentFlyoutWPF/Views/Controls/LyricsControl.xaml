@@ -1,0 +1,218 @@
+<UserControl
+    x:Class="FluentFlyoutWPF.Views.Controls.LyricsControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:lyrics="clr-namespace:FluentFlyoutWPF.Helpers.Lyrics"
+    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
+    xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.ControlsViewsModels"
+    xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
+    mc:Ignorable="d"
+    d:DesignHeight="600"
+    d:DesignWidth="600"
+    d:DataContext="{d:DesignInstance viewModels:LyricsControlViewModel, IsDesignTimeCreatable=False}"
+    x:Name="LyricsControlRoot">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <utils:BindingProxy x:Key="LyricsProxy" Data="{Binding}"/>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid DataContext="{Binding Player}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header: Quote Icon & Edit Button -->
+        <Grid Margin="0,0,0,24">
+            <StackPanel Orientation="Horizontal"
+                        Opacity="0.5">
+                <ui:SymbolIcon Symbol="TextQuote24"
+                               FontSize="20"
+                               Margin="0,0,12,0"/>
+            </StackPanel>
+            <Button HorizontalAlignment="Right"
+                    Style="{StaticResource LyricsIconButtonStyle}"
+                    Command="{Binding EditLyricsCommand}"
+                    ToolTip="{DynamicResource Edit_WindowTitle}">
+                <ui:SymbolIcon Symbol="Edit24"/>
+            </Button>
+        </Grid>
+
+        <!-- Synchronized Lyrics List -->
+        <ListBox x:Name="LyricsList"
+                 ScrollViewer.CanContentScroll="True"
+                 VirtualizingStackPanel.IsVirtualizing="True"
+                 VirtualizingStackPanel.VirtualizationMode="Recycling"
+                 VirtualizingPanel.CacheLength="2"
+                 VirtualizingPanel.CacheLengthUnit="Item"
+                 VirtualizingPanel.ScrollUnit="Pixel"
+                 Grid.Row="1"
+                 ItemsSource="{Binding LyricLines}"
+                 SelectedItem="{x:Null}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 HorizontalContentAlignment="Stretch"
+                 ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 SelectionMode="Single"
+                 behaviors:LyricsInteractionBehavior.IsEnabled="True"
+                 behaviors:LyricsInteractionBehavior.ActiveIndex="{Binding ActiveLyricIndex}"
+                 Visibility="{Binding HasLyrics, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Background"
+                            Value="Transparent"/>
+                    <Setter Property="BorderThickness"
+                            Value="0"/>
+                    <Setter Property="Padding"
+                            Value="0,16"/>
+                    <Setter Property="Opacity"
+                            Value="0.38"/>
+                    <Setter Property="Foreground"
+                            Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                    <Setter Property="RenderTransformOrigin"
+                            Value="0.5,0.5"/>
+                    <Setter Property="RenderTransform">
+                        <Setter.Value>
+                            <ScaleTransform ScaleX="1.0"
+                                            ScaleY="1.0"/>
+                        </Setter.Value>
+                    </Setter>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <ContentPresenter/>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsActive}"
+                                     Value="True">
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            <DataTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                         To="1.0"
+                                                         Duration="0:0:0.35">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                         To="1.06"
+                                                         Duration="0:0:0.35">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                         To="1.06"
+                                                         Duration="0:0:0.35">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                         To="0.38"
+                                                         Duration="0:0:0.35">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                         To="1.0"
+                                                         Duration="0:0:0.35">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                         To="1.0"
+                                                         Duration="0:0:0.35">
+                                            <DoubleAnimation.EasingFunction>
+                                                <CubicEase EasingMode="EaseOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </DataTrigger.ExitActions>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid HorizontalAlignment="Stretch"
+                          MaxWidth="{Binding RelativeSource={RelativeSource AncestorType=ListBox}, Path=ActualWidth, Converter={StaticResource ResponsiveLyricsContentWidthConverter}}">
+                        <!-- Simple Line (Fallback) -->
+                        <TextBlock Text="{Binding Text}"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   FontSize="{Binding RelativeSource={RelativeSource AncestorType=ListBox}, Path=ActualWidth, Converter={StaticResource ResponsiveFontSizeConverter}}"
+                                   FontWeight="Bold"
+                                   LineHeight="{Binding RelativeSource={RelativeSource AncestorType=ListBox}, Path=ActualWidth, Converter={StaticResource ResponsiveLineHeightConverter}}"
+                                   HorizontalAlignment="Stretch"
+                                   Margin="24,0"
+                                   Visibility="{Binding Words, Converter={StaticResource NullToVisibleConverter}}"/>
+
+                        <!-- Enhanced Line (Word by Word with lightweight presenter) -->
+                        <lyrics:LyricsWordsPresenter Words="{Binding Words}"
+                                                     CurrentPosition="{Binding Data.Player.CurrentPositionTimeSpan, Source={StaticResource LyricsProxy}}"
+                                                     IsLineActive="{Binding IsActive}"
+                                                     FontSize="{Binding RelativeSource={RelativeSource AncestorType=ListBox}, Path=ActualWidth, Converter={StaticResource ResponsiveFontSizeConverter}}"
+                                                     FontWeight="Bold"
+                                                     HorizontalAlignment="Stretch"
+                                                     Visibility="{Binding Words, Converter={StaticResource NullToCollapsedConverter}}"/>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Placeholder when no lyrics -->
+        <StackPanel Grid.Row="1"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Visibility="{Binding HasLyrics, Converter={StaticResource BoolToCollapsedVisibleConverter}}">
+            <ui:SymbolIcon Symbol="TextQuote24"
+                           FontSize="64"
+                           Opacity="0.1"
+                           Margin="0,0,0,24"/>
+            <ui:TextBlock Text="{DynamicResource Home_LyricsNotAvailable}"
+                          FontSize="24"
+                          FontWeight="SemiBold"
+                          Opacity="0.5"
+                          TextAlignment="Center"/>
+        </StackPanel>
+
+        <!-- Overlay: Back to Sync Button -->
+        <ui:Button x:Name="ResumeSyncButton"
+                   Grid.Row="1"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Bottom"
+                   Margin="0,0,0,20"
+                   Appearance="Secondary"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                   PressedForeground="{DynamicResource TextFillColorPrimaryBrush}"
+                   Visibility="{Binding CanResumeLyricsSync, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
+                   Command="{Binding ResumeLyricsSyncCommand}">
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="ArrowSync24"
+                               Margin="0,0,8,0"/>
+                <TextBlock Text="{DynamicResource Home_SyncButton}"/>
+            </StackPanel>
+        </ui:Button>
+    </Grid>
+</UserControl>

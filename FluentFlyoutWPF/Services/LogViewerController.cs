@@ -1,5 +1,5 @@
 using System.Windows;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Views.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;

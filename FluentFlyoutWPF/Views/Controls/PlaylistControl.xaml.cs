@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace FluentFlyoutWPF.Controls;
+namespace FluentFlyoutWPF.Views.Controls;
 
 public partial class PlaylistControl : UserControl
 {

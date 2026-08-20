@@ -1,4 +1,4 @@
-<Page x:Class="FluentFlyoutWPF.Pages.TaskbarWidgetPage"
+<Page x:Class="FluentFlyoutWPF.Views.Pages.TaskbarWidgetPage"
       x:Name="PageRoot"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -35,7 +35,7 @@
                             Height="98"
                             Margin="0,0,12,12">
                         <Border.Background>
-                            <ImageBrush ImageSource="/Resources/FluentFlyoutDemo9.1.png"
+                            <ImageBrush ImageSource="{StaticResource TaskbarWidgetDemoImage}"
                                         Stretch="UniformToFill"/>
                         </Border.Background>
                     </Border>

@@ -6,9 +6,8 @@ public sealed record ExternalHomePageModel(
     double CompactBreakpoint = 1080,
     double NarrowBreakpoint = 700,
     double ShortHeightBreakpoint = 680,
-    double SessionListWidth = 296,
-    double CompactSessionRowHeight = 176,
-    double MaxContentWidth = 1560)
+    double CompactSessionRowHeight = 186,
+    double MaxContentWidth = 1800)
 {
     public ExternalHomePageLayoutState CalculateLayout(double availableWidth, double availableHeight = 800)
     {
@@ -18,28 +17,20 @@ public sealed record ExternalHomePageModel(
         bool isCompact = availableWidth < CompactBreakpoint;
         bool isNarrow = availableWidth < NarrowBreakpoint;
         bool isShort = availableHeight < ShortHeightBreakpoint;
-        double pagePadding = isNarrow ? 16 : availableWidth < 1280 ? 24 : 32;
-        double gap = isNarrow ? 12 : 18;
+        double pagePadding = isNarrow ? 16 : availableWidth < 1280 ? 24 : availableWidth < 1600 ? 32 : 40;
+        double gap = isNarrow ? 12 : availableWidth < 1600 ? 18 : 24;
         double innerWidth = Math.Max(0, availableWidth - (pagePadding * 2));
-        double artworkTarget = isNarrow
-            ? Math.Max(0, innerWidth - 64)
-            : Math.Min(availableWidth * 0.22, availableHeight * 0.36);
-        double artworkMaximum = Math.Min(isNarrow ? 250 : 300, innerWidth);
-        double artworkMinimum = Math.Min(isNarrow ? 168 : 180, artworkMaximum);
-        double artworkSize = Math.Clamp(artworkTarget, artworkMinimum, artworkMaximum);
-        double sessionColumnWidth = isCompact
-            ? 0
-            : Math.Clamp(availableWidth * 0.22, SessionListWidth, 340);
-        double sessionRowHeight = isCompact
-            ? isNarrow ? 160 : CompactSessionRowHeight
-            : 0;
-        double requestedContentHeight = isCompact
-            ? sessionRowHeight + gap + (isNarrow ? artworkSize + 340 : Math.Max(340, artworkSize + 64))
-            : Math.Clamp(availableHeight * 0.58, 360, 520);
-        double availableContentHeight = Math.Max(320, availableHeight - (pagePadding * 2) - 92);
-        double contentHeight = isCompact
-            ? Math.Max(requestedContentHeight, availableContentHeight)
-            : Math.Min(requestedContentHeight, availableContentHeight);
+
+        double artworkSize = CalculateArtworkSize(availableWidth, availableHeight, innerWidth, isNarrow, isShort);
+        double sessionColumnWidth = isCompact ? 0 : Math.Clamp(availableWidth * 0.28, 340, 560);
+        double sessionRowHeight = isCompact ? (isNarrow ? CompactSessionRowHeight : CompactSessionRowHeight + 30) : 0;
+
+        double contentHeight = CalculateContentHeight(availableHeight, isCompact, isNarrow, sessionRowHeight, gap, artworkSize, pagePadding);
+        double cardPadding = isCompact ? (isNarrow ? 14 : 16) : (isNarrow ? 16 : isShort ? 18 : availableWidth >= 1600 ? 26 : 22);
+
+        double effectiveMaxWidth = availableWidth >= 1600
+            ? Math.Min(2200, innerWidth)
+            : Math.Min(MaxContentWidth, innerWidth);
 
         return new ExternalHomePageLayoutState(
             IsCompact: isCompact,
@@ -56,15 +47,13 @@ public sealed record ExternalHomePageModel(
             SessionRowDefinitionHeight: new LayoutLength(sessionRowHeight),
             PagePadding: pagePadding,
             PageMargin: new LayoutInsets(pagePadding),
-            LayoutGap: gap,
             ArtworkSize: artworkSize,
-            CardPadding: isNarrow ? 16 : isShort ? 18 : 24,
-            CardPaddingThickness: new LayoutInsets(isNarrow ? 16 : isShort ? 18 : 24),
-            HeaderIconSize: isNarrow ? 40 : 46,
-            HeaderTitleSize: isNarrow ? 24 : 30,
-            PlayerTitleSize: isNarrow ? 22 : availableWidth < 1280 ? 26 : 30,
+            CardPaddingThickness: new LayoutInsets(cardPadding),
+            HeaderIconSize: isNarrow ? 40 : availableWidth < 1600 ? 46 : 52,
+            HeaderTitleSize: isNarrow ? 24 : availableWidth < 1600 ? 30 : 34,
+            PlayerTitleSize: isNarrow ? 22 : availableWidth < 1280 ? 26 : availableWidth < 1600 ? 30 : 34,
             ContentHeight: contentHeight,
-            MaxContentWidth: Math.Min(MaxContentWidth, innerWidth),
+            MaxContentWidth: effectiveMaxWidth,
             SessionListRow: 0,
             SessionListColumn: 0,
             SessionListRowSpan: isCompact ? 1 : 2,
@@ -85,6 +74,31 @@ public sealed record ExternalHomePageModel(
                 ? new LayoutInsets(0, gap, 0, 0)
                 : new LayoutInsets(gap + 10, 0, 0, 0));
     }
+
+    private static double CalculateArtworkSize(double width, double height, double innerWidth, bool isNarrow, bool isShort)
+    {
+        double artworkTarget = isNarrow
+            ? Math.Max(0, innerWidth - 64)
+            : Math.Min(width * 0.30, height * 0.48);
+        double artworkMaximum = Math.Min(isNarrow ? (isShort ? 180 : 250) : (isShort ? 240 : height >= 900 ? 440 : 360), innerWidth);
+        double artworkMinimum = Math.Min(isNarrow ? (isShort ? 120 : 168) : (isShort ? 140 : 180), artworkMaximum);
+        return Math.Clamp(artworkTarget, artworkMinimum, artworkMaximum);
+    }
+
+    private static double CalculateContentHeight(
+        double height, bool isCompact, bool isNarrow, double sessionRowHeight, double gap, double artworkSize, double pagePadding)
+    {
+        if (isCompact)
+        {
+            double requestedContentHeight = sessionRowHeight + gap + (isNarrow ? artworkSize + 340 : Math.Max(340, artworkSize + 64));
+            double availableContentHeight = Math.Max(400, height - (pagePadding * 2) - 80);
+            return Math.Max(requestedContentHeight, availableContentHeight);
+        }
+
+        // On large screens (!isCompact), do not extend vertically based on window height.
+        // Keep content height bounded to the horizontal card height requirement.
+        return Math.Clamp(artworkSize + 140, 440, 540);
+    }
 }
 
 public sealed record ExternalHomePageLayoutState(
@@ -98,9 +112,7 @@ public sealed record ExternalHomePageLayoutState(
     LayoutLength SessionRowDefinitionHeight,
     double PagePadding,
     LayoutInsets PageMargin,
-    double LayoutGap,
     double ArtworkSize,
-    double CardPadding,
     LayoutInsets CardPaddingThickness,
     double HeaderIconSize,
     double HeaderTitleSize,

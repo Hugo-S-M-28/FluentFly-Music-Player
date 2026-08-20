@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Services;
 using NLog;
 
@@ -260,9 +260,7 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IV
     [RelayCommand]
     public void ResetLibraryLayout()
     {
-        Settings.LibraryGridItemSize = 160.0;
-        Settings.LibraryTrackIconSize = 40.0;
-        Settings.LibraryItemCornerRadius = 12.0;
+        Settings.ResetLibraryAppearance();
     }
 
     public void SaveSettings()

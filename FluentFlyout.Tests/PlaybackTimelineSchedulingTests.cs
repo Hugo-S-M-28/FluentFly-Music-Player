@@ -1,5 +1,5 @@
 using System.Windows.Threading;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using Xunit;
 
 namespace FluentFlyout.Tests;

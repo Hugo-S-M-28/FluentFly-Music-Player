@@ -1,16 +1,19 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes;
-using FluentFlyoutWPF.Classes.Messages;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.WindowsModels;
+using FluentFlyoutWPF.Contracts;
 
 namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
@@ -27,7 +30,8 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly ILyricsContentService _lyricsContentService;
-    private readonly IArtworkCache _artworkCache;
+    private readonly IMediaArtworkService _artworkService;
+    private CancellationTokenSource? _artworkCts;
     private readonly ITrackAudioAnalysisService _trackAudioAnalysisService;
 
     [ObservableProperty]
@@ -67,6 +71,9 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     private ImageSource? albumArtImage;
 
     [ObservableProperty]
+    private bool hasAlbumArt;
+
+    [ObservableProperty]
     private bool isPlaying;
 
     [ObservableProperty]
@@ -93,7 +100,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         IMessenger messenger,
         IUiDispatcher uiDispatcher,
         ILyricsContentService lyricsContentService,
-        IArtworkCache artworkCache,
+        IMediaArtworkService artworkService,
         ITrackAudioAnalysisService trackAudioAnalysisService,
         EditTrackWindowModel windowModel)
     {
@@ -106,7 +113,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         _messenger = messenger;
         _uiDispatcher = uiDispatcher;
         _lyricsContentService = lyricsContentService;
-        _artworkCache = artworkCache;
+        _artworkService = artworkService;
         _trackAudioAnalysisService = trackAudioAnalysisService;
         WindowModel = windowModel;
 
@@ -167,14 +174,40 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 
     private void LoadAlbumArt(string? artPath)
     {
+        CancellationTokenSource current = new();
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _artworkCts, current);
+        previous?.Cancel();
+        previous?.Dispose();
+        _ = LoadAlbumArtAsync(artPath, current);
+    }
+
+    private async Task LoadAlbumArtAsync(string? artPath, CancellationTokenSource cancellation)
+    {
         try
         {
-            AlbumArtImage = _artworkCache.GetFromFile(artPath, 240);
+            MediaArtworkResult result = await _artworkService.LoadPathAsync(
+                artPath,
+                MediaArtworkSize.AlbumCard,
+                cancellation.Token).ConfigureAwait(true);
+            if (!cancellation.IsCancellationRequested && ReferenceEquals(_artworkCts, cancellation))
+            {
+                AlbumArtImage = result.Image;
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
         }
         catch (Exception ex)
         {
             Logger.Warn(ex, "Failed to load album art image");
             AlbumArtImage = null;
+        }
+        finally
+        {
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _artworkCts, null, cancellation), cancellation))
+            {
+                cancellation.Dispose();
+            }
         }
     }
 
@@ -186,6 +219,11 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     partial void OnArtistChanged(string value)
     {
         HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(value, LocalizationManager.GetString("Edit_UnknownArtist"));
+    }
+
+    partial void OnAlbumArtImageChanged(ImageSource? value)
+    {
+        HasAlbumArt = value != null;
     }
 
     [RelayCommand]
@@ -201,6 +239,182 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
             _newAlbumArtPath = filePath;
             LoadAlbumArt(filePath);
         }
+    }
+
+    [RelayCommand]
+    public async Task CopyAlbumArtAsync()
+    {
+        try
+        {
+            BitmapSource? bitmapToCopy = GetFullResolutionArtworkBitmap() ?? (AlbumArtImage as BitmapSource);
+            if (bitmapToCopy == null)
+            {
+                await _dialogService.ShowErrorAsync(
+                    LocalizationManager.GetString("Edit_ErrorTitle"),
+                    LocalizationManager.GetString("Edit_NoArtError")
+                );
+                return;
+            }
+
+            bool copied = await SetClipboardImageWithRetryAsync(bitmapToCopy);
+            if (copied)
+            {
+                await _dialogService.ShowMessageAsync(
+                    LocalizationManager.GetString("Edit_CopyArt"),
+                    LocalizationManager.GetString("Edit_CopyArtSuccess")
+                );
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to copy album art to clipboard");
+            await _dialogService.ShowErrorAsync(
+                LocalizationManager.GetString("Edit_ErrorTitle"),
+                string.Format(LocalizationManager.GetString("General_UnexpectedError"), ex.Message)
+            );
+        }
+    }
+
+    [RelayCommand]
+    public async Task SaveAlbumArtAsync()
+    {
+        try
+        {
+            BitmapSource? bitmapToSave = GetFullResolutionArtworkBitmap() ?? (AlbumArtImage as BitmapSource);
+            string? currentArtPath = _newAlbumArtPath ?? _track.AlbumArtPath;
+
+            bool hasValidPath = !string.IsNullOrEmpty(currentArtPath) && new FileInfo(currentArtPath).Exists;
+            if (bitmapToSave == null && !hasValidPath)
+            {
+                await _dialogService.ShowErrorAsync(
+                    LocalizationManager.GetString("Edit_ErrorTitle"),
+                    LocalizationManager.GetString("Edit_NoArtError")
+                );
+                return;
+            }
+
+            string suggestedName = GenerateSuggestedCoverFileName();
+            string? targetPath = _fileDialogService.SaveFile(
+                LocalizationManager.GetString("Edit_SaveArtTitle"),
+                LocalizationManager.GetString("Edit_SaveArtFilter"),
+                suggestedName
+            );
+
+            if (string.IsNullOrWhiteSpace(targetPath)) return;
+
+            string ext = Path.GetExtension(targetPath).ToLowerInvariant();
+
+            // If source file exists and target format matches extension, copy directly for lossless 1:1 save
+            if (hasValidPath && string.Equals(Path.GetExtension(currentArtPath!), ext, StringComparison.OrdinalIgnoreCase))
+            {
+                await Task.Run(() => new FileInfo(currentArtPath!).CopyTo(targetPath, overwrite: true));
+            }
+            else if (bitmapToSave != null)
+            {
+                await Task.Run(() =>
+                {
+                    BitmapEncoder encoder = ext switch
+                    {
+                        ".jpg" or ".jpeg" => new JpegBitmapEncoder { QualityLevel = 95 },
+                        _ => new PngBitmapEncoder()
+                    };
+                    encoder.Frames.Add(BitmapFrame.Create(bitmapToSave));
+
+                    using var stream = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                    encoder.Save(stream);
+                });
+            }
+
+            await _dialogService.ShowMessageAsync(
+                LocalizationManager.GetString("Edit_SaveArtTitle"),
+                LocalizationManager.GetString("Edit_SaveArtSuccess")
+            );
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to save album art to file");
+            await _dialogService.ShowErrorAsync(
+                LocalizationManager.GetString("Edit_ErrorTitle"),
+                LocalizationManager.GetString("Edit_SaveArtError")
+            );
+        }
+    }
+
+    private BitmapSource? GetFullResolutionArtworkBitmap()
+    {
+        string? path = _newAlbumArtPath ?? _track.AlbumArtPath;
+        if (!string.IsNullOrEmpty(path) && new FileInfo(path).Exists)
+        {
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.UriSource = new Uri(path, UriKind.Absolute);
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Failed to load full resolution album art from path {Path}", path);
+            }
+        }
+        return AlbumArtImage as BitmapSource;
+    }
+
+    private string GenerateSuggestedCoverFileName()
+    {
+        string name;
+        if (!string.IsNullOrWhiteSpace(Artist) && !string.IsNullOrWhiteSpace(Title))
+        {
+            name = $"{Artist} - {Title} - Cover.png";
+        }
+        else if (!string.IsNullOrWhiteSpace(Album))
+        {
+            name = $"{Album} - Cover.png";
+        }
+        else if (!string.IsNullOrWhiteSpace(Title))
+        {
+            name = $"{Title} - Cover.png";
+        }
+        else
+        {
+            name = "Cover.png";
+        }
+
+        foreach (char c in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(c, '_');
+        }
+        return name;
+    }
+
+    private async Task<bool> SetClipboardImageWithRetryAsync(BitmapSource bitmap)
+    {
+        bool success = false;
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            try
+            {
+                await _uiDispatcher.InvokeAsync(() =>
+                {
+                    Clipboard.SetImage(bitmap);
+                    success = true;
+                });
+                if (success) return true;
+            }
+            catch (Exception ex) when (attempt < 3)
+            {
+                Logger.Warn(ex, "Clipboard.SetImage attempt {Attempt} failed, retrying...", attempt);
+                await Task.Delay(100);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Clipboard.SetImage failed on final attempt");
+            }
+        }
+        return success;
     }
 
     [RelayCommand]
@@ -260,7 +474,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     {
         if (_playbackService.CurrentTrack?.FilePath != _track.FilePath)
         {
-            _playbackService.PlaySingle(_track, [_track]);
+            _playbackService.PlayQueue([_track], 0);
         }
         else
         {
@@ -274,7 +488,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         {
             if (_playbackService.CurrentTrack?.FilePath != _track.FilePath)
             {
-                _playbackService.PlaySingle(_track, [_track]);
+                _playbackService.PlayQueue([_track], 0);
             }
 
             LyricsInsertionResult result = EditTrackWindowModel.InsertTimestamp(
@@ -395,6 +609,9 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        CancellationTokenSource? artworkCts = Interlocked.Exchange(ref _artworkCts, null);
+        artworkCts?.Cancel();
+        artworkCts?.Dispose();
         _playbackService.PropertyChanged -= PlayerService_PropertyChanged;
         _messenger.Unregister<ThemeChangedMessage>(this);
         _messenger.Unregister<UpdateAccentColorMessage>(this);

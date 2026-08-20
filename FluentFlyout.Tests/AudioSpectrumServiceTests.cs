@@ -1,11 +1,32 @@
 using System.Collections.Generic;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
+using NAudio.Dsp;
 using Xunit;
 
 namespace FluentFlyout.Tests;
 
 public class AudioSpectrumServiceTests
 {
+    [Fact]
+    public void VisualizerMagnitudeCache_ComputesOnlyRequestedFrequencyBins()
+    {
+        Complex[] fft =
+        [
+            new() { X = 3, Y = 4 },
+            new() { X = 5, Y = 12 },
+            new() { X = 8, Y = 15 },
+            new() { X = 7, Y = 24 },
+            new(),
+            new()
+        ];
+        float[] magnitudes = [-1, -1, -1];
+
+        Visualizer.PopulateMagnitudes(fft, magnitudes, requestedCount: 2);
+
+        Assert.Equal([5, 13, -1], magnitudes);
+    }
+
     [Fact]
     public void Publish_ClampsBandsAndEmitsTheCurrentFrame()
     {

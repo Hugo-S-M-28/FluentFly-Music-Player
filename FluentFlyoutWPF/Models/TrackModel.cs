@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -6,7 +8,7 @@ namespace FluentFlyoutWPF.Models;
 
 public partial class TrackModel : ObservableObject
 {
-    private string _searchIndex = string.Empty;
+    private string? _searchIndex;
     public const string UnknownArtist = "Unknown Artist";
     public const string UnknownAlbum = "Unknown Album";
 
@@ -64,17 +66,20 @@ public partial class TrackModel : ObservableObject
     {
         artist = UnknownArtist;
         album = UnknownAlbum;
-        RefreshSearchIndex();
     }
 
     public string FullArtistDisplay => string.IsNullOrWhiteSpace(Collaborators) ? Artist : $"{Artist} (feat. {Collaborators})";
 
-    public string SearchIndex => _searchIndex;
+    public string SearchIndex => _searchIndex ??= BuildSearchIndex();
+
+    private string BuildSearchIndex()
+    {
+        return string.Join('\n', [Title, Artist, Collaborators, Album]).ToLowerInvariant();
+    }
 
     public void RefreshSearchIndex()
     {
-        _searchIndex = string.Join('\n', [Title, Artist, Collaborators, Album])
-            .ToLowerInvariant();
+        _searchIndex = null;
     }
 
     partial void OnTitleChanged(string value) => RefreshSearchIndex();
@@ -84,17 +89,87 @@ public partial class TrackModel : ObservableObject
 
 }
 
-public partial class LibraryArtist : ObservableObject
+public abstract partial class LibraryAggregate : ObservableObject, IDisposable
 {
-    private string _searchIndex = string.Empty;
+    private List<TrackModel> _songs = new();
+
+    public List<TrackModel> Songs
+    {
+        get => _songs;
+        set
+        {
+            value ??= new List<TrackModel>();
+            if (ReferenceEquals(_songs, value))
+            {
+                return;
+            }
+
+            UnsubscribeFromSongs(_songs);
+            _songs = value;
+            SubscribeToSongs(_songs);
+            OnPropertyChanged(nameof(Songs));
+            RecalculateTotals();
+        }
+    }
+
+    [ObservableProperty]
+    private TimeSpan duration;
+
+    [ObservableProperty]
+    private int playCount;
+
+    private void SubscribeToSongs(IEnumerable<TrackModel> songs)
+    {
+        foreach (var song in songs)
+        {
+            song.PropertyChanged += SongOnPropertyChanged;
+        }
+    }
+
+    private void UnsubscribeFromSongs(IEnumerable<TrackModel> songs)
+    {
+        foreach (var song in songs)
+        {
+            song.PropertyChanged -= SongOnPropertyChanged;
+        }
+    }
+
+    private void SongOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TrackModel.Duration) or nameof(TrackModel.PlayCount))
+        {
+            RecalculateTotals();
+        }
+    }
+
+    private void RecalculateTotals()
+    {
+        TimeSpan totalDuration = TimeSpan.Zero;
+        int totalPlayCount = 0;
+
+        for (int i = 0; i < _songs.Count; i++)
+        {
+            TrackModel song = _songs[i];
+            totalDuration += song.Duration;
+            totalPlayCount += song.PlayCount;
+        }
+
+        Duration = totalDuration;
+        PlayCount = totalPlayCount;
+    }
+
+    public virtual void Dispose()
+    {
+        UnsubscribeFromSongs(_songs);
+        _songs.Clear();
+    }
+}
+
+public partial class LibraryArtist : LibraryAggregate
+{
+    private string? _searchIndex;
     [ObservableProperty]
     private string name;
-
-    public System.Collections.Generic.List<TrackModel> Songs { get; set; } = new();
-
-    public TimeSpan Duration => TimeSpan.FromTicks(Songs.Sum(song => song.Duration.Ticks));
-
-    public int PlayCount => Songs.Sum(song => song.PlayCount);
 
     [ObservableProperty]
     private string? artPath;
@@ -105,34 +180,27 @@ public partial class LibraryArtist : ObservableObject
     public LibraryArtist()
     {
         name = TrackModel.UnknownArtist;
-        RefreshSearchIndex();
     }
 
-    public string SearchIndex => _searchIndex;
+    public string SearchIndex => _searchIndex ??= Name.ToLowerInvariant();
 
     public void RefreshSearchIndex()
     {
-        _searchIndex = Name.ToLowerInvariant();
+        _searchIndex = null;
     }
 
     partial void OnNameChanged(string value) => RefreshSearchIndex();
 
 }
 
-public partial class LibraryAlbum : ObservableObject
+public partial class LibraryAlbum : LibraryAggregate
 {
-    private string _searchIndex = string.Empty;
+    private string? _searchIndex;
     [ObservableProperty]
     private string title;
 
     [ObservableProperty]
     private string artist;
-
-    public System.Collections.Generic.List<TrackModel> Songs { get; set; } = new();
-
-    public TimeSpan Duration => TimeSpan.FromTicks(Songs.Sum(song => song.Duration.Ticks));
-
-    public int PlayCount => Songs.Sum(song => song.PlayCount);
 
     [ObservableProperty]
     private string? artPath;
@@ -144,14 +212,13 @@ public partial class LibraryAlbum : ObservableObject
     {
         title = TrackModel.UnknownAlbum;
         artist = TrackModel.UnknownArtist;
-        RefreshSearchIndex();
     }
 
-    public string SearchIndex => _searchIndex;
+    public string SearchIndex => _searchIndex ??= $"{Title}\n{Artist}".ToLowerInvariant();
 
     public void RefreshSearchIndex()
     {
-        _searchIndex = $"{Title}\n{Artist}".ToLowerInvariant();
+        _searchIndex = null;
     }
 
     partial void OnTitleChanged(string value) => RefreshSearchIndex();

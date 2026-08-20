@@ -1,0 +1,29 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <BitmapImage x:Key="MediaFlyoutDemoImage"
+                 UriSource="pack://application:,,,/Resources/FluentFlyoutDemo3.1.png"
+                 CacheOption="OnLoad"
+                 DecodePixelWidth="720" />
+
+    <BitmapImage x:Key="LockKeysDemoImage"
+                 UriSource="pack://application:,,,/Resources/FluentFlyoutDemo5.1.png"
+                 CacheOption="OnLoad"
+                 DecodePixelWidth="720" />
+
+    <BitmapImage x:Key="TaskbarVisualizerDemoImage"
+                 UriSource="pack://application:,,,/Resources/FluentFlyoutTaskbar-NoTitle-Zoomed.png"
+                 CacheOption="OnLoad"
+                 DecodePixelWidth="320" />
+
+    <BitmapImage x:Key="NextUpDemoImage"
+                 UriSource="pack://application:,,,/Resources/FluentFlyoutDemo4.1.png"
+                 CacheOption="OnLoad"
+                 DecodePixelWidth="720" />
+
+    <BitmapImage x:Key="TaskbarWidgetDemoImage"
+                 UriSource="pack://application:,,,/Resources/FluentFlyoutDemo9.1.png"
+                 CacheOption="OnLoad"
+                 DecodePixelWidth="720" />
+</ResourceDictionary>

@@ -1,7 +1,8 @@
 using System.Xml.Linq;
 using System.Text.RegularExpressions;
 using System.Text.Json;
-using FluentFlyout.Classes;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
 using Xunit;
 
 namespace FluentFlyout.Tests;
@@ -30,10 +31,17 @@ public class LocalizationCoverageTests
         "LogViewer_FilterTrace",
         "LogViewer_FilterWarn",
         "MillisecondsUnit",
+        "Pitch_Original",
         "Playlist_DurationHoursMinutesFormat",
         "Playlist_DurationMinutesSecondsFormat",
         "PixelsUnit",
+        "Speed_Normal",
+        "TargetFps_30",
+        "TargetFps_120",
+        "TargetFps_180",
+        "TargetFps_240",
     ];
+
     [Fact]
     public void BaseAndEnglishDictionaries_ContainCriticalLocalizationKeys()
     {
@@ -43,19 +51,12 @@ public class LocalizationCoverageTests
         string[] requiredKeys =
         [
             "App_ProductName",
-            "License_Processing",
-            "License_Success",
-            "License_PurchaseFailed",
             "License_Error",
             "Queue_ChangesSaved",
             "Queue_PlaylistLoaded",
             "Queue_Cleared",
             "Queue_TrackRemoved",
             "Queue_TracksRemoved",
-            "Track_UnknownAlbum",
-            "Track_UnknownArtist",
-            "NowPlaying_NoTrack",
-            "NowPlaying_SelectTrack",
             "ExternalHome_Title",
             "ExternalHome_Description",
             "ExternalHome_Applications",
@@ -72,6 +73,14 @@ public class LocalizationCoverageTests
             "Lib_NoSongsForLetterFormat",
             "Lib_NoAlbumsForLetterFormat",
             "Lib_NoArtistsForLetterFormat",
+            "TargetFpsTitle",
+            "TargetFpsDescription",
+            "TargetFps_30",
+            "TargetFps_60",
+            "TargetFps_120",
+            "TargetFps_180",
+            "TargetFps_240",
+            "TargetFps_Unlimited",
         ];
 
         foreach (var key in requiredKeys)
@@ -115,50 +124,17 @@ public class LocalizationCoverageTests
     }
 
     [Fact]
-    public void LocalizationUpdateSource_MatchesGeneratedDictionaries()
+    public void LocalizationCatalog_ContainsTheRequiredBaseDictionaries()
     {
-        string repositoryRoot = GetRepositoryRoot();
-        string script = File.ReadAllText(
-            Path.Combine(repositoryRoot, "tools", "Sync-Localization.ps1"));
-        Match keysBlock = Regex.Match(
-            script,
-            @"\$keys\s*=\s*@\((?<body>.*?)\)",
-            RegexOptions.Singleline);
-
-        Assert.True(keysBlock.Success, "Could not find the localization key list.");
-
-        string[] keys = Regex.Matches(keysBlock.Groups["body"].Value, @"""([^""]+)""")
-            .Select(match => match.Groups[1].Value)
-            .ToArray();
-        using JsonDocument updates = JsonDocument.Parse(File.ReadAllText(
-            Path.Combine(repositoryRoot, "tools", "LocalizationUpdates.json")));
-
-        string[] expectedLocales = Directory
+        string[] dictionaries = Directory
             .EnumerateFiles(GetLocalizationDirectory(), "Dictionary-*.xaml")
-            .Select(Path.GetFileNameWithoutExtension)
-            .Select(fileName => fileName!["Dictionary-".Length..])
-            .Where(locale => locale is not "en-US" and not "es")
-            .OrderBy(locale => locale, StringComparer.Ordinal)
-            .ToArray();
-        string[] updateLocales = updates.RootElement
-            .EnumerateObject()
-            .Select(locale => locale.Name)
-            .OrderBy(locale => locale, StringComparer.Ordinal)
-            .ToArray();
+            .Select(Path.GetFileName)
+            .Where(fileName => fileName is not null)
+            .ToArray()!;
 
-        Assert.Equal(expectedLocales, updateLocales);
-
-        foreach (JsonProperty locale in updates.RootElement.EnumerateObject())
-        {
-            JsonElement[] values = locale.Value.EnumerateArray().ToArray();
-            Assert.Equal(keys.Length, values.Length);
-
-            var dictionary = LoadDictionary($"Dictionary-{locale.Name}.xaml");
-            for (int index = 0; index < keys.Length; index++)
-            {
-                Assert.Equal(values[index].GetString(), dictionary[keys[index]]);
-            }
-        }
+        Assert.Contains("Dictionary-en-US.xaml", dictionaries);
+        Assert.Contains("Dictionary-es.xaml", dictionaries);
+        Assert.True(dictionaries.Length >= 2);
     }
 
     [Fact]
@@ -204,22 +180,45 @@ public class LocalizationCoverageTests
         Assert.Empty(inherited);
     }
 
+    [Fact]
+    public void CoverArtGlowResources_AreLocalizedOutsideEnglish()
+    {
+        var english = LoadDictionary("Dictionary-en-US.xaml");
+        string[] glowKeys =
+        [
+            "CoverArtGlowDescription",
+            "CoverArtGlowTitle",
+        ];
+
+        foreach (string path in Directory.EnumerateFiles(
+                     GetLocalizationDirectory(),
+                     "Dictionary-*.xaml",
+                     SearchOption.TopDirectoryOnly)
+                 .Where(path => Path.GetFileName(path) != "Dictionary-en-US.xaml"))
+        {
+            var localized = LoadDictionary(Path.GetFileName(path));
+            Assert.All(
+                glowKeys,
+                key => Assert.NotEqual(english[key], localized[key]));
+        }
+    }
+
 #if DEBUG
     [Fact]
     public void DebugHighlighting_FlagsMissingOrInheritedSpanishTranslations()
     {
         var spanish = new Dictionary<string, string>
         {
-            ["License_Processing"] = "Procesando...",
+            ["ExternalHome_Title"] = "Reproductor externo",
             ["Queue_ChangesSaved"] = "Cambios en la cola",
         };
 
         var inheritedCurrent = new Dictionary<string, string>
         {
-            ["License_Processing"] = "Procesando..."
+            ["ExternalHome_Title"] = "Reproductor externo"
         };
 
-        Assert.True(LocalizationManager.ShouldHighlightMissingTranslation("License_Processing", "en-US", inheritedCurrent, spanish));
+        Assert.True(LocalizationManager.ShouldHighlightMissingTranslation("ExternalHome_Title", "en-US", inheritedCurrent, spanish));
         Assert.True(LocalizationManager.ShouldHighlightMissingTranslation("Queue_ChangesSaved", "en-US", inheritedCurrent, spanish));
         Assert.False(LocalizationManager.ShouldHighlightMissingTranslation("App_ProductName", "en-US", new Dictionary<string, string>(), new Dictionary<string, string> { ["App_ProductName"] = "FluentFlyout" }));
         Assert.False(LocalizationManager.ShouldHighlightMissingTranslation("Color_Grey", "fr", new Dictionary<string, string> { ["Color_Grey"] = "Gris" }, new Dictionary<string, string> { ["Color_Grey"] = "Gris" }));

@@ -36,48 +36,24 @@
     <None Remove="Resources\FluentFlyoutDemo4.1.png" />
     <None Remove="Resources\FluentFlyoutDemo5.1.png" />
     <None Remove="Resources\FluentFlyoutDemo9.1.png" />
-    <None Remove="Resources\FluentFlyoutHero-NoTitle.png" />
     <None Remove="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png" />
-    <None Remove="Resources\logo-change.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Dubya.WindowsMediaController" Version="2.5.6" />
-    <PackageReference Include="MicaWPF" Version="7.0.0" />
+    <PackageReference Include="MicaWPF" Version="7.1.0" />
     <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
-    <PackageReference Include="NAudio" Version="2.3.0" />
+    <PackageReference Include="NAudio" Version="3.0.0" />
     <PackageReference Include="NLog" Version="6.1.4" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
     <PackageReference Include="NLayer" Version="2.0.1" />
-    <PackageReference Include="BunLabs.NAudio.Flac" Version="2.0.1" />
-    <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
     <PackageReference Include="Concentus" Version="2.2.2" />
     <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
-  </ItemGroup>
-  <ItemGroup>
-    <Reference Include="NAudio.Flac" Condition="Exists('$(NuGetPackageRoot)bunlabs.naudio.flac\\2.0.1\\lib\\netstandard2.0\\NAudio.Flac.dll')">
-      <HintPath>$(NuGetPackageRoot)bunlabs.naudio.flac\2.0.1\lib\netstandard2.0\NAudio.Flac.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-    <Reference Include="NAudio.Vorbis" Condition="Exists('$(NuGetPackageRoot)naudio.vorbis\\1.5.0\\lib\\netstandard2.0\\NAudio.Vorbis.dll')">
-      <HintPath>$(NuGetPackageRoot)naudio.vorbis\1.5.0\lib\netstandard2.0\NAudio.Vorbis.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-    <Reference Include="NLayer" Condition="Exists('$(NuGetPackageRoot)nlayer\\1.15.0\\lib\\netstandard1.3\\NLayer.dll')">
-      <HintPath>$(NuGetPackageRoot)nlayer\1.15.0\lib\netstandard1.3\NLayer.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-    <Reference Include="Concentus" Condition="Exists('$(NuGetPackageRoot)concentus\\2.2.2\\lib\\netstandard2.0\\Concentus.dll')">
-      <HintPath>$(NuGetPackageRoot)concentus\2.2.2\lib\netstandard2.0\Concentus.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-    <Reference Include="Concentus.Oggfile" Condition="Exists('$(NuGetPackageRoot)concentus.oggfile\\1.0.7\\lib\\netstandard2.0\\Concentus.Oggfile.dll')">
-      <HintPath>$(NuGetPackageRoot)concentus.oggfile\1.0.7\lib\netstandard2.0\Concentus.Oggfile.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
+    <PackageReference Include="SoundTouch.Net" Version="2.3.2" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="NLog.config">
@@ -85,9 +61,7 @@
     </Content>
     <Resource Include="Resources\FluentFlyout2.ico" />
     <Resource Include="Resources\FluentFlyoutDemo9.1.png" />
-    <Resource Include="Resources\FluentFlyoutHero-NoTitle.png" />
     <Resource Include="Resources\FluentFlyoutTaskbar-NoTitle-Zoomed.png" />
-    <Resource Include="Resources\logo-change.png" />
     <Resource Include="Resources\TrayIcons\FluentFlyoutBlack.png" />
     <Resource Include="Resources\FluentFlyoutDemo3.1.png" />
     <Resource Include="Resources\FluentFlyoutDemo4.1.png" />

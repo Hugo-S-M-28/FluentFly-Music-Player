@@ -3,8 +3,8 @@ using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.Services;
 
@@ -69,6 +69,12 @@ public partial class TaskbarVisualizerControlViewModel : ObservableObject, IDisp
         _messenger.Register<ThemeChangedMessage>(this, static (recipient, _) =>
         {
             ((TaskbarVisualizerControlViewModel)recipient).VisualRefreshRequested?.Invoke(recipient, EventArgs.Empty);
+        });
+        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
+        {
+            var vm = (TaskbarVisualizerControlViewModel)recipient;
+            vm.VisualRefreshRequested?.Invoke(vm, EventArgs.Empty);
+            vm.OnPropertyChanged(nameof(VisualizerSource));
         });
         ApplyVisualizerEnabled(Settings.TaskbarVisualizerEnabled);
         OnPropertyChanged(nameof(VisualizerSource));

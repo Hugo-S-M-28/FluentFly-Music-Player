@@ -1,10 +1,10 @@
 // Copyright © 2024-2026 The FluentFlyout Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using FluentFlyout.Classes;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Pages;
+using FluentFlyoutWPF.Views.Pages;
 using FluentFlyoutWPF.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
@@ -65,6 +65,11 @@ public partial class SettingsWindow : FluentWindow
         catch (OperationCanceledException)
         {
             // Closing the window cancels the pending visual workaround.
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Settings visual initialization failed: {ex}");
         }
 
     }

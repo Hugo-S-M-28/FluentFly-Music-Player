@@ -23,6 +23,7 @@ public class SettingsServicePersistenceTests
                 LibraryGridItemSize = 210,
                 LibraryTrackIconSize = 64,
                 LibraryItemCornerRadius = 20,
+                CoverArtGlowEnabled = false,
                 EqualizerEnabled = false,
                 ActiveEqPresetName = "Custom",
                 EqualizerGains = [0f, 1f, 2f, 3f, 4f, -1f, -2f, -3f, -4f, -5f]
@@ -46,6 +47,7 @@ public class SettingsServicePersistenceTests
             Assert.Equal(210, restored.LibraryGridItemSize);
             Assert.Equal(64, restored.LibraryTrackIconSize);
             Assert.Equal(20, restored.LibraryItemCornerRadius);
+            Assert.False(restored.CoverArtGlowEnabled);
         }
         finally
         {

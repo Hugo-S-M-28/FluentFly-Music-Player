@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;

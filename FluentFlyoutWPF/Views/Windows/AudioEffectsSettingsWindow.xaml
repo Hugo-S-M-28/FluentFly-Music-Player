@@ -1,0 +1,761 @@
+<ui:FluentWindow
+    x:Class="FluentFlyoutWPF.Views.Windows.AudioEffectsSettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
+    xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.WindowsViewsModels"
+    mc:Ignorable="d"
+    Icon="pack://application:,,,/Resources/FluentFlyout2.ico"
+    Height="700"
+    Width="480"
+    WindowStartupLocation="CenterOwner"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="Mica"
+    ResizeMode="NoResize"
+    UseLayoutRounding="True"
+    SnapsToDevicePixels="True"
+    RenderOptions.BitmapScalingMode="LowQuality"
+    RenderOptions.ClearTypeHint="Enabled"
+    Background="{DynamicResource ApplicationBackgroundBrush}"
+    d:DataContext="{d:DesignInstance viewModels:AudioEffectsSettingsWindowViewModel}">
+
+    <ui:FluentWindow.Resources>
+
+        <!-- ===================================================================
+             ESTILOS DE PESTAÑAS (Barra de navegación Fluent)
+             =================================================================== -->
+        <Style x:Key="AudioTabControlStyle" TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid KeyboardNavigation.TabNavigation="Local">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Contenedor de pestañas (estilo pill) -->
+                            <Border Grid.Row="0"
+                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="4"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,0,0,16">
+                                <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
+                            </Border>
+
+                            <!-- Área de contenido -->
+                            <Border Grid.Row="1"
+                                    Background="Transparent"
+                                    KeyboardNavigation.DirectionalNavigation="Contained"
+                                    KeyboardNavigation.TabIndex="2"
+                                    KeyboardNavigation.TabNavigation="Local">
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AudioTabItemStyle" TargetType="TabItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}"
+                                Margin="2,0">
+                            <ContentPresenter x:Name="ContentSite"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Center"
+                                              ContentSource="Header"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsSelected" Value="True"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Border" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===================================================================
+             ESTILOS DE BOTONES
+             =================================================================== -->
+        <!-- Botón de preset del ecualizador (tarjeta) -->
+        <Style x:Key="EqualizerPresetButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="MinHeight" Value="88"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter x:Name="contentPresenter"
+                                              Focusable="False"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Margin="{TemplateBinding Padding}"
+                                              RecognizesAccessKey="True"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.56"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Appearance}" Value="Primary">
+                    <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Appearance}" Value="Primary"/>
+                        <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Appearance}" Value="Primary"/>
+                        <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsPressed}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorTertiaryBrush}"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Botón cuadrado con esquinas redondeadas (para presets de velocidad y tono) -->
+        <Style x:Key="ChipButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4,8"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="MinHeight" Value="20"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="12"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorFlyoutBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Appearance}" Value="Primary">
+                    <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Appearance}" Value="Primary"/>
+                        <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Appearance}" Value="Primary"/>
+                        <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsPressed}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorTertiaryBrush}"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Botón circular (+ / – / ♭ / ♯) -->
+        <Style x:Key="CircleStepButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="FontWeight" Value="Light"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="21"
+                                Width="{TemplateBinding Width}"
+                                Height="{TemplateBinding Height}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </ui:FluentWindow.Resources>
+
+    <!-- =======================================================================
+         ESTRUCTURA PRINCIPAL DE LA VENTANA
+         ======================================================================= -->
+    <Grid>
+        <ui:TitleBar Title="{DynamicResource AudioEffects_Title}" VerticalAlignment="Top"/>
+
+        <Grid Margin="24,52,24,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Cabecera -->
+            <Grid Grid.Row="0" Margin="0,0,0,20">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="SoundWaveCircle24" FontSize="28" Margin="0,0,12,0"/>
+                    <TextBlock Text="{DynamicResource AudioEffects_Title}" FontSize="25" FontWeight="Bold" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Control de pestañas -->
+            <TabControl Grid.Row="1" Style="{StaticResource AudioTabControlStyle}">
+
+                <!-- ===========================================================
+                     PESTAÑA 1 — ECUALIZADOR
+                     =========================================================== -->
+                <TabItem Header="{DynamicResource AudioEffects_TabEqualizer}" Style="{StaticResource AudioTabItemStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Interruptor de encendido/apagado -->
+                        <Grid Grid.Row="0" Margin="0,0,0,16">
+                            <TextBlock Text="{DynamicResource Eq_Enable}"
+                                       FontSize="13"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                            <controls:ToggleSwitch HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   ToolTip="{DynamicResource Eq_Enable}"
+                                                   IsChecked="{Binding IsEnabled, Mode=TwoWay}"/>
+                        </Grid>
+
+                        <!-- Sliders de bandas -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                CornerRadius="12"
+                                Padding="14,18"
+                                Margin="0,0,0,18"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}">
+                            <ItemsControl ItemsSource="{Binding Bands}">
+                                <ItemsControl.Style>
+                                    <Style TargetType="ItemsControl">
+                                        <Setter Property="Opacity" Value="1"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                                <Setter Property="Opacity" Value="0.48"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ItemsControl.Style>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type viewModels:EqualizerBandViewModel}">
+                                        <StackPanel Width="38" Margin="1,0">
+                                            <TextBlock Text="{Binding GainLabel}"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Margin="0,0,0,5"/>
+                                            <Grid Height="142">
+                                                <!-- Línea central 0 dB -->
+                                                <Border Height="1"
+                                                        Width="16"
+                                                        VerticalAlignment="Center"
+                                                        Background="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                                                        IsHitTestVisible="False"/>
+                                                <Slider Orientation="Vertical"
+                                                        Height="142"
+                                                        Minimum="{Binding DataContext.WindowModel.MinGain, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        Maximum="{Binding DataContext.WindowModel.MaxGain, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        Value="{Binding Gain, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                        SmallChange="0.5"
+                                                        LargeChange="1"
+                                                        TickFrequency="0.5"
+                                                        AutoToolTipPlacement="TopLeft"
+                                                        AutoToolTipPrecision="1"
+                                                        IsEnabled="{Binding DataContext.IsEnabled, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        IsSnapToTickEnabled="True"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Label}"
+                                                       HorizontalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       FontSize="10"
+                                                       Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+
+                        <!-- Presets del ecualizador -->
+                        <Grid Grid.Row="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Margin="4,0,4,12">
+                                <TextBlock Text="{DynamicResource Eq_Presets}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                <Border HorizontalAlignment="Right"
+                                        Padding="10,3"
+                                        CornerRadius="10"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                    <TextBlock Text="{Binding ActivePresetName}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                </Border>
+                            </Grid>
+
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Presets}" Margin="0,0,4,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type viewModels:EqualizerPresetViewModel}">
+                                            <Grid>
+                                                <Button Margin="4"
+                                                        Style="{StaticResource EqualizerPresetButtonStyle}"
+                                                        ToolTip="{Binding Name}"
+                                                        Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding Name}">
+                                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <ui:SymbolIcon Symbol="{Binding IconSymbol}"
+                                                                       FontSize="24"
+                                                                       HorizontalAlignment="Center"
+                                                                       Margin="0,0,0,8"/>
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="15"
+                                                                   FontWeight="SemiBold"
+                                                                   HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <!-- ===========================================================
+                     PESTAÑA 2 — VELOCIDAD
+                     =========================================================== -->
+                <TabItem Header="{DynamicResource AudioEffects_TabSpeed}" Style="{StaticResource AudioTabItemStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Título de la sección -->
+                        <TextBlock Grid.Row="0"
+                                   Text="{DynamicResource Speed_SliderLabel}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Margin="0,4,0,20"/>
+
+                        <!-- Tarjeta central: visualización y control deslizante -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                CornerRadius="16"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                                Padding="24,28"
+                                Margin="0,0,0,20">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Valor numérico -->
+                                <TextBlock Grid.Row="0"
+                                           Text="{Binding SpeedLabel}"
+                                           FontSize="42"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Margin="0,0,0,20"/>
+
+                                <!-- Slider y botones de paso -->
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button Grid.Column="0"
+                                            Style="{StaticResource CircleStepButtonStyle}"
+                                            Command="{Binding StepSpeedDownCommand}"
+                                            ToolTip="−0.05x"
+                                            Content="−"
+                                            Margin="0,0,12,0"/>
+
+                                    <Slider Grid.Column="1"
+                                            Minimum="0.25"
+                                            Maximum="3.0"
+                                            SmallChange="0.05"
+                                            LargeChange="0.25"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding PlaybackSpeed, Mode=TwoWay}"
+                                            VerticalAlignment="Center"/>
+
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource CircleStepButtonStyle}"
+                                            Command="{Binding StepSpeedUpCommand}"
+                                            ToolTip="+0.05x"
+                                            Content="+"
+                                            Margin="12,0,0,0"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Presets rápidos (chips) -->
+                        <Grid Grid.Row="2" Margin="0,0,0,2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Fila superior: 0.25x | 0.75x | 1.5x | 3.0x -->
+                            <ItemsControl Grid.Row="0" ItemsSource="{Binding SpeedRow1Presets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="4"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type viewModels:AudioEffectPresetItemViewModel}">
+                                        <Button Style="{StaticResource ChipButtonStyle}"
+                                                Command="{Binding DataContext.SetSpeedPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Fila inferior: 0.5x | 1.0x (Normal) | 2.0x -->
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="1.2*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Button Grid.Column="0"
+                                        DataContext="{Binding SpeedRow2Presets[0]}"
+                                        Style="{StaticResource ChipButtonStyle}"
+                                        Command="{Binding DataContext.SetSpeedPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+                                </Button>
+
+                                <Button Grid.Column="1"
+                                        DataContext="{Binding SpeedRow2Presets[1]}"
+                                        Style="{StaticResource ChipButtonStyle}"
+                                        Command="{Binding DataContext.SetSpeedPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ArrowCounterclockwise24" FontSize="14" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{DynamicResource Speed_Normal}" FontSize="12"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Column="2"
+                                        DataContext="{Binding SpeedRow2Presets[2]}"
+                                        Style="{StaticResource ChipButtonStyle}"
+                                        Command="{Binding DataContext.SetSpeedPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+                                </Button>
+                            </Grid>
+                        </Grid>
+
+                    </Grid>
+                </TabItem>
+
+                <!-- ===========================================================
+                     PESTAÑA 3 — TONO (PITCH)
+                     =========================================================== -->
+                <TabItem Header="{DynamicResource AudioEffects_TabPitch}" Style="{StaticResource AudioTabItemStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Título de la sección -->
+                        <TextBlock Grid.Row="0"
+                                   Text="{DynamicResource Pitch_SliderLabel}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Margin="0,4,0,20"/>
+
+                        <!-- Tarjeta central: visualización y control deslizante -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                CornerRadius="16"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                                Padding="24,28"
+                                Margin="0,0,0,20">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Valor numérico en semitonos -->
+                                <TextBlock Grid.Row="0"
+                                           Text="{Binding PitchLabel}"
+                                           FontSize="38"
+                                           FontWeight="Bold"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Margin="0,0,0,4"/>
+
+                                <!-- Etiquetas "Grave" / "Agudo" -->
+                                <Grid Grid.Row="1" Margin="0,0,0,16">
+                                    <TextBlock Text="{DynamicResource Pitch_Deeper}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               HorizontalAlignment="Left"/>
+                                    <TextBlock Text="{DynamicResource Pitch_Sharper}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               HorizontalAlignment="Right"/>
+                                </Grid>
+
+                                <!-- Slider y botones ♭ / ♯ -->
+                                <Grid Grid.Row="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button Grid.Column="0"
+                                            Style="{StaticResource CircleStepButtonStyle}"
+                                            Command="{Binding StepPitchDownCommand}"
+                                            ToolTip="−1 st (más grave)"
+                                            Content="♭"
+                                            FontSize="18"
+                                            Margin="0,0,12,0"/>
+
+                                    <Slider Grid.Column="1"
+                                            Minimum="-12"
+                                            Maximum="12"
+                                            SmallChange="1"
+                                            LargeChange="3"
+                                            TickFrequency="1"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding PitchSemitones, Mode=TwoWay}"
+                                            VerticalAlignment="Center"/>
+
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource CircleStepButtonStyle}"
+                                            Command="{Binding StepPitchUpCommand}"
+                                            ToolTip="+1 st (más agudo)"
+                                            Content="♯"
+                                            FontSize="18"
+                                            Margin="12,0,0,0"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Presets rápidos (chips) -->
+                        <Grid Grid.Row="2" Margin="0,0,0,2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Fila superior: −12 st | −3 st | +3 st | +12 st -->
+                            <ItemsControl Grid.Row="0" ItemsSource="{Binding PitchRow1Presets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="4"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type viewModels:AudioEffectPresetItemViewModel}">
+                                        <Button Style="{StaticResource ChipButtonStyle}"
+                                                Command="{Binding DataContext.SetPitchPresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Fila inferior: −6 st | Original (0 st) | +6 st -->
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="1.2*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Button Grid.Column="0"
+                                        DataContext="{Binding PitchRow2Presets[0]}"
+                                        Style="{StaticResource ChipButtonStyle}"
+                                        Command="{Binding DataContext.SetPitchPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+                                </Button>
+
+                                <Button Grid.Column="1"
+                                        DataContext="{Binding PitchRow2Presets[1]}"
+                                        Style="{StaticResource ChipButtonStyle}"
+                                        Command="{Binding DataContext.SetPitchPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ArrowCounterclockwise24" FontSize="14" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{DynamicResource Pitch_Original}" FontSize="12"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Column="2"
+                                        DataContext="{Binding PitchRow2Presets[2]}"
+                                        Style="{StaticResource ChipButtonStyle}"
+                                        Command="{Binding DataContext.SetPitchPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
+                                        CommandParameter="{Binding}">
+                                    <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="SemiBold"/>
+                                </Button>
+                            </Grid>
+                        </Grid>
+
+                    </Grid>
+                </TabItem>
+
+            </TabControl>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

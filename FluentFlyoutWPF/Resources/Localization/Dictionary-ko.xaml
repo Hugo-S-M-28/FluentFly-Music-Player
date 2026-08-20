@@ -1,17 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="AboutContributorsDescription">FluentFlyout의 개발과 성공에 기여해주신 모든 멋진 분들께 진심으로 감사드립니다!</system:String>
-    <system:String x:Key="AboutContributorsTitle">❤️ 기여자 소개</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesDescription">FluentFlyout은 다음 오픈 소스 패키지를 사용하여 제작되었습니다:</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesTitle">오픈 소스 라이선스</system:String>
-    <system:String x:Key="AboutPremiumTitle">Premium 정보</system:String>
-    <system:String x:Key="AboutTitle">정보</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">아크릴 플라이아웃의 투명도 효과를 조절합니다 (기본값: 175)</system:String>
-    <system:String x:Key="AcrylicBlurOpacityPerk">아크릴 블러 투명도</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">아크릴 블러 투명도</system:String>
     <system:String x:Key="AcrylicWindowDescription">플라이아웃에 투명 아크릴 블러 효과를 적용합니다 (해제 시 Mica로 복구)</system:String>
     <system:String x:Key="AcrylicWindowTitle">아크릴 창</system:String>
     <system:String x:Key="AdvancedSettingsTitle">고급 설정</system:String>
-    <system:String x:Key="AllFuturePremiumFeatures">향후 모든 Premium 기능</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">플라이아웃 애니메이션 속도를 조절합니다 (기본값: 1x)</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">애니메이션 재생 시간 배율</system:String>
     <system:String x:Key="AnimationEasingStyleDescription">(기본값: Quadratic)</system:String>
@@ -19,9 +11,8 @@
     <system:String x:Key="AnimationSettingsDescription">애니메이션을 원하는 대로 미세 조정하세요</system:String>
     <system:String x:Key="AnimationSettingsTitle">애니메이션 설정</system:String>
     <system:String x:Key="AnimationSpeedOff">꺼짐</system:String>
-    <system:String x:Key="AppLanguageDescription">사용 중인 언어가 목록에 없거나 불완전한 경우 기본적으로 영어가 사용됩니다.
+    <system:String x:Key="AppLanguageDescription">사용 중인 언어가 목록에 없거나 불완전한 경우 기본적으로 영어가 사용됩니다.</system:String>
 
-번역 기여는 여기에서 하실 수 있습니다:</system:String>
     <system:String x:Key="AppLanguageTitle">앱 언어</system:String>
     <system:String x:Key="AppThemeDark"> 어둡게</system:String>
     <system:String x:Key="AppThemeDefault"> Windows 기본값</system:String>
@@ -32,20 +23,14 @@
     <system:String x:Key="BackgroundBlurOption2" xml:space="preserve"> 스타일 1 (커버 글로우)</system:String>
     <system:String x:Key="BackgroundBlurOption3" xml:space="preserve"> 스타일 2 (라이징 글로우)</system:String>
     <system:String x:Key="BackgroundBlurOption4" xml:space="preserve"> 스타일 3 (블러)</system:String>
-    <system:String x:Key="BackgroundBlurTitle">배경 블러</system:String>
     <system:String x:Key="BackupRestoreCardTitle">설정 백업 및 복구</system:String>
     <system:String x:Key="BackupRestoreSectionTitle">백업 및 복구</system:String>
-    <system:String x:Key="BuyMeCoffeeLink">커피 한 잔 사주기</system:String>
     <system:String x:Key="CenterTitleArtistDescription">텍스트를 왼쪽 정렬 대신 가운데 정렬합니다</system:String>
     <system:String x:Key="CenterTitleArtistTitle">제목 및 아티스트 가운데 정렬</system:String>
-    <system:String x:Key="CheckingForUpdates">업데이트 확인 중...</system:String>
-    <system:String x:Key="CloseButton">닫기</system:String>
-    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">더 얇고 방해가 적은 레이아웃
+    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">더 얇고 방해가 적은 레이아웃</system:String>
 
-반복, 셔플 및 플레이어 정보를 숨깁니다</system:String>
     <system:String x:Key="CompactLayoutTitle">콤팩트 레이아웃</system:String>
     <system:String x:Key="DefaultLockLayoutPosition">기본값 (플라이아웃 대상 모니터)</system:String>
-    <system:String x:Key="DevelopersTitle">개발자</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">DirectX 게임 등이 전체 화면 모드일 때 플라이아웃이 표시되어도 최소화되지 않도록 방지합니다</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">전체 화면 DirectX 프로그램 감지 시 플라이아웃 비활성화</system:String>
     <system:String x:Key="Disabled">비활성화됨</system:String>
@@ -67,11 +52,20 @@
     <system:String x:Key="Edit_Cancel">취소</system:String>
     <system:String x:Key="Edit_ChangeArtOverlay">변경</system:String>
     <system:String x:Key="Edit_ChangeArtTooltip">클릭하여 커버 변경</system:String>
+    <system:String x:Key="Edit_CopyArt">Copy cover</system:String>
+    <system:String x:Key="Edit_CopyArtTooltip">Copy cover to clipboard</system:String>
+    <system:String x:Key="Edit_CopyArtSuccess">Cover copied to clipboard.</system:String>
+    <system:String x:Key="Edit_SaveArt">Save cover...</system:String>
+    <system:String x:Key="Edit_SaveArtTooltip">Save cover as image file</system:String>
+    <system:String x:Key="Edit_SaveArtTitle">Save album cover</system:String>
+    <system:String x:Key="Edit_SaveArtFilter">PNG Image (*.png)|*.png|JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg|All Files (*.*)|*.*</system:String>
+    <system:String x:Key="Edit_SaveArtSuccess">Cover saved successfully.</system:String>
+    <system:String x:Key="Edit_SaveArtError">Could not save cover image.</system:String>
+    <system:String x:Key="Edit_NoArtError">No cover art available.</system:String>
     <system:String x:Key="Edit_CollaboratorsLabel">공동 작업자</system:String>
     <system:String x:Key="Edit_CollaboratorsPlaceholder">게스트 아티스트 ( ; 로 구분)</system:String>
     <system:String x:Key="Edit_FileInfoSection">오디오 파일 정보</system:String>
     <system:String x:Key="Edit_GenreLabel">장르</system:String>
-    <system:String x:Key="Edit_HeaderSummary">메타데이터 편집</system:String>
     <system:String x:Key="Edit_InfoNote">변경 사항은 원본 오디오 파일에 영구적으로 저장됩니다.</system:String>
     <system:String x:Key="Edit_LoadLrc">파일 불러오기</system:String>
     <system:String x:Key="Edit_LrcFilter">LRC 파일 (*.lrc)|*.lrc|텍스트 파일 (*.txt)|*.txt|모든 파일|*.*</system:String>
@@ -79,7 +73,6 @@
     <system:String x:Key="Edit_LyricsFormatInfo">LRC 형식</system:String>
     <system:String x:Key="Edit_LyricsFormatMsg">자동 동기화를 위해 [mm:ss.xx]Text 형식으로 가사를 입력하세요.</system:String>
     <system:String x:Key="Edit_LyricsPlaceholder">[00:00.00] 여기에 가사 입력...</system:String>
-    <system:String x:Key="Edit_Ok">확인</system:String>
     <system:String x:Key="Edit_OpenLocation">위치 열기</system:String>
     <system:String x:Key="Edit_Save">변경 사항 저장</system:String>
     <system:String x:Key="Edit_SaveErrorMsg">변경 사항을 저장할 수 없습니다. 파일이 다른 프로세스에서 사용 중인지 확인하세요.</system:String>
@@ -88,7 +81,6 @@
     <system:String x:Key="Edit_ShiftLyricsTip">모든 타임스탬프를 앞뒤로 이동</system:String>
     <system:String x:Key="Edit_ShiftLyricsTitle">가사 동기화</system:String>
     <system:String x:Key="Edit_SyncCurrentTime">현재 시간 동기화</system:String>
-    <system:String x:Key="Edit_SyncLyricsTip">커서 위치에 플레이어의 현재 시간을 삽입합니다.</system:String>
     <system:String x:Key="Edit_TabLyrics">가사 (.lrc)</system:String>
     <system:String x:Key="Edit_TabMetadata">메타데이터</system:String>
     <system:String x:Key="Edit_TitleLabel">곡 제목</system:String>
@@ -104,14 +96,20 @@
     <system:String x:Key="EnableNextUpDescription">곡이나 비디오가 끝날 때 다음 항목을 표시합니다</system:String>
     <system:String x:Key="EnableNextUpTitle">"다음 항목" 플라이아웃 활성화</system:String>
     <system:String x:Key="Enabled">활성화됨</system:String>
-    <system:String x:Key="EnjoyingAppText" xml:space="preserve">앱이 마음에 드시나요? GitHub에서 스타를 눌러주시거나,
 
-Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="Eq_Enable">이퀄라이저 활성화</system:String>
     <system:String x:Key="Eq_Presets">프리셋</system:String>
-    <system:String x:Key="Eq_Title">이퀄라이저</system:String>
+    <system:String x:Key="AudioEffects_Title">오디오 설정</system:String>
+    <system:String x:Key="AudioEffects_TabEqualizer">이퀄라이저</system:String>
+    <system:String x:Key="AudioEffects_TabSpeed">재생 속도</system:String>
+    <system:String x:Key="AudioEffects_TabPitch">음높이</system:String>
+    <system:String x:Key="Speed_Normal">기본 (1.0x)</system:String>
+    <system:String x:Key="Speed_SliderLabel">재생 속도</system:String>
+    <system:String x:Key="Pitch_Original">원본 (0 반음)</system:String>
+    <system:String x:Key="Pitch_Deeper">낮게 (저음)</system:String>
+    <system:String x:Key="Pitch_Sharper">높게 (고음)</system:String>
+    <system:String x:Key="Pitch_SliderLabel">음높이 조절 (반음)</system:String>
     <system:String x:Key="Error_FailedSetStartup">시작 프로그램 설정 실패</system:String>
-    <system:String x:Key="Error_RestoreSettings">설정 복구 실패</system:String>
     <system:String x:Key="ExportFailed">내보내기 실패</system:String>
     <system:String x:Key="ExportSettings">설정 내보내기</system:String>
     <system:String x:Key="ExportSuccessful">내보내기 성공</system:String>
@@ -122,22 +120,16 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="FlyoutPositionTitle">플라이아웃 위치</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(기본값: 3000 ms)</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">플라이아웃 표시 시간</system:String>
-    <system:String x:Key="General_Loading">로딩 중...</system:String>
     <system:String x:Key="General_NewLabel">새로운 기능</system:String>
     <system:String x:Key="General_Ok">확인</system:String>
     <system:String x:Key="General_Open">열기</system:String>
     <system:String x:Key="General_Yes">예</system:String>
     <system:String x:Key="General_UnexpectedError">예기치 않은 오류가 발생했습니다: {0}</system:String>
-    <system:String x:Key="GitHubRepoLink">GitHub 저장소</system:String>
     <system:String x:Key="HideTrayIconDescription">프로그램을 두 번 실행하여 설정에 진입할 수 있습니다</system:String>
-    <system:String x:Key="HideTrayIconPerk">트레이 아이콘 숨기기</system:String>
     <system:String x:Key="HideTrayIconTitle">트레이 아이콘 완전히 숨기기</system:String>
-    <system:String x:Key="HomeDashboardTitle">대시보드</system:String>
     <system:String x:Key="HomeTitle">홈</system:String>
-    <system:String x:Key="HomeUpdateDescription">새로운 소식 확인</system:String>
     <system:String x:Key="Home_LyricsNotAvailable">가사를 사용할 수 없음</system:String>
     <system:String x:Key="Home_Repeat">반복</system:String>
-    <system:String x:Key="Home_SelectSongToSeeLyrics">가사를 보려면 곡을 선택하세요</system:String>
     <system:String x:Key="Home_Shuffle">셔플</system:String>
     <system:String x:Key="Home_SyncButton">동기화</system:String>
     <system:String x:Key="Home_Title">음악 플레이어</system:String>
@@ -145,22 +137,15 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="ImportSettings">설정 가져오기</system:String>
     <system:String x:Key="ImportSettingsWarning">현재의 모든 설정을 덮어씁니다. 계속하시겠습니까?</system:String>
     <system:String x:Key="ImportSuccessful">가져오기 성공</system:String>
-    <system:String x:Key="InternalMusicPlayerSectionTitle">내장 음악 플레이어</system:String>
-    <system:String x:Key="InternalPlayerEnabledDescription">FluentFlyout을 독립적인 로컬 음악 플레이어로 사용</system:String>
-    <system:String x:Key="InternalPlayerEnabledTitle">내장 음악 플레이어 활성화</system:String>
     <system:String x:Key="PlaybackSourceModeTitle">Fuente de Reproduccion</system:String>
 <system:String x:Key="PlaybackSourceModeDescription">Elige si FluentFlyout funciona como reproductor interno o como controlador multimedia de aplicaciones externas.</system:String>
 <system:String x:Key="PlaybackSourceModeInternal">Reproductor interno</system:String>
 <system:String x:Key="PlaybackSourceModeExternal">Control externo</system:String>
 <system:String x:Key="PlaybackSourceModeInternalDescription">Activa la biblioteca local, Home y la reproduccion integrada de FluentFlyout.</system:String>
 <system:String x:Key="PlaybackSourceModeExternalDescription">Usa el flyout y los controles para Spotify, YouTube, Chrome y otras aplicaciones externas compatibles.</system:String>
-<system:String x:Key="LastChecked">마지막 확인: {0}</system:String>
     <system:String x:Key="LaunchOnStartupDescription">Windows 로그인 시 트레이에 최소화된 상태로 시작합니다</system:String>
     <system:String x:Key="LaunchOnStartupTitle">시작 시 실행</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">작업 표시줄 위젯에 이전 방식의 너비 시스템 사용</system:String>
-    <system:String x:Key="LegacyTaskbarWidthTitle">레거시 작업 표시줄 너비 시스템</system:String>
     <system:String x:Key="Lib_Albums">앨범</system:String>
-    <system:String x:Key="Lib_AppearanceTitle">라이브러리 디자인</system:String>
     <system:String x:Key="Lib_Artists">아티스트</system:String>
     <system:String x:Key="Lib_ContextMenu_AddToQueue">재생 목록에 추가</system:String>
     <system:String x:Key="Lib_ContextMenu_Edit">정보 편집</system:String>
@@ -169,24 +154,16 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="Lib_CornerRadiusDescription">커버 및 카드의 모서리 곡률 조정</system:String>
     <system:String x:Key="Lib_CornerRadiusTitle">모서리 곡률</system:String>
     <system:String x:Key="Lib_Folders">폴더</system:String>
-    <system:String x:Key="Lib_GridSizeDescription">그리드 크기 (앨범)</system:String>
-    <system:String x:Key="Lib_GridSizeTitle">그리드 크기</system:String>
-    <system:String x:Key="Lib_IconSizeDescription">아이콘 크기 (목록)</system:String>
-    <system:String x:Key="Lib_IconSizeTitle">아이콘 크기</system:String>
     <system:String x:Key="Lib_LyricsBadge">가사</system:String>
     <system:String x:Key="Lib_LyricsFilterTooltip">가사가 있는 곡만 표시</system:String>
     <system:String x:Key="Lib_PlayAll">모두 재생</system:String>
     <system:String x:Key="Lib_PreviewDescription">라이브러리가 이렇게 표시됩니다</system:String>
-    <system:String x:Key="Lib_PreviewTitle">미리보기</system:String>
     <system:String x:Key="Lib_ResetAppearance">디자인 리셋</system:String>
-    <system:String x:Key="Lib_ResetLayoutTooltip">레이아웃 초기화</system:String>
     <system:String x:Key="Lib_SearchPlaceholder">컬렉션 검색...</system:String>
-    <system:String x:Key="Lib_SelectFolderDescription">음악 라이브러리에 추가할 폴더를 선택하세요</system:String>
     <system:String x:Key="Lib_Shuffle">셔플 재생</system:String>
     <system:String x:Key="Lib_SizeLarge">크게</system:String>
     <system:String x:Key="Lib_SizeSmall">작게</system:String>
     <system:String x:Key="Lib_Songs">곡</system:String>
-    <system:String x:Key="Lib_SongsCountFormat">{0} 곡</system:String>
     <system:String x:Key="Lib_SortBy">정렬 기준:</system:String>
     <system:String x:Key="Lib_SortDirection">방향 변경 (↑/↓)</system:String>
     <system:String x:Key="Lib_Sort_Album">앨범</system:String>
@@ -213,7 +190,6 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="LockKeysStayDurationDescription">(기본값: 2000 ms)</system:String>
     <system:String x:Key="LockKeysStayDurationTitle">잠금 키 표시 시간</system:String>
     <system:String x:Key="LockWindow_CapsLock">Caps Lock</system:String>
-    <system:String x:Key="LockWindow_Insert">Insert</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Insert 눌림</system:String>
     <system:String x:Key="LockWindow_LockOff">꺼짐</system:String>
     <system:String x:Key="LockWindow_LockOn">켜짐</system:String>
@@ -233,8 +209,6 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="NextUpStayDurationDescription">(기본값: 2000 ms)</system:String>
     <system:String x:Key="NextUpStayDurationTitle">"다음 항목" 표시 시간</system:String>
     <system:String x:Key="NextUpWindow_UpNextText">다음 항목:</system:String>
-    <system:String x:Key="NextUpWindow_SongTitlePlaceholder">곡 제목</system:String>
-    <system:String x:Key="NextUpWindow_ArtistNamePlaceholder">아티스트 이름</system:String>
     <system:String x:Key="PauseOtherMediaDescription">새로운 미디어를 재생하거나 포커스할 때 다른 활성 세션을 자동으로 일시 중지합니다</system:String>
     <system:String x:Key="PauseOtherMediaTitle">다른 미디어 자동 일시 중지</system:String>
     <system:String x:Key="Player_NoTrack">재생 중인 트랙 없음</system:String>
@@ -260,16 +234,8 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="PositionTopCenter" xml:space="preserve"> 상단 중앙</system:String>
     <system:String x:Key="PositionTopLeft" xml:space="preserve"> 상단 왼쪽</system:String>
     <system:String x:Key="PositionTopRight" xml:space="preserve"> 상단 오른쪽</system:String>
-    <system:String x:Key="PremiumFeatureDescription" xml:space="preserve">귀하의 후원은 FluentFlyout을 유지하는 데 큰 도움이 됩니다. 모든 Premium 커스텀 기능이 영구적으로 즉시 활성화됩니다.
 
-참고: 오픈 소스 프로젝트이므로 이러한 기능은 GitHub의 수동 설치 프로그램을 통해 무료로 사용하실 수도 있습니다.</system:String>
-    <system:String x:Key="PremiumFeatureTitle">Premium 기능</system:String>
-    <system:String x:Key="PremiumGitHubMessage">GitHub/직접 빌드 버전은 Premium 기능이 활성화되어 있습니다</system:String>
-    <system:String x:Key="PremiumLockedMessage">이 기능은 Premium 패키지의 일부입니다</system:String>
     <system:String x:Key="PremiumPurchaseCancelled">구매가 취소되었습니다.</system:String>
-    <system:String x:Key="PremiumPurchaseFailed">구매에 실패했습니다. 다시 시도해 주세요.</system:String>
-    <system:String x:Key="PremiumPurchaseSuccess">Premium이 성공적으로 활성화되었습니다!</system:String>
-    <system:String x:Key="PremiumUnlockedMessage">Premium 기능이 활성화되었습니다. 후원에 감사드립니다!</system:String>
     <system:String x:Key="RepeatButtonDescription">모두 반복 또는 한 곡 반복 간에 전환하며, 플라이아웃 너비를 늘립니다</system:String>
     <system:String x:Key="RepeatButtonTitle">반복 버튼*</system:String>
     <system:String x:Key="SelectedMonitorTitle">플라이아웃 대상 모니터</system:String>
@@ -281,12 +247,9 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="ShowUpdateNotificationsTitle">새 업데이트 알림 표시</system:String>
     <system:String x:Key="ShuffleButtonDescription">플라이아웃 너비를 늘립니다</system:String>
     <system:String x:Key="ShuffleButtonTitle">셔플 버튼*</system:String>
-    <system:String x:Key="SponsorMeLink">후원하기</system:String>
     <system:String x:Key="StartupAppsHyperlinkText">시작 앱</system:String>
     <system:String x:Key="StartupAppsSettingsInfo">이 설정이 예상대로 작동하지 않으면 다음을 확인하세요</system:String>
     <system:String x:Key="SystemConfigure">구성</system:String>
-    <system:String x:Key="SystemMediaControlEnabledDescription">다른 앱(Spotify, YouTube, Chrome 등)의 미디어를 표시하고 제어합니다</system:String>
-    <system:String x:Key="SystemMediaControlEnabledTitle">외부 앱 제어</system:String>
     <system:String x:Key="SystemSettingsTitle">시스템</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">바가 최대 높이에 도달하기 위해 필요한 오디오 레벨</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">오디오 피크 임계값</system:String>
@@ -327,7 +290,6 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">미디어 제어 버튼이 표시될 위치 선택</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">미디어 제어 위치</system:String>
     <system:String x:Key="TaskbarWidgetControlsTitle">위젯 미디어 제어</system:String>
-    <system:String x:Key="TaskbarWidgetCustomizationPerk">작업 표시줄 위젯 및 시각화</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">작업 표시줄 위젯</system:String>
     <system:String x:Key="TaskbarWidgetDescription">미디어에 즉시 액세스할 수 있도록 Windows 작업 표시줄에 직접 통합된 콤팩트 위젯.</system:String>
     <system:String x:Key="TaskbarWidgetEnabledDescription">작업 표시줄에 콤팩트 미디어 위젯 표시</system:String>
@@ -344,10 +306,7 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">위젯 대상 모니터</system:String>
     <system:String x:Key="TaskbarWidgetVisualIssuesWarning">시각적 문제가 발생하는 경우 아래 옵션을 구성하세요.</system:String>
     <system:String x:Key="TextBlockText1">미디어 플라이아웃 활성화</system:String>
-    <system:String x:Key="TextBlockText2">최신 배경 블러 스타일 중에서 선택</system:String>
     <system:String x:Key="TextBlockText3">미디어 키를 누르면 플라이아웃이 표시됩니다</system:String>
-    <system:String x:Key="TitleText">FluentFlyout 설정</system:String>
-    <system:String x:Key="TranslatorsTitle">번역가</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorDescription">트레이 아이콘을 왼쪽 클릭했을 때의 동작을 선택하세요</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorTitle">트레이 아이콘 왼쪽 클릭 동작</system:String>
     <system:String x:Key="TrayIconLeftClickOption1"> 설정 열기</system:String>
@@ -358,12 +317,8 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="TrayIcon_ViewLogsOption">로그 보기</system:String>
     <system:String x:Key="TurntableModeDescription">홈 페이지에 커버 아트와 함께 회전하는 레코드를 표시합니다</system:String>
     <system:String x:Key="TurntableModeTitle">턴테이블 모드</system:String>
-    <system:String x:Key="TurntableModeTooltip">턴테이블 모드 전환</system:String>
-    <system:String x:Key="UnlockFullExperienceText">FluentFlyout의 모든 기능 잠금 해제:</system:String>
     <system:String x:Key="UnlockPremiumButton">Premium 잠금 해제</system:String>
     <system:String x:Key="UnsupportedControlsWarning">*일부 브라우저/플레이어는 반복, 셔플 및 진행 표시줄 제어를 지원하지 않습니다.</system:String>
-    <system:String x:Key="UpToDate">최신 상태</system:String>
-    <system:String x:Key="UpdateAvailable">업데이트 가능</system:String>
     <system:String x:Key="UpdateAvailableNotificationButton">업데이트 다운로드</system:String>
     <system:String x:Key="UpdateAvailableNotificationMessage">새 버전 ({0})을 다운로드할 수 있습니다.</system:String>
     <system:String x:Key="UpdateAvailableNotificationTitle">업데이트 가능!</system:String>
@@ -371,6 +326,8 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="UpdateToastMessage">현재 버전 {0}을 사용 중입니다.</system:String>
     <system:String x:Key="UpdateToastTitle">FluentFlyout 업데이트됨!</system:String>
     <system:String x:Key="UpdatesSectionTitle">업데이트</system:String>
+    <system:String x:Key="CoverArtGlowDescription">앨범 아트 주위에 강조 색상의 밝은 테두리를 표시합니다</system:String>
+    <system:String x:Key="CoverArtGlowTitle">앨범 아트 광선</system:String>
     <system:String x:Key="UseAlbumArtAccentColorDescription">일부 UI 요소에 시스템 테마 대신 앨범 아트 색상을 사용합니다</system:String>
     <system:String x:Key="UseAlbumArtAccentColorTitle">앨범 아트를 강조 색상으로 사용</system:String>
     <system:String x:Key="UseCustomAccentColorDescription">음악이 재생되지 않거나 기능이 비활성화되어 있을 때 고정된 강조 색을 사용합니다</system:String>
@@ -382,7 +339,6 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="ManageLibrary_AddFolder">폴더 추가</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFolder">폴더 제외</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFile">파일 제외</system:String>
-    <system:String x:Key="ManageLibrary_Close">닫기</system:String>
     <system:String x:Key="ManageLibrary_Title">라이브러리 관리</system:String>
     <system:String x:Key="ManageLibrary_TabFolders">모니터링된 폴더</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">제외 항목</system:String>
@@ -394,11 +350,6 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">아트워크의 후광을 모방한 방사형 빛.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">아래에서 위로 올라오는 부드러운 빛 그라데이션.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">전체 표면에 적당한 흐림 효과를 적용하면서 앨범 아트를 알아볼 수 있게 표시합니다.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowTitle">아크릴 창</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Flyout 컨테이너의 기본 투명 효과를 구성합니다. 이 설정은 플로팅 플레이어, Next Up, Lock Keys 같은 실제 창에만 영향을 줍니다.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerk">반투명 Flyout 컨테이너</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">활성화하면 Windows가 실제 플라이아웃 컨테이너에 Acrylic을 적용하고 투명도를 선택한 시각적 배경 스타일과 혼합합니다. 불투명도는 Acrylic 레이어의 강도를 조절합니다. 비활성화하면 컨테이너가 Mica로 돌아가며 HomePage, ExternalHomePage 및 TaskbarWindow는 표준 시각적 배경을 유지하고 새로 고칩니다.</system:String>
-    <system:String x:Key="Lib_LoadingLibrary">라이브러리 로드 중...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">선택한 색상</system:String>
     <system:String x:Key="ColorPicker_QuickColors">빠른 색상</system:String>
     <system:String x:Key="ColorPicker_Cancel">취소</system:String>
@@ -412,9 +363,6 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="Playlist_EmptyMessage">재생 목록이 비어 있어 저장할 수 없습니다.</system:String>
     <system:String x:Key="Settings_LoadConfigTitle">구성 불러오기</system:String>
     <system:String x:Key="Settings_LoadConfigFilter">XML 파일 (*.xml)|*.xml|모든 파일 (*.*)|*.*</system:String>
-    <system:String x:Key="TrackEdit_ErrorLoadFile">선택한 파일을 불러올 수 없습니다.</system:String>
-    <system:String x:Key="TrackEdit_ErrorAnalyze">오디오 파일을 분석할 수 없습니다.</system:String>
-    <system:String x:Key="TrackEdit_ErrorUnexpected">예기치 않은 오류가 발생했습니다</system:String>
     <system:String x:Key="Color_Red">빨강</system:String>
     <system:String x:Key="Color_Orange">주황</system:String>
     <system:String x:Key="Color_Yellow">노랑</system:String>
@@ -439,19 +387,12 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="MillisecondsUnit">ms</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
     <system:String x:Key="App_ProductName">FluentFlyout</system:String>
-    <system:String x:Key="License_Processing">처리 중...</system:String>
-    <system:String x:Key="License_Success">성공</system:String>
-    <system:String x:Key="License_PurchaseFailed">구매 실패</system:String>
     <system:String x:Key="License_Error">오류</system:String>
     <system:String x:Key="Queue_ChangesSaved">대기열이 업데이트되었습니다</system:String>
     <system:String x:Key="Queue_PlaylistLoaded">재생 목록을 불러왔습니다</system:String>
     <system:String x:Key="Queue_Cleared">대기열이 비워졌습니다</system:String>
     <system:String x:Key="Queue_TrackRemoved">대기열에서 트랙을 제거했습니다</system:String>
     <system:String x:Key="Queue_TracksRemoved">대기열에서 트랙들을 제거했습니다</system:String>
-    <system:String x:Key="Track_UnknownAlbum">알 수 없는 앨범</system:String>
-    <system:String x:Key="Track_UnknownArtist">알 수 없는 아티스트</system:String>
-    <system:String x:Key="NowPlaying_NoTrack">재생 중인 트랙이 없습니다</system:String>
-    <system:String x:Key="NowPlaying_SelectTrack">라이브러리에서 트랙을 선택하세요</system:String>
     <system:String x:Key="Playlist_SummarySingleFormat">{0}곡 - {1}</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0}곡 - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}시간 {1}분</system:String>
@@ -507,4 +448,12 @@ Microsoft Store에 리뷰를 남겨주세요!</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">음악 아티워크를 기반으로 대칭적인 프랙탈 및 만화경 패턴을 생성합니다.</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusDescription">작업 표시줄 위젯 모서리의 라운딩 정도를 조절합니다 (0px ~ 20px)</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusTitle">위젯 모서리 반경</system:String>
+    <system:String x:Key="TargetFpsTitle">목표 프레임 레이트 (FPS)</system:String>
+    <system:String x:Key="TargetFpsDescription">애니메이션 및 시각화 장치의 주사율 (기본값: 60 FPS)</system:String>
+    <system:String x:Key="TargetFps_30">30 FPS</system:String>
+    <system:String x:Key="TargetFps_60">60 FPS (표준)</system:String>
+    <system:String x:Key="TargetFps_120">120 FPS</system:String>
+    <system:String x:Key="TargetFps_180">180 FPS</system:String>
+    <system:String x:Key="TargetFps_240">240 FPS</system:String>
+    <system:String x:Key="TargetFps_Unlimited">무제한</system:String>
 </ResourceDictionary>

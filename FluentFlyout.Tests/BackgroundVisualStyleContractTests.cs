@@ -42,13 +42,13 @@ public class BackgroundVisualStyleContractTests
     }
 
     [Theory]
-    [InlineData("Views/MainWindow.xaml", "BackgroundImageBackground", "Flyout", "{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}")]
+    [InlineData("Views/MainWindow.xaml", "BackgroundImageBackground", "Flyout", "{x:Static services:PageBackdropPositionService.CenteredRenderedBackdropStretch}")]
     // Home renders a bitmap at the exact surface dimensions. Fill prevents a
     // second crop after layout while the generated brush crops artwork around
     // its center.
     [InlineData("Views/Pages/HomePage.xaml", "BackgroundBlurImage", "Home", "Fill")]
     [InlineData("Views/Pages/ExternalHomePage.xaml", "BackgroundBlurImage", "Home", "Fill")]
-    [InlineData("Views/Windows/TaskbarWindow.xaml", "TaskbarBackgroundImage", "Taskbar", "{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}")]
+    [InlineData("Views/Windows/TaskbarWindow.xaml", "TaskbarBackgroundImage", "Taskbar", "{x:Static services:PageBackdropPositionService.CenteredRenderedBackdropStretch}")]
     public void StandardBackgroundSurfaces_UseTheSharedPresetWithoutLocalOverrides(
         string relativePath,
         string imageName,

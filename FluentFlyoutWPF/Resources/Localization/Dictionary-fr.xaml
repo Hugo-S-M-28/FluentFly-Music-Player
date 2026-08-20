@@ -1,17 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="AboutContributorsDescription">Un grand merci à toutes les personnes formidables qui ont contribué au développement et au succès de FluentFlyout !</system:String>
-    <system:String x:Key="AboutContributorsTitle">❤️ Rencontrez nos contributeurs</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesDescription">FluentFlyout est construit avec les paquets open source suivants :</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesTitle">Licences Open Source</system:String>
-    <system:String x:Key="AboutPremiumTitle">À propos de Premium</system:String>
-    <system:String x:Key="AboutTitle">À propos</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Ajuster l'effet de transparence sur les flyouts Acrylic (défaut : 175)</system:String>
-    <system:String x:Key="AcrylicBlurOpacityPerk">Opacité du flou acrylique</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Opacité du flou acrylique</system:String>
     <system:String x:Key="AcrylicWindowDescription">Appliquer un effet de flou acrylique transparent au flyout (désactivé revient à Mica)</system:String>
     <system:String x:Key="AcrylicWindowTitle">Fenêtre Acrylique</system:String>
     <system:String x:Key="AdvancedSettingsTitle">Paramètres Avancés</system:String>
-    <system:String x:Key="AllFuturePremiumFeatures">Toutes les futures fonctionnalités Premium</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">Vitesse d'animation du flyout plus rapide ou plus lente (défaut : 1x)</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">Échelle de Durée d'Animation</system:String>
     <system:String x:Key="AnimationEasingStyleDescription">(défaut : Quadratique)</system:String>
@@ -19,9 +11,8 @@
     <system:String x:Key="AnimationSettingsDescription">Ajustez les animations à votre convenance</system:String>
     <system:String x:Key="AnimationSettingsTitle">Paramètres d'Animation</system:String>
     <system:String x:Key="AnimationSpeedOff">Désactivé</system:String>
-    <system:String x:Key="AppLanguageDescription">Si votre langue n'est pas répertoriée ou est incomplète, l'anglais sera utilisé par défaut.
+    <system:String x:Key="AppLanguageDescription">Si votre langue n'est pas répertoriée ou est incomplète, l'anglais sera utilisé par défaut.</system:String>
 
-Vous pouvez aider aux traductions sur</system:String>
     <system:String x:Key="AppLanguageTitle">Langue de l'Application</system:String>
     <system:String x:Key="AppThemeDark"> Sombre</system:String>
     <system:String x:Key="AppThemeDefault"> Défaut Windows</system:String>
@@ -32,20 +23,14 @@ Vous pouvez aider aux traductions sur</system:String>
     <system:String x:Key="BackgroundBlurOption2" xml:space="preserve"> Style 1 (Lueur de couverture)</system:String>
     <system:String x:Key="BackgroundBlurOption3" xml:space="preserve"> Style 2 (Lueur montante)</system:String>
     <system:String x:Key="BackgroundBlurOption4" xml:space="preserve"> Style 3 (Flou)</system:String>
-    <system:String x:Key="BackgroundBlurTitle">Flou d'arrière-plan</system:String>
     <system:String x:Key="BackupRestoreCardTitle">Sauvegardez et restaurez vos paramètres</system:String>
     <system:String x:Key="BackupRestoreSectionTitle">Sauvegarde et restauration</system:String>
-    <system:String x:Key="BuyMeCoffeeLink">Payez-moi un café</system:String>
     <system:String x:Key="CenterTitleArtistDescription">Aligner le texte au centre plutôt qu'à gauche</system:String>
     <system:String x:Key="CenterTitleArtistTitle">Centrer le Titre et l'Artiste</system:String>
-    <system:String x:Key="CheckingForUpdates">Vérification...</system:String>
-    <system:String x:Key="CloseButton">Fermer</system:String>
-    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Mise en page plus mince et moins intrusive
+    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Mise en page plus mince et moins intrusive</system:String>
 
-cache la répétition, le mélange et les infos du lecteur</system:String>
     <system:String x:Key="CompactLayoutTitle">Mise en page compacte</system:String>
     <system:String x:Key="DefaultLockLayoutPosition">Défaut (Affichage cible du flyout)</system:String>
-    <system:String x:Key="DevelopersTitle">Développeurs</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">Empêche les jeux DirectX en plein écran exclusif de se réduire si un flyout apparaît</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">Désactiver les flyouts si un programme DirectX plein écran est détecté</system:String>
     <system:String x:Key="Disabled">Désactivé</system:String>
@@ -67,11 +52,20 @@ cache la répétition, le mélange et les infos du lecteur</system:String>
     <system:String x:Key="Edit_Cancel">Annuler</system:String>
     <system:String x:Key="Edit_ChangeArtOverlay">Changer</system:String>
     <system:String x:Key="Edit_ChangeArtTooltip">Cliquez pour changer la pochette</system:String>
+    <system:String x:Key="Edit_CopyArt">Copy cover</system:String>
+    <system:String x:Key="Edit_CopyArtTooltip">Copy cover to clipboard</system:String>
+    <system:String x:Key="Edit_CopyArtSuccess">Cover copied to clipboard.</system:String>
+    <system:String x:Key="Edit_SaveArt">Save cover...</system:String>
+    <system:String x:Key="Edit_SaveArtTooltip">Save cover as image file</system:String>
+    <system:String x:Key="Edit_SaveArtTitle">Save album cover</system:String>
+    <system:String x:Key="Edit_SaveArtFilter">PNG Image (*.png)|*.png|JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg|All Files (*.*)|*.*</system:String>
+    <system:String x:Key="Edit_SaveArtSuccess">Cover saved successfully.</system:String>
+    <system:String x:Key="Edit_SaveArtError">Could not save cover image.</system:String>
+    <system:String x:Key="Edit_NoArtError">No cover art available.</system:String>
     <system:String x:Key="Edit_CollaboratorsLabel">Collaborateurs</system:String>
     <system:String x:Key="Edit_CollaboratorsPlaceholder">Artistes invités (séparés par ;)</system:String>
     <system:String x:Key="Edit_FileInfoSection">Informations sur le fichier musical</system:String>
     <system:String x:Key="Edit_GenreLabel">Genre</system:String>
-    <system:String x:Key="Edit_HeaderSummary">Modifier les métadonnées</system:String>
     <system:String x:Key="Edit_InfoNote">Les modifications seront enregistrées de manière permanente dans le fichier audio original.</system:String>
     <system:String x:Key="Edit_LoadLrc">Charger le fichier</system:String>
     <system:String x:Key="Edit_LrcFilter">Fichiers LRC (*.lrc)|*.lrc|Fichiers texte (*.txt)|*.txt|Tous les fichiers (*.*)|*.*</system:String>
@@ -79,7 +73,6 @@ cache la répétition, le mélange et les infos du lecteur</system:String>
     <system:String x:Key="Edit_LyricsFormatInfo">Format LRC</system:String>
     <system:String x:Key="Edit_LyricsFormatMsg">Entrez les paroles au format [mm:ss.xx]Texte pour une synchronisation automatique.</system:String>
     <system:String x:Key="Edit_LyricsPlaceholder">[00:00.00] Paroles ici...</system:String>
-    <system:String x:Key="Edit_Ok">OK</system:String>
     <system:String x:Key="Edit_OpenLocation">Ouvrir l'emplacement</system:String>
     <system:String x:Key="Edit_Save">Enregistrer les modifications</system:String>
     <system:String x:Key="Edit_SaveErrorMsg">Impossible d'enregistrer les modifications. Assurez-vous que le fichier n'est pas utilisé par un autre processus.</system:String>
@@ -88,7 +81,6 @@ cache la répétition, le mélange et les infos du lecteur</system:String>
     <system:String x:Key="Edit_ShiftLyricsTip">Décaler tous les marqueurs temporels vers l'avant ou l'arrière</system:String>
     <system:String x:Key="Edit_ShiftLyricsTitle">Sincro paroles</system:String>
     <system:String x:Key="Edit_SyncCurrentTime">Synchro temps actuel</system:String>
-    <system:String x:Key="Edit_SyncLyricsTip">Insère le temps actuel du lecteur à la position du curseur.</system:String>
     <system:String x:Key="Edit_TabLyrics">Paroles (.lrc)</system:String>
     <system:String x:Key="Edit_TabMetadata">Métadonnées</system:String>
     <system:String x:Key="Edit_TitleLabel">Titre de la chanson</system:String>
@@ -104,13 +96,19 @@ cache la répétition, le mélange et les infos du lecteur</system:String>
     <system:String x:Key="EnableNextUpDescription">Affiche ce qui suit lorsqu'une chanson/vidéo se termine</system:String>
     <system:String x:Key="EnableNextUpTitle">Activer le flyout Suivant</system:String>
     <system:String x:Key="Enabled">Activé</system:String>
-    <system:String x:Key="EnjoyingAppText" xml:space="preserve">Vous aimez l'application ? Donnez-nous une étoile sur GitHub,
-ou laissez un avis sur le Microsoft Store !</system:String>
     <system:String x:Key="Eq_Enable">Activer l'égaliseur</system:String>
     <system:String x:Key="Eq_Presets">Préréglages</system:String>
-    <system:String x:Key="Eq_Title">Égaliseur</system:String>
+    <system:String x:Key="AudioEffects_Title">Paramètres audio</system:String>
+    <system:String x:Key="AudioEffects_TabEqualizer">Égaliseur</system:String>
+    <system:String x:Key="AudioEffects_TabSpeed">Vitesse</system:String>
+    <system:String x:Key="AudioEffects_TabPitch">Tonalité</system:String>
+    <system:String x:Key="Speed_Normal">Normal (1.0x)</system:String>
+    <system:String x:Key="Speed_SliderLabel">Vitesse de lecture</system:String>
+    <system:String x:Key="Pitch_Original">Original (0 st)</system:String>
+    <system:String x:Key="Pitch_Deeper">Plus grave</system:String>
+    <system:String x:Key="Pitch_Sharper">Plus aigu</system:String>
+    <system:String x:Key="Pitch_SliderLabel">Réglage de la tonalité (demi-tons)</system:String>
     <system:String x:Key="Error_FailedSetStartup">Échec de la configuration du démarrage</system:String>
-    <system:String x:Key="Error_RestoreSettings">Échec de la restauration des paramètres</system:String>
     <system:String x:Key="ExportFailed">Échec de l'exportation</system:String>
     <system:String x:Key="ExportSettings">Exporter les paramètres</system:String>
     <system:String x:Key="ExportSuccessful">Exportation réussie</system:String>
@@ -121,22 +119,16 @@ ou laissez un avis sur le Microsoft Store !</system:String>
     <system:String x:Key="FlyoutPositionTitle">Position du Flyout</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(défaut : 3000 ms)</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">Durée de maintien du Flyout</system:String>
-    <system:String x:Key="General_Loading">Chargement...</system:String>
     <system:String x:Key="General_NewLabel">NOUVEAU</system:String>
     <system:String x:Key="General_Ok">OK</system:String>
     <system:String x:Key="General_Open">Ouvrir</system:String>
     <system:String x:Key="General_Yes">Oui</system:String>
     <system:String x:Key="General_UnexpectedError">Une erreur inattendue s'est produite : {0}</system:String>
-    <system:String x:Key="GitHubRepoLink">Dépôt GitHub</system:String>
     <system:String x:Key="HideTrayIconDescription">Accédez aux paramètres en lançant le programme deux fois</system:String>
-    <system:String x:Key="HideTrayIconPerk">Masquer l'icône de la zone de notification</system:String>
     <system:String x:Key="HideTrayIconTitle">Masquer complètement l'icône de la zone de notification</system:String>
-    <system:String x:Key="HomeDashboardTitle">Tableau de bord</system:String>
     <system:String x:Key="HomeTitle">Accueil</system:String>
-    <system:String x:Key="HomeUpdateDescription">Découvrez les nouveautés</system:String>
     <system:String x:Key="Home_LyricsNotAvailable">Paroles non disponibles</system:String>
     <system:String x:Key="Home_Repeat">Répéter</system:String>
-    <system:String x:Key="Home_SelectSongToSeeLyrics">Sélectionnez une chanson pour voir ses paroles</system:String>
     <system:String x:Key="Home_Shuffle">Aléatoire</system:String>
     <system:String x:Key="Home_SyncButton">Synchroniser</system:String>
     <system:String x:Key="Home_Title">Lecteur de musique</system:String>
@@ -144,22 +136,15 @@ ou laissez un avis sur le Microsoft Store !</system:String>
     <system:String x:Key="ImportSettings">Importer les paramètres</system:String>
     <system:String x:Key="ImportSettingsWarning">Cela remplacera vos paramètres actuels. Continuer ?</system:String>
     <system:String x:Key="ImportSuccessful">Importation réussie</system:String>
-    <system:String x:Key="InternalMusicPlayerSectionTitle">Lecteur de musique interne</system:String>
-    <system:String x:Key="InternalPlayerEnabledDescription">Utiliser FluentFlyout comme lecteur de musique local autonome</system:String>
-    <system:String x:Key="InternalPlayerEnabledTitle">Activer le lecteur de musique interne</system:String>
     <system:String x:Key="PlaybackSourceModeTitle">Fuente de Reproduccion</system:String>
 <system:String x:Key="PlaybackSourceModeDescription">Elige si FluentFlyout funciona como reproductor interno o como controlador multimedia de aplicaciones externas.</system:String>
 <system:String x:Key="PlaybackSourceModeInternal">Reproductor interno</system:String>
 <system:String x:Key="PlaybackSourceModeExternal">Control externo</system:String>
 <system:String x:Key="PlaybackSourceModeInternalDescription">Activa la biblioteca local, Home y la reproduccion integrada de FluentFlyout.</system:String>
 <system:String x:Key="PlaybackSourceModeExternalDescription">Usa el flyout y los controles para Spotify, YouTube, Chrome y otras aplicaciones externas compatibles.</system:String>
-<system:String x:Key="LastChecked">Dernière vérification : {0}</system:String>
     <system:String x:Key="LaunchOnStartupDescription">Démarrer minimisé dans la barre des tâches lors de la connexion à Windows</system:String>
     <system:String x:Key="LaunchOnStartupTitle">Lancer au démarrage</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">Utiliser l'ancien système de largeur de barre des tâches pour les widgets</system:String>
-    <system:String x:Key="LegacyTaskbarWidthTitle">Ancien système de largeur de barre des tâches</system:String>
     <system:String x:Key="Lib_Albums">Albums</system:String>
-    <system:String x:Key="Lib_AppearanceTitle">Apparence de la bibliothèque</system:String>
     <system:String x:Key="Lib_Artists">Artistes</system:String>
     <system:String x:Key="Lib_ContextMenu_AddToQueue">Ajouter à la file</system:String>
     <system:String x:Key="Lib_ContextMenu_Edit">Modifier les infos</system:String>
@@ -168,24 +153,16 @@ ou laissez un avis sur le Microsoft Store !</system:String>
     <system:String x:Key="Lib_CornerRadiusDescription">Ajuster le rayon des coins pour les pochettes et cartes</system:String>
     <system:String x:Key="Lib_CornerRadiusTitle">Rayon des coins</system:String>
     <system:String x:Key="Lib_Folders">Dossiers</system:String>
-    <system:String x:Key="Lib_GridSizeDescription">Taille de la grille (Albums)</system:String>
-    <system:String x:Key="Lib_GridSizeTitle">Taille de la grille</system:String>
-    <system:String x:Key="Lib_IconSizeDescription">Taille de l'icône (Liste)</system:String>
-    <system:String x:Key="Lib_IconSizeTitle">Taille de l'icône</system:String>
     <system:String x:Key="Lib_LyricsBadge">PAROLES</system:String>
     <system:String x:Key="Lib_LyricsFilterTooltip">Afficher uniquement les chansons avec paroles</system:String>
     <system:String x:Key="Lib_PlayAll">Tout lire</system:String>
     <system:String x:Key="Lib_PreviewDescription">Voici à quoi ressemblera votre bibliothèque</system:String>
-    <system:String x:Key="Lib_PreviewTitle">Aperçu</system:String>
     <system:String x:Key="Lib_ResetAppearance">Réinitialiser l'apparence</system:String>
-    <system:String x:Key="Lib_ResetLayoutTooltip">Réinitialiser la mise en page</system:String>
     <system:String x:Key="Lib_SearchPlaceholder">Rechercher dans votre collection...</system:String>
-    <system:String x:Key="Lib_SelectFolderDescription">Sélectionnez un dossier à ajouter à votre bibliothèque musicale</system:String>
     <system:String x:Key="Lib_Shuffle">Aléatoire</system:String>
     <system:String x:Key="Lib_SizeLarge">Grand</system:String>
     <system:String x:Key="Lib_SizeSmall">Petit</system:String>
     <system:String x:Key="Lib_Songs">Chansons</system:String>
-    <system:String x:Key="Lib_SongsCountFormat">{0} chansons</system:String>
     <system:String x:Key="Lib_SortBy">Trier par :</system:String>
     <system:String x:Key="Lib_SortDirection">Changer de direction (↑/↓)</system:String>
     <system:String x:Key="Lib_Sort_Album">Album</system:String>
@@ -212,7 +189,6 @@ ou laissez un avis sur le Microsoft Store !</system:String>
     <system:String x:Key="LockKeysStayDurationDescription">(défaut : 2000 ms)</system:String>
     <system:String x:Key="LockKeysStayDurationTitle">Durée de maintien des touches de verrouillage</system:String>
     <system:String x:Key="LockWindow_CapsLock">Verr. Maj.</system:String>
-    <system:String x:Key="LockWindow_Insert">Inser</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Inser pressé</system:String>
     <system:String x:Key="LockWindow_LockOff">désactivé</system:String>
     <system:String x:Key="LockWindow_LockOn">activé</system:String>
@@ -232,8 +208,6 @@ ou laissez un avis sur le Microsoft Store !</system:String>
     <system:String x:Key="NextUpStayDurationDescription">(défaut : 2000 ms)</system:String>
     <system:String x:Key="NextUpStayDurationTitle">Durée de maintien de Suivant</system:String>
     <system:String x:Key="NextUpWindow_UpNextText">Suivant :</system:String>
-    <system:String x:Key="NextUpWindow_SongTitlePlaceholder">Titre de la chanson</system:String>
-    <system:String x:Key="NextUpWindow_ArtistNamePlaceholder">Nom de l'artiste</system:String>
     <system:String x:Key="PauseOtherMediaDescription">Lorsque vous lisez ou focalisez un nouveau média, les autres sessions actives sont automatiquement mises en pause</system:String>
     <system:String x:Key="PauseOtherMediaTitle">Pause automatique des autres médias</system:String>
     <system:String x:Key="Player_NoTrack">Aucune piste en lecture</system:String>
@@ -259,18 +233,10 @@ ou laissez un avis sur le Microsoft Store !</system:String>
     <system:String x:Key="PositionTopCenter" xml:space="preserve"> En haut au centre</system:String>
     <system:String x:Key="PositionTopLeft" xml:space="preserve"> En haut à gauche</system:String>
     <system:String x:Key="PositionTopRight" xml:space="preserve"> En haut à droite</system:String>
-    <system:String x:Key="PremiumFeatureDescription" xml:space="preserve">Votre contribution unique m'aide à maintenir FluentFlyout à jour. Elle débloque instantanément toutes les fonctionnalités de personnalisation premium, pour toujours.
 
 
 
-Note : En tant que projet open-source, ces fonctionnalités sont également disponibles gratuitement via l'installateur manuel sur GitHub.</system:String>
-    <system:String x:Key="PremiumFeatureTitle">Fonctionnalité Premium</system:String>
-    <system:String x:Key="PremiumGitHubMessage">Les fonctionnalités Premium sont débloquées pour les versions GitHub/auto-compilées</system:String>
-    <system:String x:Key="PremiumLockedMessage">Cette fonctionnalité fait partie du pack premium</system:String>
     <system:String x:Key="PremiumPurchaseCancelled">Achat annulé.</system:String>
-    <system:String x:Key="PremiumPurchaseFailed">L'achat a échoué. Veuillez réessayer.</system:String>
-    <system:String x:Key="PremiumPurchaseSuccess">Premium débloqué avec succès !</system:String>
-    <system:String x:Key="PremiumUnlockedMessage">Fonctionnalités Premium débloquées. Merci de votre soutien !</system:String>
     <system:String x:Key="RepeatButtonDescription">Choisir entre tout répéter ou répéter un seul, augmente la largeur du flyout</system:String>
     <system:String x:Key="RepeatButtonTitle">Bouton de répétition*</system:String>
     <system:String x:Key="SelectedMonitorTitle">Affichage cible du Flyout</system:String>
@@ -282,12 +248,9 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="ShowUpdateNotificationsTitle">Afficher les notifications pour les nouvelles mises à jour</system:String>
     <system:String x:Key="ShuffleButtonDescription">Augmente la largeur du flyout</system:String>
     <system:String x:Key="ShuffleButtonTitle">Bouton Aléatoire*</system:String>
-    <system:String x:Key="SponsorMeLink">Me soutenir</system:String>
     <system:String x:Key="StartupAppsHyperlinkText">Applications de démarrage</system:String>
     <system:String x:Key="StartupAppsSettingsInfo">Si ce paramètre ne fonctionne pas comme prévu, vérifiez</system:String>
     <system:String x:Key="SystemConfigure">Configurer</system:String>
-    <system:String x:Key="SystemMediaControlEnabledDescription">Afficher et contrôler les médias d'autres applications (Spotify, YouTube, Chrome, etc.)</system:String>
-    <system:String x:Key="SystemMediaControlEnabledTitle">Contrôler les applications externes</system:String>
     <system:String x:Key="SystemSettingsTitle">Système</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">Niveau sonore requis pour que les barres atteignent leur hauteur maximale</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">Seuil de pic audio</system:String>
@@ -328,7 +291,6 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Choisissez où afficher les boutons de contrôle média</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">Position des contrôles média</system:String>
     <system:String x:Key="TaskbarWidgetControlsTitle">Contrôles média du widget</system:String>
-    <system:String x:Key="TaskbarWidgetCustomizationPerk">Widget de barre des tâches et Visualiseur</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">Widget de barre des tâches</system:String>
     <system:String x:Key="TaskbarWidgetDescription">Un widget compact intégré directement à votre barre des tâches Windows pour un accès instantané à vos médias.</system:String>
     <system:String x:Key="TaskbarWidgetEnabledDescription">Afficher un widget média compact sur la barre des tâches</system:String>
@@ -345,10 +307,7 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">Affichage cible du widget</system:String>
     <system:String x:Key="TaskbarWidgetVisualIssuesWarning">Configurez les options ci-dessous si vous rencontrez des problèmes visuels.</system:String>
     <system:String x:Key="TextBlockText1">Activer le Flyout Médias</system:String>
-    <system:String x:Key="TextBlockText2">Choisissez parmi des styles de flou d'arrière-plan modernes</system:String>
     <system:String x:Key="TextBlockText3">Affiche un flyout lorsque vous appuyez sur une touche média</system:String>
-    <system:String x:Key="TitleText">Paramètres FluentFlyout</system:String>
-    <system:String x:Key="TranslatorsTitle">Traducteurs</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorDescription">Choisissez ce qui se passe lors d'un clic gauche sur l'icône système</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorTitle">Comportement clic gauche icône système</system:String>
     <system:String x:Key="TrayIconLeftClickOption1"> Ouvrir les Paramètres</system:String>
@@ -359,12 +318,8 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="TrayIcon_ViewLogsOption">Voir les logs</system:String>
     <system:String x:Key="TurntableModeDescription">Affiche un disque vinyle rotatif avec la pochette de l'album sur la page d'accueil</system:String>
     <system:String x:Key="TurntableModeTitle">Mode Tourne-disque</system:String>
-    <system:String x:Key="TurntableModeTooltip">Basculer le mode tourne-disque</system:String>
-    <system:String x:Key="UnlockFullExperienceText">Débloquez l'expérience FluentFlyout complète :</system:String>
     <system:String x:Key="UnlockPremiumButton">Débloquer Premium</system:String>
     <system:String x:Key="UnsupportedControlsWarning">*Certains navigateurs/lecteurs ne supportent pas le contrôle de répétition, mélange et barre de recherche.</system:String>
-    <system:String x:Key="UpToDate">À jour</system:String>
-    <system:String x:Key="UpdateAvailable">Mise à jour disponible</system:String>
     <system:String x:Key="UpdateAvailableNotificationButton">Télécharger la mise à jour</system:String>
     <system:String x:Key="UpdateAvailableNotificationMessage">Une nouvelle version ({0}) est disponible.</system:String>
     <system:String x:Key="UpdateAvailableNotificationTitle">Mise à jour disponible !</system:String>
@@ -372,6 +327,8 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="UpdateToastMessage">Vous utilisez maintenant la version {0}.</system:String>
     <system:String x:Key="UpdateToastTitle">FluentFlyout a été mis à jour !</system:String>
     <system:String x:Key="UpdatesSectionTitle">Mises à jour</system:String>
+    <system:String x:Key="CoverArtGlowDescription">Affiche un contour lumineux de la couleur d'accentuation autour de la pochette</system:String>
+    <system:String x:Key="CoverArtGlowTitle">Halo de la pochette</system:String>
     <system:String x:Key="UseAlbumArtAccentColorDescription">Certains éléments de l'UI utiliseront la couleur de la pochette d'album au lieu du thème système</system:String>
     <system:String x:Key="UseAlbumArtAccentColorTitle">Utiliser la pochette d'album comme couleur d'accentuation</system:String>
     <system:String x:Key="UseCustomAccentColorDescription">Utilise une couleur d'accent statique lorsqu'aucune musique n'est en cours de lecture ou lorsque la fonction est désactivée</system:String>
@@ -383,7 +340,6 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="ManageLibrary_AddFolder">Ajouter un dossier</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFolder">Exclure un dossier</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFile">Exclure un fichier</system:String>
-    <system:String x:Key="ManageLibrary_Close">Fermer</system:String>
     <system:String x:Key="ManageLibrary_Title">Gérer la bibliothèque</system:String>
     <system:String x:Key="ManageLibrary_TabFolders">Dossiers surveillés</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Exclusions</system:String>
@@ -395,11 +351,6 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Lueur radiale imitant la lumière provenant de la pochette.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Dégradé lumineux doux qui monte depuis le bas.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Pochette reconnaissable avec un flou modéré sur toute la surface.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Fenêtre acrylique</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Configure la transparence native du conteneur du flyout. Ce réglage n'affecte que les vraies fenêtres comme le lecteur flottant, Next Up et Lock Keys.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerk">Conteneur translucide du flyout</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Lorsque cette option est activée, Windows applique Acrylic au conteneur réel du flyout et combine sa transparence avec le style visuel d’arrière-plan sélectionné. L’opacité détermine l’intensité de la couche Acrylic. Si elle est désactivée, le conteneur revient à Mica ; HomePage, ExternalHomePage et TaskbarWindow conservent et actualisent l’arrière-plan visuel standard.</system:String>
-    <system:String x:Key="Lib_LoadingLibrary">Chargement de la bibliothèque...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Couleur sélectionnée</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Couleurs rapides</system:String>
     <system:String x:Key="ColorPicker_Cancel">Annuler</system:String>
@@ -413,9 +364,6 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="Playlist_EmptyMessage">La liste de lecture est vide et ne peut pas être enregistrée.</system:String>
     <system:String x:Key="Settings_LoadConfigTitle">Charger la configuration</system:String>
     <system:String x:Key="Settings_LoadConfigFilter">Fichiers XML (*.xml)|*.xml|Tous les fichiers (*.*)|*.*</system:String>
-    <system:String x:Key="TrackEdit_ErrorLoadFile">Le fichier sélectionné n'a pas pu être chargé.</system:String>
-    <system:String x:Key="TrackEdit_ErrorAnalyze">Le fichier audio n'a pas pu être analysé.</system:String>
-    <system:String x:Key="TrackEdit_ErrorUnexpected">Une erreur inattendue s'est produite</system:String>
     <system:String x:Key="Color_Red">Rouge</system:String>
     <system:String x:Key="Color_Orange">Orange</system:String>
     <system:String x:Key="Color_Yellow">Jaune</system:String>
@@ -440,19 +388,12 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="MillisecondsUnit">ms</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
     <system:String x:Key="App_ProductName">FluentFlyout</system:String>
-    <system:String x:Key="License_Processing">Traitement...</system:String>
-    <system:String x:Key="License_Success">Succès</system:String>
-    <system:String x:Key="License_PurchaseFailed">Échec de l'achat</system:String>
     <system:String x:Key="License_Error">Erreur</system:String>
     <system:String x:Key="Queue_ChangesSaved">File d'attente mise à jour</system:String>
     <system:String x:Key="Queue_PlaylistLoaded">Liste de lecture chargée</system:String>
     <system:String x:Key="Queue_Cleared">File d'attente vidée</system:String>
     <system:String x:Key="Queue_TrackRemoved">Piste retirée de la file d'attente</system:String>
     <system:String x:Key="Queue_TracksRemoved">Pistes retirées de la file d'attente</system:String>
-    <system:String x:Key="Track_UnknownAlbum">Album inconnu</system:String>
-    <system:String x:Key="Track_UnknownArtist">Artiste inconnu</system:String>
-    <system:String x:Key="NowPlaying_NoTrack">Aucune piste en cours de lecture</system:String>
-    <system:String x:Key="NowPlaying_SelectTrack">Sélectionnez une piste dans la bibliothèque</system:String>
     <system:String x:Key="Playlist_SummarySingleFormat">{0} piste - {1}</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} pistes - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}h {1}m</system:String>
@@ -508,4 +449,12 @@ Note : En tant que projet open-source, ces fonctionnalités sont également disp
     <system:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">Génère des motifs fractals et kaléidoscopiques symétriques basés sur la pochette de la musique.</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusDescription">Ajustez l&apos;arrondi des angles du widget dans la barre des taches (0px a 20px)</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusTitle">Rayon des angles du widget</system:String>
+    <system:String x:Key="TargetFpsTitle">Fréquence d'images cible (FPS)</system:String>
+    <system:String x:Key="TargetFpsDescription">Taux de rafraîchissement des animations et du visualiseur (par défaut: 60 FPS)</system:String>
+    <system:String x:Key="TargetFps_30">30 FPS</system:String>
+    <system:String x:Key="TargetFps_60">60 FPS (Standard)</system:String>
+    <system:String x:Key="TargetFps_120">120 FPS</system:String>
+    <system:String x:Key="TargetFps_180">180 FPS</system:String>
+    <system:String x:Key="TargetFps_240">240 FPS</system:String>
+    <system:String x:Key="TargetFps_Unlimited">Illimité</system:String>
 </ResourceDictionary>

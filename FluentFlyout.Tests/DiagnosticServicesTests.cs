@@ -1,5 +1,5 @@
 using System.IO.Compression;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.WindowsModels;
@@ -128,7 +128,7 @@ public sealed class DiagnosticServicesTests
                 shell,
                 provider);
 
-            bool exported = await exporter.ExportDiagnosticsAsync();
+            bool exported = await exporter.ExportDiagnosticsAsync(TestContext.Current.CancellationToken);
 
             Assert.True(exported);
             Assert.True(File.Exists(zipPath));
@@ -150,7 +150,7 @@ public sealed class DiagnosticServicesTests
 
             using var reader = new StreamReader(
                 archive.GetEntry("system-info.txt")!.Open());
-            string report = await reader.ReadToEndAsync();
+            string report = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
             Assert.Contains("[APPLICATION]", report);
             Assert.Contains("[MONITORS]", report);
             Assert.Contains("[AUDIO OUTPUT]", report);

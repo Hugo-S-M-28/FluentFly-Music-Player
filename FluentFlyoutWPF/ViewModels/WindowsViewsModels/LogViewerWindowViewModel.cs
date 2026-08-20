@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FluentFlyout.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.Services;

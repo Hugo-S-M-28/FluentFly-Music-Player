@@ -1,5 +1,5 @@
-using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;

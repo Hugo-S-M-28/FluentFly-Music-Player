@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Messages;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Models.Messages;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.Services;
@@ -20,7 +20,7 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     private readonly IPlaybackService _playbackService;
     private readonly ISettingsService _settingsService;
     private readonly ILibraryService _libraryService;
-    private readonly Visualizer _visualizer;
+    private readonly IAudioVisualizerSource _visualizer;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly IPlaybackPresentationRefresher _playbackPresentationRefresher;
@@ -32,10 +32,11 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         HomePageModel model,
         NowPlayingViewModel player,
         PlaylistControlViewModel playlist,
+        LyricsControlViewModel lyrics,
         IPlaybackService playbackService,
         ISettingsService settingsService,
         ILibraryService libraryService,
-        Visualizer visualizer,
+        IAudioVisualizerSource visualizer,
         IMessenger messenger,
         IUiDispatcher uiDispatcher,
         IPlaybackPresentationRefresher playbackPresentationRefresher)
@@ -43,6 +44,7 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         _model = model;
         Player = player;
         Playlist = playlist;
+        Lyrics = lyrics;
         _playbackService = playbackService;
         _settingsService = settingsService;
         _libraryService = libraryService;
@@ -53,9 +55,9 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         layout = ProjectLayout(_model.CalculateLayout(0, player.IsPlaylistVisible));
     }
 
-
     public NowPlayingViewModel Player { get; }
     public PlaylistControlViewModel Playlist { get; }
+    public LyricsControlViewModel Lyrics { get; }
     public UserSettings Settings => _settingsService.Current;
 
     [ObservableProperty]
@@ -84,8 +86,9 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         }
 
         _isActive = true;
+        _layoutGeneration++;
         _visualizer.AddClient();
-        VisualizerSource = _visualizer.Bitmap;
+        VisualizerSource = _visualizer.ImageSource;
         Settings.PropertyChanged += SettingsOnPropertyChanged;
         _libraryService.TrackMetadataUpdated += LibraryOnTrackMetadataUpdated;
         Player.PropertyChanged += PlayerOnPropertyChanged;
@@ -107,6 +110,8 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         }
 
         _isActive = false;
+        _layoutGeneration++;
+        _layoutQueued = false;
         Settings.PropertyChanged -= SettingsOnPropertyChanged;
         _libraryService.TrackMetadataUpdated -= LibraryOnTrackMetadataUpdated;
         Player.PropertyChanged -= PlayerOnPropertyChanged;
@@ -141,6 +146,10 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         }
     }
 
+    private bool _layoutQueued;
+    private double _pendingWidth;
+    private int _layoutGeneration;
+
     /// <summary>
     /// Updates the immutable layout description consumed by HomePage.xaml.
     /// The page only reports its available width; it never rearranges visual
@@ -148,7 +157,24 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     /// </summary>
     public void UpdateLayout(double availableWidth)
     {
-        _ = _uiDispatcher.InvokeAsync(() => ApplyLayout(availableWidth));
+        _pendingWidth = availableWidth;
+        if (_layoutQueued)
+        {
+            return;
+        }
+
+        _layoutQueued = true;
+        int generation = _layoutGeneration;
+        _ = _uiDispatcher.InvokeAsync(() =>
+        {
+            _layoutQueued = false;
+            if (generation != _layoutGeneration || !_isActive)
+            {
+                return;
+            }
+
+            ApplyLayout(_pendingWidth);
+        });
     }
 
     private void ApplyLayout(double availableWidth)
@@ -157,9 +183,15 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         {
             _availableWidth = availableWidth;
         }
-        Layout = ProjectLayout(_model.CalculateLayout(
+
+        var newLayout = ProjectLayout(_model.CalculateLayout(
             _availableWidth > 0 ? _availableWidth : 1200,
             Player.IsPlaylistVisible));
+
+        if (Layout != newLayout)
+        {
+            Layout = newLayout;
+        }
     }
 
     private static HomePageLayout ProjectLayout(HomePageLayoutState state) => new(

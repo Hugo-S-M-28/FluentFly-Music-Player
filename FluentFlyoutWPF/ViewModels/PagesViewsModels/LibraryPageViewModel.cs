@@ -1,15 +1,18 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FluentFlyout.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.PagesModels;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Data;
 
@@ -20,6 +23,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     private static readonly IValueConverter AlphabetGroupConverter =
         new AlphabetGroupNameConverter();
     private readonly IUiScheduler _uiScheduler;
+    private readonly IUiDispatcher _uiDispatcher;
     private IDisposable? _searchDebounceWork;
     private IDisposable? _alphabetNotificationWork;
     private readonly ILibraryService _libraryService;
@@ -31,22 +35,30 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     private readonly ISettingsService _settingsService;
     private bool _isInitialized;
     private bool _tracksViewNeedsRefresh = true;
+    private bool _visiblePlaybackSnapshotNeedsRefresh = true;
     private bool _albumsViewNeedsRefresh = true;
     private bool _artistsViewNeedsRefresh = true;
     private string _normalizedSearchText = string.Empty;
     private readonly LibraryPageModel _layoutModel;
+    private LibraryPlaybackSnapshot _visiblePlaybackSnapshot = LibraryPlaybackSnapshot.Empty;
+    private CancellationTokenSource? _albumsCts;
+    private CancellationTokenSource? _artistsCts;
     private double _availableWidth = 1200;
 
     public PlaylistControlViewModel Playlist { get; }
+    public IMediaArtworkService ArtworkLoader { get; }
+
+    public BulkObservableCollection<LibraryItemEntry> FilteredFlatAlbums { get; } = new();
+    public BulkObservableCollection<LibraryItemEntry> FilteredFlatArtists { get; } = new();
 
     public UserSettings Settings => _settingsService.Current;
+    public LibraryPageModel PageModel => _layoutModel;
     public ICollectionView TracksView { get; }
-    public ICollectionView AlbumsView { get; }
-    public ICollectionView ArtistsView { get; }
     public bool CanSortByArtist => IsSortPropertyAvailable("Artist", Settings.LibrarySelectedTab);
     public bool CanSortByAlbum => IsSortPropertyAvailable("Album", Settings.LibrarySelectedTab);
     public bool CanSortByDuration => IsSortPropertyAvailable("Duration", Settings.LibrarySelectedTab);
     public bool CanSortByPlayCount => IsSortPropertyAvailable("PlayCount", Settings.LibrarySelectedTab);
+    public bool IsPlayCountSortActive => Settings.LibrarySortProperty == "PlayCount";
     public bool ShowAlphabetIndex => Layout.ShowAlphabetIndex && UsesAlphabeticalGrouping(Settings.LibrarySortProperty);
     public IReadOnlyList<string> AlphabetIndex { get; } =
     [
@@ -97,7 +109,9 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         IDialogService dialogService,
         PlaylistControlViewModel playlist,
         ISettingsService settingsService,
-        IUiScheduler uiScheduler)
+        IUiScheduler uiScheduler,
+        IUiDispatcher uiDispatcher,
+        IMediaArtworkService artworkLoader)
     {
         _layoutModel = layoutModel;
         _libraryService = libraryService;
@@ -108,16 +122,15 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         _dialogService = dialogService;
         _settingsService = settingsService;
         _uiScheduler = uiScheduler;
+        _uiDispatcher = uiDispatcher;
+        ArtworkLoader = artworkLoader;
         Playlist = playlist;
         Layout = _layoutModel.CalculateLayout(_availableWidth, Settings.LibraryPlaylistVisible);
 
         TracksView = CollectionViewSource.GetDefaultView(_libraryService.Tracks);
-        AlbumsView = CollectionViewSource.GetDefaultView(_libraryService.Albums);
-        ArtistsView = CollectionViewSource.GetDefaultView(_libraryService.Artists);
 
         TracksView.Filter = TrackFilter;
-        AlbumsView.Filter = AlbumFilter;
-        ArtistsView.Filter = ArtistFilter;
+        TracksView.CollectionChanged += TracksViewOnCollectionChanged;
 
         SearchText = Settings.LibrarySearchText;
         _normalizedSearchText = NormalizeSearchText(SearchText);
@@ -126,6 +139,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
 
         _playbackService.PropertyChanged += PlaybackServiceOnPropertyChanged;
         _libraryService.TrackMetadataUpdated += LibraryServiceOnTrackMetadataUpdated;
+        _libraryService.TrackPlayCountUpdated += LibraryServiceOnTrackPlayCountUpdated;
 
         UpdateBindings();
         SyncVisualState();
@@ -156,6 +170,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         }
         else if (e.PropertyName == nameof(UserSettings.LibrarySortProperty))
         {
+            OnPropertyChanged(nameof(IsPlayCountSortActive));
             OnPropertyChanged(nameof(ShowAlphabetIndex));
         }
         else if (e.PropertyName == nameof(UserSettings.LibraryPlaylistVisible))
@@ -187,7 +202,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (_libraryService.Tracks.Count == 0 && !_libraryService.Tracks.Any())
+        if (_libraryService.Tracks.Count == 0)
         {
             IsLibraryLoading = true;
             await _libraryService.InitializeAsync();
@@ -230,12 +245,17 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     public IReadOnlyList<TrackModel> GetVisibleTracks()
     {
         EnsureViewUpToDate(0);
-        if (TracksView.Filter == null && TracksView.SortDescriptions.Count == 0)
-        {
-            return _libraryService.Tracks;
-        }
+        return _visiblePlaybackSnapshot.Tracks;
+    }
 
-        return TracksView.Cast<TrackModel>().ToList();
+    private void TracksViewOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        => RebuildVisiblePlaybackSnapshot();
+
+    private void RebuildVisiblePlaybackSnapshot()
+    {
+        _visiblePlaybackSnapshot = LibraryPlaybackSnapshot.Create(
+            TracksView.Cast<TrackModel>());
+        _visiblePlaybackSnapshotNeedsRefresh = false;
     }
 
     public void ApplySortProperty(string propertyName)
@@ -282,8 +302,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void ResetAppearance()
     {
-        Settings.LibraryGridItemSize = 160.0;
-        Settings.LibraryTrackIconSize = 40.0;
+        Settings.ResetLibraryAppearance();
         _settingsService.Save();
     }
 
@@ -311,7 +330,18 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         }
 
         EnsureInternalPlayerEnabled();
-        _playbackService.PlaySingle(track, GetVisibleTracks());
+        if (_tracksViewNeedsRefresh || _visiblePlaybackSnapshotNeedsRefresh)
+        {
+            EnsureViewUpToDate(0);
+        }
+        LibraryPlaybackSnapshot snapshot = _visiblePlaybackSnapshot;
+        if (snapshot.TryGetIndex(track, out int index))
+        {
+            _playbackService.PlayQueue(snapshot.Tracks, index);
+            return;
+        }
+
+        _playbackService.PlayQueue([track], 0);
     }
 
     [RelayCommand]
@@ -387,8 +417,15 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    public void SelectAlbum(LibraryAlbum? album)
+    public void SelectAlbum(object? parameter)
     {
+        LibraryAlbum? album = parameter switch
+        {
+            LibraryAlbum a => a,
+            LibraryAlbumEntry entry => entry.Album,
+            _ => null
+        };
+
         if (album == null)
         {
             return;
@@ -399,8 +436,15 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    public void SelectArtist(LibraryArtist? artist)
+    public void SelectArtist(object? parameter)
     {
+        LibraryArtist? artist = parameter switch
+        {
+            LibraryArtist a => a,
+            LibraryArtistEntry entry => entry.Artist,
+            _ => null
+        };
+
         if (artist == null)
         {
             return;
@@ -444,9 +488,9 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         string resourceKey = LibraryPageModel.GetEmptyAlphabetMessageKey(tabIndex);
         string fallback = tabIndex switch
         {
-            1 => "No albums begin with “{0}”.",
-            2 => "No artists begin with “{0}”.",
-            _ => "No songs begin with “{0}”."
+            1 => "No albums begin with \"{0}\".",
+            2 => "No artists begin with \"{0}\".",
+            _ => "No songs begin with \"{0}\"."
         };
         string format = LocalizationManager.GetString(resourceKey, fallback);
 
@@ -470,36 +514,71 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
 
     public object? FindFirstItemForLetter(string letter, int tabIndex)
     {
-        var items = tabIndex switch
+        if (tabIndex == 1)
         {
-            1 => AlbumsView.Cast<object>(),
-            2 => ArtistsView.Cast<object>(),
-            _ => TracksView.Cast<object>()
-        };
+            foreach (var entry in FilteredFlatAlbums)
+            {
+                if (entry is LibraryGroupHeaderEntry header && string.Equals(header.Title, letter, StringComparison.OrdinalIgnoreCase))
+                {
+                    return entry;
+                }
+                if (entry is LibraryAlbumEntry albumEntry)
+                {
+                    string title = Settings.LibrarySortProperty == "Artist" ? albumEntry.Album.Artist : albumEntry.Album.Title;
+                    if (!string.IsNullOrWhiteSpace(title) &&
+                        (letter == "#" ? !char.IsLetter(title[0]) : title.StartsWith(letter, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return entry;
+                    }
+                }
+            }
+            return null;
+        }
 
+        if (tabIndex == 2)
+        {
+            foreach (var entry in FilteredFlatArtists)
+            {
+                if (entry is LibraryGroupHeaderEntry header && string.Equals(header.Title, letter, StringComparison.OrdinalIgnoreCase))
+                {
+                    return entry;
+                }
+                if (entry is LibraryArtistEntry artistEntry)
+                {
+                    string name = artistEntry.Artist.Name;
+                    if (!string.IsNullOrWhiteSpace(name) &&
+                        (letter == "#" ? !char.IsLetter(name[0]) : name.StartsWith(letter, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return entry;
+                    }
+                }
+            }
+            return null;
+        }
+
+        var items = TracksView.Cast<object>();
         string sortProperty = Settings.LibrarySortProperty;
 
         foreach (var item in items)
         {
-            string title = item switch
+            if (item is TrackModel track)
             {
-                TrackModel track when sortProperty == "Artist" => track.Artist,
-                TrackModel track when sortProperty == "Album" => track.Album,
-                TrackModel track => track.Title,
-                LibraryAlbum album when sortProperty == "Artist" => album.Artist,
-                LibraryAlbum album => album.Title,
-                LibraryArtist artist => artist.Name,
-                _ => string.Empty
-            };
+                string title = sortProperty switch
+                {
+                    "Artist" => track.Artist,
+                    "Album" => track.Album,
+                    _ => track.Title
+                };
 
-            if (string.IsNullOrWhiteSpace(title))
-            {
-                continue;
-            }
+                if (string.IsNullOrWhiteSpace(title))
+                {
+                    continue;
+                }
 
-            if (letter == "#" ? !char.IsLetter(title[0]) : title.StartsWith(letter, StringComparison.OrdinalIgnoreCase))
-            {
-                return item;
+                if (letter == "#" ? !char.IsLetter(title[0]) : title.StartsWith(letter, StringComparison.OrdinalIgnoreCase))
+                {
+                    return item;
+                }
             }
         }
 
@@ -566,46 +645,6 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         }
 
         return track.SearchIndex.Contains(_normalizedSearchText, StringComparison.Ordinal);
-    }
-
-    private bool AlbumFilter(object item)
-    {
-        if (item is not LibraryAlbum album)
-        {
-            return false;
-        }
-
-        if (Settings.LibraryLyricsFilterEnabled && !album.HasLyrics)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(_normalizedSearchText))
-        {
-            return true;
-        }
-
-        return album.SearchIndex.Contains(_normalizedSearchText, StringComparison.Ordinal);
-    }
-
-    private bool ArtistFilter(object item)
-    {
-        if (item is not LibraryArtist artist)
-        {
-            return false;
-        }
-
-        if (Settings.LibraryLyricsFilterEnabled && !artist.HasLyrics)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(_normalizedSearchText))
-        {
-            return true;
-        }
-
-        return artist.SearchIndex.Contains(_normalizedSearchText, StringComparison.Ordinal);
     }
 
     private static string GetSortLabel(string sortProperty)
@@ -683,14 +722,32 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
 
     private void LibraryServiceOnTrackMetadataUpdated(object? sender, TrackModel e)
     {
-        e.RefreshSearchIndex();
-        MarkViewsDirty();
-        RefreshActiveView();
+        _uiDispatcher.Invoke(() =>
+        {
+            e.RefreshSearchIndex();
+            MarkViewsDirty();
+            RefreshActiveView();
+        });
+    }
+
+    private void LibraryServiceOnTrackPlayCountUpdated(object? sender, TrackModel e)
+    {
+        if (Settings.LibrarySortProperty != "PlayCount")
+        {
+            return;
+        }
+
+        _uiDispatcher.Invoke(() =>
+        {
+            MarkViewsDirty();
+            RefreshActiveView();
+        });
     }
 
     private void MarkViewsDirty()
     {
         _tracksViewNeedsRefresh = true;
+        _visiblePlaybackSnapshotNeedsRefresh = true;
         _albumsViewNeedsRefresh = true;
         _artistsViewNeedsRefresh = true;
     }
@@ -712,22 +769,14 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
             case 1:
                 if (_albumsViewNeedsRefresh)
                 {
-                    string albumProperty = GetSortPropertyForAlbums();
-                    ApplyViewState(
-                        AlbumsView,
-                        [new SortDescription(albumProperty, GetSortDirection())],
-                        GetGroupPropertyForAlbumOrArtist(albumProperty));
+                    RebuildFlatAlbums();
                     _albumsViewNeedsRefresh = false;
                 }
                 break;
             case 2:
                 if (_artistsViewNeedsRefresh)
                 {
-                    string artistProperty = GetSortPropertyForArtists();
-                    ApplyViewState(
-                        ArtistsView,
-                        [new SortDescription(artistProperty, GetSortDirection())],
-                        GetGroupPropertyForAlbumOrArtist(artistProperty));
+                    RebuildFlatArtists();
                     _artistsViewNeedsRefresh = false;
                 }
                 break;
@@ -737,12 +786,295 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
                     ApplyTrackViewState();
                     _tracksViewNeedsRefresh = false;
                 }
+                if (_visiblePlaybackSnapshotNeedsRefresh)
+                {
+                    RebuildVisiblePlaybackSnapshot();
+                }
                 break;
         }
     }
 
-    private ListSortDirection GetSortDirection()
-        => Settings.LibrarySortAscending ? ListSortDirection.Ascending : ListSortDirection.Descending;
+    private void RebuildFlatAlbums()
+    {
+        var current = new CancellationTokenSource();
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _albumsCts, current);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        LibraryAlbumProjectionSnapshot[] sourceAlbums = _libraryService.Albums
+            .Select(album => new LibraryAlbumProjectionSnapshot(
+                album,
+                album.Title,
+                album.Artist,
+                album.SearchIndex,
+                album.Duration,
+                album.PlayCount,
+                album.HasLyrics))
+            .ToArray();
+        string sortProp = GetSortPropertyForAlbums();
+        bool ascending = Settings.LibrarySortAscending;
+        string? groupProp = GetGroupPropertyForAlbumOrArtist(sortProp);
+        bool lyricsFilter = Settings.LibraryLyricsFilterEnabled;
+        string searchText = _normalizedSearchText;
+
+        _ = RebuildFlatAlbumsAsync(
+            sourceAlbums,
+            sortProp,
+            ascending,
+            groupProp,
+            lyricsFilter,
+            searchText,
+            current);
+    }
+
+    private async Task RebuildFlatAlbumsAsync(
+        IReadOnlyList<LibraryAlbumProjectionSnapshot> sourceAlbums,
+        string sortProp,
+        bool ascending,
+        string? groupProp,
+        bool lyricsFilter,
+        string searchText,
+        CancellationTokenSource cancellation)
+    {
+        CancellationToken token = cancellation.Token;
+        try
+        {
+            List<LibraryItemEntry> flat = await Task.Run(
+                () => BuildFlatAlbumEntries(
+                    sourceAlbums,
+                    sortProp,
+                    ascending,
+                    groupProp,
+                    lyricsFilter,
+                    searchText,
+                    token),
+                token).ConfigureAwait(false);
+
+            await _uiDispatcher.InvokeAsync(() =>
+            {
+                if (!token.IsCancellationRequested && ReferenceEquals(_albumsCts, cancellation))
+                {
+                    FilteredFlatAlbums.ReplaceAll(flat);
+                }
+            }).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // A newer filter/sort projection superseded this result.
+        }
+        finally
+        {
+            if (ReferenceEquals(
+                    Interlocked.CompareExchange(ref _albumsCts, null, cancellation),
+                    cancellation))
+            {
+                cancellation.Dispose();
+            }
+        }
+    }
+
+    private void RebuildFlatArtists()
+    {
+        var current = new CancellationTokenSource();
+        CancellationTokenSource? previous = Interlocked.Exchange(ref _artistsCts, current);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        LibraryArtistProjectionSnapshot[] sourceArtists = _libraryService.Artists
+            .Select(artist => new LibraryArtistProjectionSnapshot(
+                artist,
+                artist.Name,
+                artist.SearchIndex,
+                artist.Duration,
+                artist.PlayCount,
+                artist.HasLyrics))
+            .ToArray();
+        string sortProp = GetSortPropertyForArtists();
+        bool ascending = Settings.LibrarySortAscending;
+        string? groupProp = GetGroupPropertyForAlbumOrArtist(sortProp);
+        bool lyricsFilter = Settings.LibraryLyricsFilterEnabled;
+        string searchText = _normalizedSearchText;
+
+        _ = RebuildFlatArtistsAsync(
+            sourceArtists,
+            sortProp,
+            ascending,
+            groupProp,
+            lyricsFilter,
+            searchText,
+            current);
+    }
+
+    private async Task RebuildFlatArtistsAsync(
+        IReadOnlyList<LibraryArtistProjectionSnapshot> sourceArtists,
+        string sortProp,
+        bool ascending,
+        string? groupProp,
+        bool lyricsFilter,
+        string searchText,
+        CancellationTokenSource cancellation)
+    {
+        CancellationToken token = cancellation.Token;
+        try
+        {
+            List<LibraryItemEntry> flat = await Task.Run(
+                () => BuildFlatArtistEntries(
+                    sourceArtists,
+                    sortProp,
+                    ascending,
+                    groupProp,
+                    lyricsFilter,
+                    searchText,
+                    token),
+                token).ConfigureAwait(false);
+
+            await _uiDispatcher.InvokeAsync(() =>
+            {
+                if (!token.IsCancellationRequested && ReferenceEquals(_artistsCts, cancellation))
+                {
+                    FilteredFlatArtists.ReplaceAll(flat);
+                }
+            }).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // A newer filter/sort projection superseded this result.
+        }
+        finally
+        {
+            if (ReferenceEquals(
+                    Interlocked.CompareExchange(ref _artistsCts, null, cancellation),
+                    cancellation))
+            {
+                cancellation.Dispose();
+            }
+        }
+    }
+
+    internal static List<LibraryItemEntry> BuildFlatAlbumEntries(
+        IReadOnlyList<LibraryAlbumProjectionSnapshot> source,
+        string sortProperty,
+        bool ascending,
+        string? groupProperty,
+        bool lyricsFilter,
+        string normalizedSearchText,
+        CancellationToken cancellationToken)
+    {
+        IEnumerable<LibraryAlbumProjectionSnapshot> filtered = source;
+        if (lyricsFilter)
+        {
+            filtered = filtered.Where(item => item.HasLyrics);
+        }
+        if (!string.IsNullOrWhiteSpace(normalizedSearchText))
+        {
+            filtered = filtered.Where(item =>
+                item.SearchIndex.Contains(normalizedSearchText, StringComparison.Ordinal));
+        }
+
+        IEnumerable<LibraryAlbumProjectionSnapshot> sorted = sortProperty switch
+        {
+            "Artist" => ascending
+                ? filtered.OrderBy(item => item.Artist).ThenBy(item => item.Title)
+                : filtered.OrderByDescending(item => item.Artist).ThenBy(item => item.Title),
+            "Duration" => ascending
+                ? filtered.OrderBy(item => item.Duration).ThenBy(item => item.Title)
+                : filtered.OrderByDescending(item => item.Duration).ThenBy(item => item.Title),
+            "PlayCount" => ascending
+                ? filtered.OrderBy(item => item.PlayCount).ThenBy(item => item.Title)
+                : filtered.OrderByDescending(item => item.PlayCount).ThenBy(item => item.Title),
+            _ => ascending
+                ? filtered.OrderBy(item => item.Title)
+                : filtered.OrderByDescending(item => item.Title)
+        };
+
+        var result = new List<LibraryItemEntry>(source.Count + 27);
+        if (groupProperty is not null)
+        {
+            IEnumerable<IGrouping<string, LibraryAlbumProjectionSnapshot>> groups = sorted.GroupBy(item =>
+                LibraryPageModel.GetAlphabetGroupName(
+                    groupProperty == "Artist" ? item.Artist : item.Title));
+            foreach (IGrouping<string, LibraryAlbumProjectionSnapshot> group in groups)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                result.Add(new LibraryGroupHeaderEntry(group.Key));
+                foreach (LibraryAlbumProjectionSnapshot item in group)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    result.Add(new LibraryAlbumEntry(item.Album));
+                }
+            }
+        }
+        else
+        {
+            foreach (LibraryAlbumProjectionSnapshot item in sorted)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                result.Add(new LibraryAlbumEntry(item.Album));
+            }
+        }
+
+        return result;
+    }
+
+    internal static List<LibraryItemEntry> BuildFlatArtistEntries(
+        IReadOnlyList<LibraryArtistProjectionSnapshot> source,
+        string sortProperty,
+        bool ascending,
+        string? groupProperty,
+        bool lyricsFilter,
+        string normalizedSearchText,
+        CancellationToken cancellationToken)
+    {
+        IEnumerable<LibraryArtistProjectionSnapshot> filtered = source;
+        if (lyricsFilter)
+        {
+            filtered = filtered.Where(item => item.HasLyrics);
+        }
+        if (!string.IsNullOrWhiteSpace(normalizedSearchText))
+        {
+            filtered = filtered.Where(item =>
+                item.SearchIndex.Contains(normalizedSearchText, StringComparison.Ordinal));
+        }
+
+        IEnumerable<LibraryArtistProjectionSnapshot> sorted = sortProperty switch
+        {
+            "Duration" => ascending
+                ? filtered.OrderBy(item => item.Duration).ThenBy(item => item.Name)
+                : filtered.OrderByDescending(item => item.Duration).ThenBy(item => item.Name),
+            "PlayCount" => ascending
+                ? filtered.OrderBy(item => item.PlayCount).ThenBy(item => item.Name)
+                : filtered.OrderByDescending(item => item.PlayCount).ThenBy(item => item.Name),
+            _ => ascending
+                ? filtered.OrderBy(item => item.Name)
+                : filtered.OrderByDescending(item => item.Name)
+        };
+
+        var result = new List<LibraryItemEntry>(source.Count + 27);
+        if (groupProperty is not null)
+        {
+            foreach (IGrouping<string, LibraryArtistProjectionSnapshot> group in sorted.GroupBy(item =>
+                         LibraryPageModel.GetAlphabetGroupName(item.Name)))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                result.Add(new LibraryGroupHeaderEntry(group.Key));
+                foreach (LibraryArtistProjectionSnapshot item in group)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    result.Add(new LibraryArtistEntry(item.Artist));
+                }
+            }
+        }
+        else
+        {
+            foreach (LibraryArtistProjectionSnapshot item in sorted)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                result.Add(new LibraryArtistEntry(item.Artist));
+            }
+        }
+
+        return result;
+    }
 
     private string GetSortPropertyForAlbums()
     {
@@ -806,7 +1138,7 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
                     : ListSortDirection.Descending)
         };
 
-        if (primaryProperty is "Artist" or "Album")
+        if (primaryProperty is "Artist" or "Album" or "Duration" or "PlayCount")
         {
             sortDescriptions.Add(new SortDescription(
                 nameof(TrackModel.Title),
@@ -899,14 +1231,74 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        CancellationTokenSource? albumsCts = Interlocked.Exchange(ref _albumsCts, null);
+        albumsCts?.Cancel();
+        albumsCts?.Dispose();
+        CancellationTokenSource? artistsCts = Interlocked.Exchange(ref _artistsCts, null);
+        artistsCts?.Cancel();
+        artistsCts?.Dispose();
         _searchDebounceWork?.Dispose();
         _searchDebounceWork = null;
         _alphabetNotificationWork?.Dispose();
         _alphabetNotificationWork = null;
         Settings.PropertyChanged -= SettingsOnPropertyChanged;
+        TracksView.CollectionChanged -= TracksViewOnCollectionChanged;
         _playbackService.PropertyChanged -= PlaybackServiceOnPropertyChanged;
         _libraryService.TrackMetadataUpdated -= LibraryServiceOnTrackMetadataUpdated;
+        _libraryService.TrackPlayCountUpdated -= LibraryServiceOnTrackPlayCountUpdated;
         GC.SuppressFinalize(this);
     }
+}
 
+internal sealed class LibraryPlaybackSnapshot
+{
+    public static LibraryPlaybackSnapshot Empty { get; } = new([]);
+
+    private readonly Dictionary<TrackModel, int> _indices;
+
+    private LibraryPlaybackSnapshot(TrackModel[] tracks)
+    {
+        Tracks = tracks;
+        _indices = new Dictionary<TrackModel, int>(
+            tracks.Length,
+            ReferenceEqualityComparer.Instance);
+
+        for (int index = 0; index < tracks.Length; index++)
+        {
+            _indices.TryAdd(tracks[index], index);
+        }
+    }
+
+    public IReadOnlyList<TrackModel> Tracks { get; }
+
+    public static LibraryPlaybackSnapshot Create(IEnumerable<TrackModel> tracks)
+    {
+        ArgumentNullException.ThrowIfNull(tracks);
+        return new LibraryPlaybackSnapshot(tracks.ToArray());
+    }
+
+    public bool TryGetIndex(TrackModel track, out int index)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        if (_indices.TryGetValue(track, out index))
+        {
+            return true;
+        }
+
+        for (int candidateIndex = 0; candidateIndex < Tracks.Count; candidateIndex++)
+        {
+            if (string.Equals(
+                    Tracks[candidateIndex].FilePath,
+                    track.FilePath,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                index = candidateIndex;
+                return true;
+            }
+        }
+
+        index = -1;
+        return false;
+    }
 }

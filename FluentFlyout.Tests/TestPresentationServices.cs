@@ -1,4 +1,4 @@
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Services;
 using MicaWPF.Controls;

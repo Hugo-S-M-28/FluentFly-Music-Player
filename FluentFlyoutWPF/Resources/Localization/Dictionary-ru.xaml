@@ -1,17 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="AboutContributorsDescription">Огромное спасибо всем замечательным людям, которые внесли свой вклад в разработку и успех FluentFlyout!</system:String>
-    <system:String x:Key="AboutContributorsTitle">❤️ Наши контрибьюторы</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesDescription">FluentFlyout построен с использованием следующих пакетов с открытым исходным кодом:</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesTitle">Лицензии Open Source</system:String>
-    <system:String x:Key="AboutPremiumTitle">О Premium</system:String>
-    <system:String x:Key="AboutTitle">О программе</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Настройка эффекта прозрачности для акриловых всплывающих окон (по умолчанию: 175)</system:String>
-    <system:String x:Key="AcrylicBlurOpacityPerk">Прозрачность акрилового размытия</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Прозрачность акрилового размытия</system:String>
     <system:String x:Key="AcrylicWindowDescription">Применить эффект прозрачного акрилового размытия к всплывающему окну (отключение возвращает Mica)</system:String>
     <system:String x:Key="AcrylicWindowTitle">Акриловое окно</system:String>
     <system:String x:Key="AdvancedSettingsTitle">Расширенные настройки</system:String>
-    <system:String x:Key="AllFuturePremiumFeatures">Все будущие Premium-функции</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">Ускорение или замедление анимации всплывающего окна (по умолчанию: 1x)</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">Масштаб длительности анимации</system:String>
     <system:String x:Key="AnimationEasingStyleDescription">(по умолчанию: Квадратичный)</system:String>
@@ -19,9 +11,8 @@
     <system:String x:Key="AnimationSettingsDescription">Настройте анимацию по своему вкусу</system:String>
     <system:String x:Key="AnimationSettingsTitle">Настройки анимации</system:String>
     <system:String x:Key="AnimationSpeedOff">Выкл</system:String>
-    <system:String x:Key="AppLanguageDescription">Если ваш язык не указан или перевод неполный, по умолчанию будет использоваться английский.
+    <system:String x:Key="AppLanguageDescription">Если ваш язык не указан или перевод неполный, по умолчанию будет использоваться английский.</system:String>
 
-Вы можете помочь с переводом на</system:String>
     <system:String x:Key="AppLanguageTitle">Язык приложения</system:String>
     <system:String x:Key="AppThemeDark"> Темная</system:String>
     <system:String x:Key="AppThemeDefault"> Как в Windows</system:String>
@@ -32,20 +23,14 @@
     <system:String x:Key="BackgroundBlurOption2" xml:space="preserve"> Стиль 1 (Свечение обложки)</system:String>
     <system:String x:Key="BackgroundBlurOption3" xml:space="preserve"> Стиль 2 (Восходящее свечение)</system:String>
     <system:String x:Key="BackgroundBlurOption4" xml:space="preserve"> Стиль 3 (Размытие)</system:String>
-    <system:String x:Key="BackgroundBlurTitle">Размытие фона</system:String>
     <system:String x:Key="BackupRestoreCardTitle">Резервное копирование и восстановление настроек</system:String>
     <system:String x:Key="BackupRestoreSectionTitle">Бэкап и восстановление</system:String>
-    <system:String x:Key="BuyMeCoffeeLink">Угостить меня кофе</system:String>
     <system:String x:Key="CenterTitleArtistDescription">Выравнивание текста по центру, а не по левому краю</system:String>
     <system:String x:Key="CenterTitleArtistTitle">Центрировать заголовок и исполнителя</system:String>
-    <system:String x:Key="CheckingForUpdates">Проверка...</system:String>
-    <system:String x:Key="CloseButton">Закрыть</system:String>
-    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Более тонкий и менее навязчивый макет
+    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Более тонкий и менее навязчивый макет</system:String>
 
-скрывает повтор, перемешивание и инфо о плеере</system:String>
     <system:String x:Key="CompactLayoutTitle">Компактный макет</system:String>
     <system:String x:Key="DefaultLockLayoutPosition">По умолчанию (Экран всплывающего окна)</system:String>
-    <system:String x:Key="DevelopersTitle">Разработчики</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">Предотвращает сворачивание DirectX-игр в эксклюзивном полноэкранном режиме при появлении окна</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">Отключать окна при обнаружении DirectX полноэкранных программ</system:String>
     <system:String x:Key="Disabled">Отключено</system:String>
@@ -67,11 +52,20 @@
     <system:String x:Key="Edit_Cancel">Отмена</system:String>
     <system:String x:Key="Edit_ChangeArtOverlay">Изменить</system:String>
     <system:String x:Key="Edit_ChangeArtTooltip">Нажмите, чтобы изменить обложку</system:String>
+    <system:String x:Key="Edit_CopyArt">Copy cover</system:String>
+    <system:String x:Key="Edit_CopyArtTooltip">Copy cover to clipboard</system:String>
+    <system:String x:Key="Edit_CopyArtSuccess">Cover copied to clipboard.</system:String>
+    <system:String x:Key="Edit_SaveArt">Save cover...</system:String>
+    <system:String x:Key="Edit_SaveArtTooltip">Save cover as image file</system:String>
+    <system:String x:Key="Edit_SaveArtTitle">Save album cover</system:String>
+    <system:String x:Key="Edit_SaveArtFilter">PNG Image (*.png)|*.png|JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg|All Files (*.*)|*.*</system:String>
+    <system:String x:Key="Edit_SaveArtSuccess">Cover saved successfully.</system:String>
+    <system:String x:Key="Edit_SaveArtError">Could not save cover image.</system:String>
+    <system:String x:Key="Edit_NoArtError">No cover art available.</system:String>
     <system:String x:Key="Edit_CollaboratorsLabel">Соавторы</system:String>
     <system:String x:Key="Edit_CollaboratorsPlaceholder">Приглашенные артисты (через ;)</system:String>
     <system:String x:Key="Edit_FileInfoSection">Информация о музыкальном файле</system:String>
     <system:String x:Key="Edit_GenreLabel">Жанр</system:String>
-    <system:String x:Key="Edit_HeaderSummary">Редактировать метаданные</system:String>
     <system:String x:Key="Edit_InfoNote">Изменения будут навсегда сохранены в оригинальном аудиофайле.</system:String>
     <system:String x:Key="Edit_LoadLrc">Загрузить файл</system:String>
     <system:String x:Key="Edit_LrcFilter">Файлы LRC (*.lrc)|*.lrc|Текстовые файлы (*.txt)|*.txt|Все файлы (*.*)|*.*</system:String>
@@ -79,7 +73,6 @@
     <system:String x:Key="Edit_LyricsFormatInfo">Формат LRC</system:String>
     <system:String x:Key="Edit_LyricsFormatMsg">Введите текст песни в формате [mm:ss.xx]Текст для автосинхронизации.</system:String>
     <system:String x:Key="Edit_LyricsPlaceholder">[00:00.00] Текст песни здесь...</system:String>
-    <system:String x:Key="Edit_Ok">ОК</system:String>
     <system:String x:Key="Edit_OpenLocation">Открыть расположение</system:String>
     <system:String x:Key="Edit_Save">Сохранить изменения</system:String>
     <system:String x:Key="Edit_SaveErrorMsg">Не удалось сохранить изменения. Убедитесь, что файл не используется другим процессом.</system:String>
@@ -88,7 +81,6 @@
     <system:String x:Key="Edit_ShiftLyricsTip">Сдвинуть все метки времени вперед или назад</system:String>
     <system:String x:Key="Edit_ShiftLyricsTitle">Синхронизация текста</system:String>
     <system:String x:Key="Edit_SyncCurrentTime">Синхронизировать время</system:String>
-    <system:String x:Key="Edit_SyncLyricsTip">Вставляет текущее время плеера в позицию курсора.</system:String>
     <system:String x:Key="Edit_TabLyrics">Текст песни (.lrc)</system:String>
     <system:String x:Key="Edit_TabMetadata">Метаданные</system:String>
     <system:String x:Key="Edit_TitleLabel">Название песни</system:String>
@@ -104,14 +96,20 @@
     <system:String x:Key="EnableNextUpDescription">Показывает, что будет играть дальше по окончании трека</system:String>
     <system:String x:Key="EnableNextUpTitle">Включить окно «Далее»</system:String>
     <system:String x:Key="Enabled">Включено</system:String>
-    <system:String x:Key="EnjoyingAppText" xml:space="preserve">Нравится приложение? Поставьте звезду на GitHub
 
-или оставьте отзыв в Microsoft Store!</system:String>
     <system:String x:Key="Eq_Enable">Включить эквалайзер</system:String>
     <system:String x:Key="Eq_Presets">Пресеты</system:String>
-    <system:String x:Key="Eq_Title">Эквалайзер</system:String>
+    <system:String x:Key="AudioEffects_Title">Настройки звука</system:String>
+    <system:String x:Key="AudioEffects_TabEqualizer">Эквалайзер</system:String>
+    <system:String x:Key="AudioEffects_TabSpeed">Скорость</system:String>
+    <system:String x:Key="AudioEffects_TabPitch">Тон</system:String>
+    <system:String x:Key="Speed_Normal">Обычная (1.0x)</system:String>
+    <system:String x:Key="Speed_SliderLabel">Скорость воспроизведения</system:String>
+    <system:String x:Key="Pitch_Original">Исходный (0 пт)</system:String>
+    <system:String x:Key="Pitch_Deeper">Ниже</system:String>
+    <system:String x:Key="Pitch_Sharper">Выше</system:String>
+    <system:String x:Key="Pitch_SliderLabel">Настройка высоты тона (полутона)</system:String>
     <system:String x:Key="Error_FailedSetStartup">Не удалось настроить автозагрузку</system:String>
-    <system:String x:Key="Error_RestoreSettings">Не удалось восстановить настройки</system:String>
     <system:String x:Key="ExportFailed">Экспорт не удался</system:String>
     <system:String x:Key="ExportSettings">Экспорт настроек</system:String>
     <system:String x:Key="ExportSuccessful">Экспорт завершен</system:String>
@@ -122,22 +120,16 @@
     <system:String x:Key="FlyoutPositionTitle">Положение окна</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(по умолчанию: 3000 мс)</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">Длительность показа окна</system:String>
-    <system:String x:Key="General_Loading">Загрузка...</system:String>
     <system:String x:Key="General_NewLabel">НОВОЕ</system:String>
     <system:String x:Key="General_Ok">ОК</system:String>
     <system:String x:Key="General_Open">Открыть</system:String>
     <system:String x:Key="General_Yes">Да</system:String>
     <system:String x:Key="General_UnexpectedError">Произошла непредвиденная ошибка: {0}</system:String>
-    <system:String x:Key="GitHubRepoLink">Репозиторий GitHub</system:String>
     <system:String x:Key="HideTrayIconDescription">Доступ к настройкам через двойной запуск программы</system:String>
-    <system:String x:Key="HideTrayIconPerk">Скрыть иконку в трее</system:String>
     <system:String x:Key="HideTrayIconTitle">Полностью скрыть иконку в трее</system:String>
-    <system:String x:Key="HomeDashboardTitle">Дашборд</system:String>
     <system:String x:Key="HomeTitle">Главная</system:String>
-    <system:String x:Key="HomeUpdateDescription">Узнайте, что нового</system:String>
     <system:String x:Key="Home_LyricsNotAvailable">Текст песни недоступен</system:String>
     <system:String x:Key="Home_Repeat">Повтор</system:String>
-    <system:String x:Key="Home_SelectSongToSeeLyrics">Выберите песню, чтобы увидеть текст</system:String>
     <system:String x:Key="Home_Shuffle">Перемешать</system:String>
     <system:String x:Key="Home_SyncButton">Синхронизация</system:String>
     <system:String x:Key="Home_Title">Музыкальный плеер</system:String>
@@ -145,22 +137,15 @@
     <system:String x:Key="ImportSettings">Импорт настроек</system:String>
     <system:String x:Key="ImportSettingsWarning">Это заменит все ваши текущие настройки. Продолжить?</system:String>
     <system:String x:Key="ImportSuccessful">Импорт завершен</system:String>
-    <system:String x:Key="InternalMusicPlayerSectionTitle">Внутренний музыкальный плеер</system:String>
-    <system:String x:Key="InternalPlayerEnabledDescription">Использовать FluentFlyout как автономный локальный плеер</system:String>
-    <system:String x:Key="InternalPlayerEnabledTitle">Включить внутренний плеер</system:String>
     <system:String x:Key="PlaybackSourceModeTitle">Fuente de Reproduccion</system:String>
 <system:String x:Key="PlaybackSourceModeDescription">Elige si FluentFlyout funciona como reproductor interno o como controlador multimedia de aplicaciones externas.</system:String>
 <system:String x:Key="PlaybackSourceModeInternal">Reproductor interno</system:String>
 <system:String x:Key="PlaybackSourceModeExternal">Control externo</system:String>
 <system:String x:Key="PlaybackSourceModeInternalDescription">Activa la biblioteca local, Home y la reproduccion integrada de FluentFlyout.</system:String>
 <system:String x:Key="PlaybackSourceModeExternalDescription">Usa el flyout y los controles para Spotify, YouTube, Chrome y otras aplicaciones externas compatibles.</system:String>
-<system:String x:Key="LastChecked">Последняя проверка: {0}</system:String>
     <system:String x:Key="LaunchOnStartupDescription">Запуск в трее при входе в Windows</system:String>
     <system:String x:Key="LaunchOnStartupTitle">Запускать при старте</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">Использовать старую систему ширины панели задач для виджетов</system:String>
-    <system:String x:Key="LegacyTaskbarWidthTitle">Старая система ширины панели задач</system:String>
     <system:String x:Key="Lib_Albums">Альбомы</system:String>
-    <system:String x:Key="Lib_AppearanceTitle">Внешний вид библиотеки</system:String>
     <system:String x:Key="Lib_Artists">Исполнители</system:String>
     <system:String x:Key="Lib_ContextMenu_AddToQueue">Добавить в очередь</system:String>
     <system:String x:Key="Lib_ContextMenu_Edit">Изменить инфо</system:String>
@@ -169,24 +154,16 @@
     <system:String x:Key="Lib_CornerRadiusDescription">Настройка радиуса углов для обложек и карточек</system:String>
     <system:String x:Key="Lib_CornerRadiusTitle">Радиус углов</system:String>
     <system:String x:Key="Lib_Folders">Папки</system:String>
-    <system:String x:Key="Lib_GridSizeDescription">Размер сетки (Альбомы)</system:String>
-    <system:String x:Key="Lib_GridSizeTitle">Размер сетки</system:String>
-    <system:String x:Key="Lib_IconSizeDescription">Размер иконки (Список)</system:String>
-    <system:String x:Key="Lib_IconSizeTitle">Размер иконки</system:String>
     <system:String x:Key="Lib_LyricsBadge">ТЕКСТ ПЕСНИ</system:String>
     <system:String x:Key="Lib_LyricsFilterTooltip">Только песни с текстом</system:String>
     <system:String x:Key="Lib_PlayAll">Играть всё</system:String>
     <system:String x:Key="Lib_PreviewDescription">Так будет выглядеть ваша библиотека</system:String>
-    <system:String x:Key="Lib_PreviewTitle">Предпросмотр</system:String>
     <system:String x:Key="Lib_ResetAppearance">Сбросить внешний вид</system:String>
-    <system:String x:Key="Lib_ResetLayoutTooltip">Сбросить макет</system:String>
     <system:String x:Key="Lib_SearchPlaceholder">Поиск по коллекции...</system:String>
-    <system:String x:Key="Lib_SelectFolderDescription">Выберите папку для добавления в библиотеку</system:String>
     <system:String x:Key="Lib_Shuffle">Перемешать</system:String>
     <system:String x:Key="Lib_SizeLarge">Большой</system:String>
     <system:String x:Key="Lib_SizeSmall">Маленький</system:String>
     <system:String x:Key="Lib_Songs">Песни</system:String>
-    <system:String x:Key="Lib_SongsCountFormat">{0} песен</system:String>
     <system:String x:Key="Lib_SortBy">Сортировать по:</system:String>
     <system:String x:Key="Lib_SortDirection">Изменить направление (↑/↓)</system:String>
     <system:String x:Key="Lib_Sort_Album">Альбом</system:String>
@@ -213,7 +190,6 @@
     <system:String x:Key="LockKeysStayDurationDescription">(по умолчанию: 2000 мс)</system:String>
     <system:String x:Key="LockKeysStayDurationTitle">Длительность показа клавиш фиксации</system:String>
     <system:String x:Key="LockWindow_CapsLock">Caps Lock</system:String>
-    <system:String x:Key="LockWindow_Insert">Insert</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Insert нажат</system:String>
     <system:String x:Key="LockWindow_LockOff">выкл</system:String>
     <system:String x:Key="LockWindow_LockOn">вкл</system:String>
@@ -233,8 +209,6 @@
     <system:String x:Key="NextUpStayDurationDescription">(по умолчанию: 2000 мс)</system:String>
     <system:String x:Key="NextUpStayDurationTitle">Длительность показа «Далее»</system:String>
     <system:String x:Key="NextUpWindow_UpNextText">Далее:</system:String>
-    <system:String x:Key="NextUpWindow_SongTitlePlaceholder">Название песни</system:String>
-    <system:String x:Key="NextUpWindow_ArtistNamePlaceholder">Имя исполнителя</system:String>
     <system:String x:Key="PauseOtherMediaDescription">Автоматическая пауза других активных сессий при запуске новых медиа</system:String>
     <system:String x:Key="PauseOtherMediaTitle">Автопауза других медиа</system:String>
     <system:String x:Key="Player_NoTrack">Ничего не играет</system:String>
@@ -260,18 +234,10 @@
     <system:String x:Key="PositionTopCenter" xml:space="preserve"> Сверху по центру</system:String>
     <system:String x:Key="PositionTopLeft" xml:space="preserve"> Сверху слева</system:String>
     <system:String x:Key="PositionTopRight" xml:space="preserve"> Сверху справа</system:String>
-    <system:String x:Key="PremiumFeatureDescription" xml:space="preserve">Ваш вклад помогает мне поддерживать проект. Это навсегда разблокирует все премиум-функции настройки.
 
 
 
-Примечание: Проект открытый, поэтому функции доступны бесплатно через установщик на GitHub.</system:String>
-    <system:String x:Key="PremiumFeatureTitle">Premium функция</system:String>
-    <system:String x:Key="PremiumGitHubMessage">Premium функции разблокированы для версий с GitHub</system:String>
-    <system:String x:Key="PremiumLockedMessage">Эта функция входит в Premium-пакет</system:String>
     <system:String x:Key="PremiumPurchaseCancelled">Покупка отменена.</system:String>
-    <system:String x:Key="PremiumPurchaseFailed">Ошибка покупки. Попробуйте снова.</system:String>
-    <system:String x:Key="PremiumPurchaseSuccess">Premium успешно разблокирован!</system:String>
-    <system:String x:Key="PremiumUnlockedMessage">Premium функции доступны. Спасибо за поддержку!</system:String>
     <system:String x:Key="RepeatButtonDescription">Выбор между повтором всего или одного трека</system:String>
     <system:String x:Key="RepeatButtonTitle">Кнопка повтора*</system:String>
     <system:String x:Key="SelectedMonitorTitle">Монитор для окон</system:String>
@@ -283,12 +249,9 @@
     <system:String x:Key="ShowUpdateNotificationsTitle">Уведомлять о новых обновлениях</system:String>
     <system:String x:Key="ShuffleButtonDescription">Увеличивает ширину окна</system:String>
     <system:String x:Key="ShuffleButtonTitle">Кнопка перемешивания*</system:String>
-    <system:String x:Key="SponsorMeLink">Стать спонсором</system:String>
     <system:String x:Key="StartupAppsHyperlinkText">Автозагрузка приложений</system:String>
     <system:String x:Key="StartupAppsSettingsInfo">Если настройка не работает, проверьте раздел</system:String>
     <system:String x:Key="SystemConfigure">Настроить</system:String>
-    <system:String x:Key="SystemMediaControlEnabledDescription">Управление медиа из других приложений (Spotify, YouTube, Chrome и т.д.)</system:String>
-    <system:String x:Key="SystemMediaControlEnabledTitle">Управление внешними приложениями</system:String>
     <system:String x:Key="SystemSettingsTitle">Система</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">Громкость, при которой столбцы достигают максимума</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">Порог пика аудио</system:String>
@@ -329,7 +292,6 @@
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Где показывать кнопки управления</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">Позиция кнопок управления</system:String>
     <system:String x:Key="TaskbarWidgetControlsTitle">Управление медиа в виджете</system:String>
-    <system:String x:Key="TaskbarWidgetCustomizationPerk">Виджет и визуализатор в панели задач</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">Виджет панели задач</system:String>
     <system:String x:Key="TaskbarWidgetDescription">Компактный виджет прямо на панели задач для быстрого доступа к медиа.</system:String>
     <system:String x:Key="TaskbarWidgetEnabledDescription">Показывать компактный виджет в панели задач</system:String>
@@ -346,10 +308,7 @@
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">Монитор для виджета</system:String>
     <system:String x:Key="TaskbarWidgetVisualIssuesWarning">Настройте параметры ниже при визуальных проблемах.</system:String>
     <system:String x:Key="TextBlockText1">Включить медиа-окно</system:String>
-    <system:String x:Key="TextBlockText2">Выберите стиль размытия фона</system:String>
     <system:String x:Key="TextBlockText3">Показывать окно при нажатии медиа-клавиш</system:String>
-    <system:String x:Key="TitleText">Настройки FluentFlyout</system:String>
-    <system:String x:Key="TranslatorsTitle">Переводчики</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorDescription">Что происходит при клике ЛКМ по иконке в трее</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorTitle">Поведение клика ЛКМ в трее</system:String>
     <system:String x:Key="TrayIconLeftClickOption1"> Открыть настройки</system:String>
@@ -360,12 +319,8 @@
     <system:String x:Key="TrayIcon_ViewLogsOption">Просмотр логов</system:String>
     <system:String x:Key="TurntableModeDescription">Отображение вращающейся виниловой пластинки с обложкой на главной вкладке</system:String>
     <system:String x:Key="TurntableModeTitle">Режим проигрывателя</system:String>
-    <system:String x:Key="TurntableModeTooltip">Переключить режим проигрывателя</system:String>
-    <system:String x:Key="UnlockFullExperienceText">Разблокируйте все возможности FluentFlyout:</system:String>
     <system:String x:Key="UnlockPremiumButton">Разблокировать Premium</system:String>
     <system:String x:Key="UnsupportedControlsWarning">*Некоторые браузеры/плееры не поддерживают управление повтором и перемешиванием.</system:String>
-    <system:String x:Key="UpToDate">Обновлений нет</system:String>
-    <system:String x:Key="UpdateAvailable">Доступно обновление</system:String>
     <system:String x:Key="UpdateAvailableNotificationButton">Скачать обновление</system:String>
     <system:String x:Key="UpdateAvailableNotificationMessage">Доступна новая версия ({0}).</system:String>
     <system:String x:Key="UpdateAvailableNotificationTitle">Доступно обновление!</system:String>
@@ -373,6 +328,8 @@
     <system:String x:Key="UpdateToastMessage">Вы используете версию {0}.</system:String>
     <system:String x:Key="UpdateToastTitle">FluentFlyout обновлен!</system:String>
     <system:String x:Key="UpdatesSectionTitle">Обновления</system:String>
+    <system:String x:Key="CoverArtGlowDescription">Показывать яркий контур акцентного цвета вокруг обложки альбома</system:String>
+    <system:String x:Key="CoverArtGlowTitle">Свечение обложки альбома</system:String>
     <system:String x:Key="UseAlbumArtAccentColorDescription">Элементы интерфейса будут использовать цвет обложки альбома</system:String>
     <system:String x:Key="UseAlbumArtAccentColorTitle">Цвет обложки как акцентный цвет</system:String>
     <system:String x:Key="UseCustomAccentColorDescription">Использовать статичный акцентный цвет, когда музыка не воспроизводится или функция отключена</system:String>
@@ -384,7 +341,6 @@
     <system:String x:Key="ManageLibrary_AddFolder">Добавить папку</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFolder">Исключить папку</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFile">Исключить файл</system:String>
-    <system:String x:Key="ManageLibrary_Close">Закрыть</system:String>
     <system:String x:Key="ManageLibrary_Title">Управление библиотекой</system:String>
     <system:String x:Key="ManageLibrary_TabFolders">Отслеживаемые папки</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Исключения</system:String>
@@ -396,11 +352,6 @@
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Радиальное свечение, имитирующее подсветку обложки.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Мягкий световой градиент, поднимающийся снизу вверх.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Распознаваемая обложка с умеренным размытием по всей поверхности.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Акриловое окно</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Настраивает встроенную прозрачность контейнера flyout. Этот параметр влияет только на настоящие окна, такие как плавающий плеер, Next Up и Lock Keys.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerk">Полупрозрачный контейнер flyout</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Когда этот параметр включён, Windows применяет Acrylic к реальному контейнеру всплывающего окна и объединяет его прозрачность с выбранным визуальным стилем фона. Непрозрачность определяет интенсивность слоя Acrylic. После отключения контейнер возвращается к Mica; HomePage, ExternalHomePage и TaskbarWindow сохраняют и обновляют стандартный визуальный фон.</system:String>
-    <system:String x:Key="Lib_LoadingLibrary">Загрузка библиотеки...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Выбранный цвет</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Быстрые цвета</system:String>
     <system:String x:Key="ColorPicker_Cancel">Отмена</system:String>
@@ -414,9 +365,6 @@
     <system:String x:Key="Playlist_EmptyMessage">Плейлист пуст, его нельзя сохранить.</system:String>
     <system:String x:Key="Settings_LoadConfigTitle">Загрузить конфигурацию</system:String>
     <system:String x:Key="Settings_LoadConfigFilter">XML-файлы (*.xml)|*.xml|Все файлы (*.*)|*.*</system:String>
-    <system:String x:Key="TrackEdit_ErrorLoadFile">Не удалось загрузить выбранный файл.</system:String>
-    <system:String x:Key="TrackEdit_ErrorAnalyze">Не удалось проанализировать аудиофайл.</system:String>
-    <system:String x:Key="TrackEdit_ErrorUnexpected">Произошла непредвиденная ошибка</system:String>
     <system:String x:Key="Color_Red">Красный</system:String>
     <system:String x:Key="Color_Orange">Оранжевый</system:String>
     <system:String x:Key="Color_Yellow">Жёлтый</system:String>
@@ -441,19 +389,12 @@
     <system:String x:Key="MillisecondsUnit">ms</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
     <system:String x:Key="App_ProductName">FluentFlyout</system:String>
-    <system:String x:Key="License_Processing">Обработка...</system:String>
-    <system:String x:Key="License_Success">Успешно</system:String>
-    <system:String x:Key="License_PurchaseFailed">Покупка не удалась</system:String>
     <system:String x:Key="License_Error">Ошибка</system:String>
     <system:String x:Key="Queue_ChangesSaved">Очередь обновлена</system:String>
     <system:String x:Key="Queue_PlaylistLoaded">Плейлист загружен</system:String>
     <system:String x:Key="Queue_Cleared">Очередь очищена</system:String>
     <system:String x:Key="Queue_TrackRemoved">Трек удален из очереди</system:String>
     <system:String x:Key="Queue_TracksRemoved">Треки удалены из очереди</system:String>
-    <system:String x:Key="Track_UnknownAlbum">Неизвестный альбом</system:String>
-    <system:String x:Key="Track_UnknownArtist">Неизвестный исполнитель</system:String>
-    <system:String x:Key="NowPlaying_NoTrack">Нет воспроизводимого трека</system:String>
-    <system:String x:Key="NowPlaying_SelectTrack">Выберите трек из библиотеки</system:String>
     <system:String x:Key="Playlist_SummarySingleFormat">{0} трек - {1}</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} треков - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}ч {1}м</system:String>
@@ -509,4 +450,12 @@
     <system:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">Генерирует симметричные фрактальные и калейдоскопические узоры на основе обложки музыки.</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusDescription">Настройка скругления углов виджета панели задач (от 0px до 20px)</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusTitle">Радиус углов виджета</system:String>
+    <system:String x:Key="TargetFpsTitle">Целевая частота кадров (FPS)</system:String>
+    <system:String x:Key="TargetFpsDescription">Частота обновления для анимаций и визуализатора (по умолчанию: 60 FPS)</system:String>
+    <system:String x:Key="TargetFps_30">30 FPS</system:String>
+    <system:String x:Key="TargetFps_60">60 FPS (Стандарт)</system:String>
+    <system:String x:Key="TargetFps_120">120 FPS</system:String>
+    <system:String x:Key="TargetFps_180">180 FPS</system:String>
+    <system:String x:Key="TargetFps_240">240 FPS</system:String>
+    <system:String x:Key="TargetFps_Unlimited">Без ограничений</system:String>
 </ResourceDictionary>

@@ -18,6 +18,47 @@
     <SolidColorBrush x:Key="PlayerTurntableOverlayBrush"
             Color="#19000000"/>
 
+    <!--
+        Shared square-cover glow. x:Shared=False gives every surface its own
+        effect instance while keeping Home and External visually identical.
+    -->
+    <DropShadowEffect x:Key="CoverArtGlowAmbientEffect"
+                      x:Shared="False"
+                      BlurRadius="36"
+                      ShadowDepth="0"
+                      Opacity="0.9"
+                      Color="{DynamicResource SystemAccentColor}"/>
+    <DropShadowEffect x:Key="CoverArtGlowCoreEffect"
+                      x:Shared="False"
+                      BlurRadius="12"
+                      ShadowDepth="0"
+                      Opacity="1"
+                      Color="{DynamicResource SystemAccentColor}"/>
+    <DropShadowEffect x:Key="FlyoutCoverArtGlowAmbientEffect"
+                      x:Shared="False"
+                      BlurRadius="22"
+                      ShadowDepth="0"
+                      Opacity="0.8"
+                      Color="{DynamicResource SystemAccentColor}"/>
+    <DropShadowEffect x:Key="FlyoutCoverArtGlowCoreEffect"
+                      x:Shared="False"
+                      BlurRadius="8"
+                      ShadowDepth="0"
+                      Opacity="0.95"
+                      Color="{DynamicResource SystemAccentColor}"/>
+    <DropShadowEffect x:Key="TaskbarCoverArtGlowAmbientEffect"
+                      x:Shared="False"
+                      BlurRadius="18"
+                      ShadowDepth="0"
+                      Opacity="0.65"
+                      Color="{DynamicResource SystemAccentColor}"/>
+    <DropShadowEffect x:Key="TaskbarCoverArtGlowCoreEffect"
+                      x:Shared="False"
+                      BlurRadius="6"
+                      ShadowDepth="0"
+                      Opacity="0.85"
+                      Color="{DynamicResource SystemAccentColor}"/>
+
     <Style x:Key="IconButtonStyle"
            TargetType="ui:Button"
            BasedOn="{StaticResource {x:Type ui:Button}}">
@@ -50,6 +91,10 @@
                 Value="0"/>
         <Setter Property="Appearance"
                 Value="Primary"/>
+        <Setter Property="Background"
+                Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        <Setter Property="Foreground"
+                Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
         <Setter Property="BorderThickness"
                 Value="0"/>
         <Setter Property="CornerRadius"
@@ -125,23 +170,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-    </Style>
-
-    <Style x:Key="IconToggleButtonStyle"
-           TargetType="ToggleButton"
-           BasedOn="{StaticResource {x:Type ToggleButton}}">
-        <Setter Property="Width"
-                Value="42"/>
-        <Setter Property="Height"
-                Value="42"/>
-        <Setter Property="Background"
-                Value="Transparent"/>
-        <Setter Property="BorderThickness"
-                Value="1"/>
-        <Setter Property="BorderBrush"
-                Value="Transparent"/>
-        <Setter Property="Padding"
-                Value="0"/>
     </Style>
 
     <Style x:Key="PlayerFlyoutTransportButtonStyle"

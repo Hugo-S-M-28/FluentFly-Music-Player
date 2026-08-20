@@ -1,4 +1,5 @@
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.ControlsModels;
 
 namespace FluentFlyoutWPF.Models.PagesModels;
 
@@ -9,9 +10,9 @@ namespace FluentFlyoutWPF.Models.PagesModels;
 /// </summary>
 public sealed record HomePageModel(
     double CompactBreakpoint = 768,
-    double PlaylistWidth = 380,
-    double ReducedPlaylistWidth = 260,
-    double ReducedPlaylistBreakpoint = 1200)
+    double PlaylistWidth = PlaylistLayoutRules.WidePanelWidth,
+    double ReducedPlaylistWidth = PlaylistLayoutRules.ReducedPanelWidth,
+    double ReducedPlaylistBreakpoint = PlaylistLayoutRules.ReducedPanelBreakpoint)
 {
     public HomePageLayoutState CalculateLayout(double availableWidth, bool isPlaylistVisible)
     {
@@ -23,9 +24,11 @@ public sealed record HomePageModel(
         double lyricsWidthRatio = isPlaylistVisible ? 1.5 : 2.0;
         double playlistWidth = isCompact || !isPlaylistVisible
             ? 0
-            : availableWidth < ReducedPlaylistBreakpoint
-                ? ReducedPlaylistWidth
-                : PlaylistWidth;
+            : PlaylistLayoutRules.GetDesktopPanelWidth(
+                availableWidth,
+                ReducedPlaylistWidth,
+                PlaylistWidth,
+                ReducedPlaylistBreakpoint);
 
         return new HomePageLayoutState(
             IsCompact: isCompact,

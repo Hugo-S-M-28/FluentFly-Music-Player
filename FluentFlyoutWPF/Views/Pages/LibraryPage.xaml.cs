@@ -1,7 +1,7 @@
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
 using System.Windows.Controls;
 
-namespace FluentFlyoutWPF.Pages;
+namespace FluentFlyoutWPF.Views.Pages;
 
 public partial class LibraryPage : Page
 {

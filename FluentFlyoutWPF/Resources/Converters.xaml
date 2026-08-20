@@ -1,30 +1,32 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils">
+                    xmlns:converters="clr-namespace:FluentFlyoutWPF.Helpers.Converters">
 
     <!-- XAML utility resources -->
-    <utils:DoubleToCornerRadiusConverter x:Key="DoubleToCornerRadiusConverter"/>
-    <utils:DoubleToThicknessConverter x:Key="DoubleToThicknessConverter"/>
-    <utils:BoolToVisibleCollapsedConverter x:Key="BoolToVisibleCollapsedConverter"/>
-    <utils:BoolToVisibleCollapsedConverter x:Key="BoolToCollapsedVisibleConverter"
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    <converters:BoolToVisibleCollapsedConverter x:Key="BoolToCollapsedVisibleConverter"
                                            TrueValue="Collapsed"
                                            FalseValue="Visible"/>
-    <utils:BoolToFullHalfOpacityConverter x:Key="BoolToFullHalfOpacityConverter"/>
-    <utils:SensitivityToGridLengthConverter x:Key="SensitivityToGridLengthConverter"/>
-    <utils:PeakLevelToGridLengthConverter x:Key="PeakLevelToGridLengthConverter"/>
-    <utils:NullToVisibilityConverter x:Key="NullToVisibleConverter" NullValue="Visible" NotNullValue="Collapsed"/>
-    <utils:NullToVisibilityConverter x:Key="NullToCollapsedConverter" NullValue="Collapsed" NotNullValue="Visible"/>
-    <utils:ResponsiveCoverSizeConverter x:Key="ResponsiveCoverSizeConverter"/>
-    <utils:ResponsiveFontSizeConverter x:Key="ResponsiveFontSizeConverter"/>
-    <utils:ResponsiveLineHeightConverter x:Key="ResponsiveLineHeightConverter"/>
-    <utils:ResponsiveLyricsContentWidthConverter x:Key="ResponsiveLyricsContentWidthConverter"/>
-    <utils:ResponsivePageContentMaxWidthConverter x:Key="ResponsivePageContentMaxWidthConverter"/>
-    <utils:ResponsivePageMarginConverter x:Key="ResponsivePageMarginConverter"/>
-    <utils:ResponsiveBannerTextWidthConverter x:Key="ResponsiveBannerTextWidthConverter"/>
-    <utils:ResponsiveSearchWidthConverter x:Key="ResponsiveSearchWidthConverter"/>
-    <utils:ResponsiveInlineControlWidthConverter x:Key="ResponsiveInlineControlWidthConverter"/>
-    <utils:ResponsiveCompactVisibilityConverter x:Key="ResponsiveCompactVisibilityConverter"/>
-    <utils:ResponsiveColumnsConverter x:Key="ResponsiveColumnsConverter"/>
-    <utils:EqualityToBoolConverter x:Key="EqualityToBoolConverter"/>
+    <converters:BoolToFullHalfOpacityConverter x:Key="BoolToFullHalfOpacityConverter"/>
+    <converters:BoolToVisibleCollapsedConverter x:Key="BoolToVisibleCollapsedConverter"/>
+    <converters:DoubleToCornerRadiusConverter x:Key="DoubleToCornerRadiusConverter"/>
+    <converters:DoubleToThicknessConverter x:Key="DoubleToThicknessConverter"/>
+    <converters:EqualityToBoolConverter x:Key="EqualityToBoolConverter"/>
+    <converters:NullToVisibilityConverter x:Key="NullToCollapsedConverter" NullValue="Collapsed" NotNullValue="Visible"/>
+    <converters:NullToVisibilityConverter x:Key="NullToVisibleConverter" NullValue="Visible" NotNullValue="Collapsed"/>
+    <converters:PeakLevelToGridLengthConverter x:Key="PeakLevelToGridLengthConverter"/>
+    <converters:ProportionalCornerRadiusConverter x:Key="ProportionalCornerRadiusConverter"/>
+    <converters:ResponsiveBannerTextWidthConverter x:Key="ResponsiveBannerTextWidthConverter"/>
+    <converters:ResponsiveColumnsConverter x:Key="ResponsiveColumnsConverter"/>
+    <converters:ResponsiveCompactVisibilityConverter x:Key="ResponsiveCompactVisibilityConverter"/>
+    <converters:ResponsiveCoverSizeConverter x:Key="ResponsiveCoverSizeConverter"/>
+    <converters:ResponsiveFontSizeConverter x:Key="ResponsiveFontSizeConverter"/>
+    <converters:ResponsiveInlineControlWidthConverter x:Key="ResponsiveInlineControlWidthConverter"/>
+    <converters:ResponsiveLineHeightConverter x:Key="ResponsiveLineHeightConverter"/>
+    <converters:ResponsiveLyricsContentWidthConverter x:Key="ResponsiveLyricsContentWidthConverter"/>
+    <converters:ResponsivePageContentMaxWidthConverter x:Key="ResponsivePageContentMaxWidthConverter"/>
+    <converters:ResponsivePageMarginConverter x:Key="ResponsivePageMarginConverter"/>
+    <converters:ResponsiveSearchWidthConverter x:Key="ResponsiveSearchWidthConverter"/>
+    <converters:SensitivityToGridLengthConverter x:Key="SensitivityToGridLengthConverter"/>
 
 </ResourceDictionary>

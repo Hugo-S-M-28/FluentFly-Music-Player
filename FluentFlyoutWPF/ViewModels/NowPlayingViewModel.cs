@@ -8,13 +8,11 @@ using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyout.Classes.Utils;
-using FluentFlyout.Classes;
+using FluentFlyoutWPF.Helpers.Utils;
 using Windows.Media.Control;
 
 namespace FluentFlyoutWPF.ViewModels;
@@ -32,6 +30,8 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher _uiDispatcher;
+    private readonly IMediaArtworkService _mediaArtworkService;
+    private readonly IAsyncTaskRunner _asyncTaskRunner;
     private bool _disposed;
 
     public UserSettings Settings => _settingsService.Current;
@@ -51,7 +51,9 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         IAppNavigationService navigationService,
         IPlaybackSourceResolver playbackSourceResolver,
         IMessenger messenger,
-        IUiDispatcher uiDispatcher)
+        IUiDispatcher uiDispatcher,
+        IMediaArtworkService mediaArtworkService,
+        IAsyncTaskRunner asyncTaskRunner)
     {
         _dialogService = dialogService;
         _playbackService = playbackService;
@@ -62,6 +64,8 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         _playbackSourceResolver = playbackSourceResolver;
         _messenger = messenger;
         _uiDispatcher = uiDispatcher;
+        _mediaArtworkService = mediaArtworkService;
+        _asyncTaskRunner = asyncTaskRunner;
 
         _playbackService.PlaybackError += OnPlaybackError;
         title = LocalizationManager.GetString("Player_NoTrack", "No track playing");
@@ -103,7 +107,13 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         SyncWithPlayer();
     }
 
-    private async void OnPlaybackError(object? sender, string message)
+    private void OnPlaybackError(object? sender, string message) =>
+        _asyncTaskRunner.Run(
+            _ => ShowPlaybackErrorAsync(message),
+            CancellationToken.None,
+            nameof(OnPlaybackError));
+
+    private async Task ShowPlaybackErrorAsync(string message)
     {
         var titleText = LocalizationManager.GetString("Edit_ErrorTitle", "Error");
         await _dialogService.ShowErrorAsync(titleText, message);
@@ -124,10 +134,14 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         {
             UpdatePosition();
         }
-        else if (e.PropertyName == nameof(IPlaybackService.CurrentLyricLine))
+        else if (e.PropertyName == nameof(IPlaybackService.CurrentLyrics))
         {
-            ActiveLyricLine = _playbackService.CurrentLyricLine;
-            Lyrics = ActiveLyricLine?.Text ?? string.Empty;
+            HasLyrics = SyncLyricsCollection(_playbackService.CurrentLyrics);
+            ActiveLyricIndex = _playbackService.CurrentLyricIndex;
+        }
+        else if (e.PropertyName is nameof(IPlaybackService.CurrentLyricIndex) or nameof(IPlaybackService.CurrentLyricLine))
+        {
+            ActiveLyricIndex = _playbackService.CurrentLyricIndex;
         }
         else if (e.PropertyName == nameof(IPlaybackService.Volume))
         {
@@ -156,7 +170,10 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     {
         _syncCts?.Cancel();
         _syncCts = new System.Threading.CancellationTokenSource();
-        _ = SyncWithPlayerAsync(_syncCts.Token);
+        _asyncTaskRunner.Run(
+            SyncWithPlayerAsync,
+            _syncCts.Token,
+            nameof(SyncWithPlayerAsync));
     }
 
     private async Task SyncWithPlayerAsync(System.Threading.CancellationToken ct)
@@ -183,8 +200,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 TotalTime = track.Duration.ToString(@"mm\:ss");
                 SeekMaximum = track.Duration.TotalSeconds;
                 HasLyrics = SyncLyricsCollection(_playbackService.CurrentLyrics);
-                ActiveLyricLine = _playbackService.CurrentLyricLine;
-                Lyrics = ActiveLyricLine?.Text ?? string.Empty;
+                ActiveLyricIndex = _playbackService.CurrentLyricIndex;
                 UpdatePosition();
                 UpdatePlaybackVisualState(IsPlaying);
                 UpdateShuffleRepeatState(
@@ -208,7 +224,10 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 Title = mediaProps.Title;
                 Artist = mediaProps.Artist;
                 HasTrack = true;
-                CoverImage = await BitmapHelper.GetThumbnailAsync(mediaProps.Thumbnail).ConfigureAwait(true);
+                CoverImage = (await _mediaArtworkService.LoadThumbnailAsync(
+                    mediaProps.Thumbnail,
+                    400,
+                    ct).ConfigureAwait(true)).Image;
                 if (ct.IsCancellationRequested) return;
                 CoverUrl = string.Empty;
                 BackdropImage = CoverImage ?? MediaBackdropStyleService.GetFallbackImageSource();
@@ -226,8 +245,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                     SeekMaximum = 100;
                 }
                 HasLyrics = SyncLyricsCollection([]);
-                ActiveLyricLine = null;
-                Lyrics = string.Empty;
+                ActiveLyricIndex = -1;
                 UpdatePosition();
                 UpdatePlaybackVisualState(IsPlaying);
                 UpdateShuffleRepeatState(
@@ -257,8 +275,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         SeekValue = 0;
         SeekMaximum = 100;
         HasLyrics = SyncLyricsCollection([]);
-        ActiveLyricLine = null;
-        Lyrics = string.Empty;
+        ActiveLyricIndex = -1;
         UpdatePlaybackVisualState(false, false);
         UpdateShuffleRepeatState(Settings.ShuffleEnabled, false, Settings.RepeatEnabled, RepeatMode.None);
     }
@@ -277,10 +294,9 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
             SeekValue = pos.TotalSeconds;
             CurrentTime = pos.ToString(@"mm\:ss");
             CurrentPositionTimeSpan = pos;
-            if (!ReferenceEquals(ActiveLyricLine, _playbackService.CurrentLyricLine))
+            if (ActiveLyricIndex != _playbackService.CurrentLyricIndex)
             {
-                ActiveLyricLine = _playbackService.CurrentLyricLine;
-                Lyrics = ActiveLyricLine?.Text ?? string.Empty;
+                ActiveLyricIndex = _playbackService.CurrentLyricIndex;
             }
         }
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
@@ -313,6 +329,36 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
 
         SeekMaximum = maximum.TotalSeconds;
         TotalTime = maximum.ToString(maximum.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
+    }
+
+    [RelayCommand]
+    public void BeginSeek()
+    {
+        _isUserSeeking = true;
+    }
+
+    [RelayCommand]
+    public void PreviewSeek(object? parameter)
+    {
+        if (parameter is double seconds)
+        {
+            UpdateSeekPreview(seconds);
+        }
+        else if (parameter is float fSeconds)
+        {
+            UpdateSeekPreview(fSeconds);
+        }
+    }
+
+    [RelayCommand]
+    public void CommitSeek(object? parameter)
+    {
+        if (parameter is double seconds)
+        {
+            SeekValue = seconds;
+        }
+        CommitSeek();
+        EndSeekInteraction();
     }
 
     public void BeginSeekInteraction()
@@ -450,13 +496,14 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
 
     private bool SyncLyricsCollection(IReadOnlyList<LyricLine> source)
     {
+        if (source.Count == 0 && LyricLines.Count == 0)
+        {
+            return false;
+        }
+
         if (!LyricLines.SequenceEqual(source))
         {
-            LyricLines.Clear();
-            foreach (var line in source)
-            {
-                LyricLines.Add(line);
-            }
+            LyricLines.ReplaceAll(source);
         }
 
         return source.Count > 0;
@@ -467,9 +514,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
 
     [ObservableProperty]
     private ImageSource? backdropImage;
-
-    [ObservableProperty]
-    private string lyrics = string.Empty;
 
     [ObservableProperty]
     private bool hasTrack;
@@ -576,10 +620,31 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     private string coverUrl = string.Empty;
 
     [ObservableProperty]
-    private ObservableCollection<LyricLine> lyricLines = new();
+    private BulkObservableCollection<LyricLine> lyricLines = new();
+
+    [ObservableProperty]
+    private int activeLyricIndex = -1;
 
     [ObservableProperty]
     private LyricLine? activeLyricLine;
+
+    partial void OnActiveLyricIndexChanged(int oldValue, int newValue)
+    {
+        if (oldValue >= 0 && oldValue < LyricLines.Count)
+        {
+            LyricLines[oldValue].IsActive = false;
+        }
+
+        if (newValue >= 0 && newValue < LyricLines.Count)
+        {
+            LyricLines[newValue].IsActive = true;
+            ActiveLyricLine = LyricLines[newValue];
+        }
+        else
+        {
+            ActiveLyricLine = null;
+        }
+    }
 
     [ObservableProperty]
     private bool hasLyrics;

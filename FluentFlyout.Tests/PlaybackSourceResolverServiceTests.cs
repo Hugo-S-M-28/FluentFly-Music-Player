@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
@@ -160,6 +160,7 @@ public class PlaybackSourceResolverServiceTests
         public bool CanGoNext => false;
         public bool CanGoPrevious => false;
         public LyricLine? CurrentLyricLine => null;
+        public int CurrentLyricIndex => -1;
         public List<LyricLine> CurrentLyrics => [];
 
         public void AddToQueue(TrackModel track) { }
@@ -171,7 +172,6 @@ public class PlaybackSourceResolverServiceTests
         public void Play(TrackModel track) { }
         public void PlayAtIndex(int index) { }
         public void PlayQueue(IReadOnlyList<TrackModel> tracks, int startIndex) { }
-        public void PlaySingle(TrackModel track, IReadOnlyList<TrackModel> visibleTracks) { }
         public void RemoveFromQueue(TrackModel track) { }
         public void Undo() { }
         public void Play() { }

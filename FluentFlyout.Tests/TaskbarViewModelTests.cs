@@ -1,12 +1,12 @@
-using FluentFlyout.Windows;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Views.Windows;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
-using FluentFlyoutWPF.Windows;
+using FluentFlyoutWPF.Views.Windows;
 using System.Windows;
 using System.Windows.Media;
 using Windows.Media.Control;
@@ -207,6 +207,7 @@ internal sealed class FakePlaybackService : IPlaybackService
     public bool CanGoNext { get; set; }
     public bool CanGoPrevious { get; set; }
     public LyricLine? CurrentLyricLine => null;
+    public int CurrentLyricIndex => -1;
     public List<LyricLine> CurrentLyrics => [];
     public int PlayNextCalls { get; private set; }
     public int PlayPreviousCalls { get; private set; }
@@ -221,7 +222,6 @@ internal sealed class FakePlaybackService : IPlaybackService
     public void Play(TrackModel track) { }
     public void PlayAtIndex(int index) { }
     public void PlayQueue(IReadOnlyList<TrackModel> tracks, int startIndex) { }
-    public void PlaySingle(TrackModel track, IReadOnlyList<TrackModel> visibleTracks) { }
     public void RemoveFromQueue(TrackModel track) { }
     public void Undo() { }
     public void Play() { }

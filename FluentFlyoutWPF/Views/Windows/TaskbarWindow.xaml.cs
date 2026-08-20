@@ -1,4 +1,4 @@
-namespace FluentFlyout.Windows;
+namespace FluentFlyoutWPF.Views.Windows;
 
 public partial class TaskbarWindow
 {

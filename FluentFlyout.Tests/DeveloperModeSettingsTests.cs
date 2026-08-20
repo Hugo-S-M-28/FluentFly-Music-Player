@@ -1,4 +1,4 @@
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
 using System.Xml.Linq;

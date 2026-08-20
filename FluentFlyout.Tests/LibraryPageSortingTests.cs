@@ -11,6 +11,8 @@ public class LibraryPageSortingTests
     [Theory]
     [InlineData("Artist")]
     [InlineData("Album")]
+    [InlineData("Duration")]
+    [InlineData("PlayCount")]
     public void GroupedTrackSort_AlwaysAddsTitleAscendingAsSecondaryLayer(string primaryProperty)
     {
         var sortDescriptions = LibraryPageViewModel.BuildTrackSortDescriptions(
@@ -85,6 +87,25 @@ public class LibraryPageSortingTests
         Assert.Equal(11, album.PlayCount);
         Assert.Equal(album.Duration, artist.Duration);
         Assert.Equal(album.PlayCount, artist.PlayCount);
+    }
+
+    [Fact]
+    public void AlbumAndArtist_NotifyWhenAChildPlayCountChanges()
+    {
+        var track = new TrackModel { PlayCount = 2 };
+        using var album = new LibraryAlbum { Songs = [track] };
+        using var artist = new LibraryArtist { Songs = [track] };
+        var albumNotifications = new List<string?>();
+        var artistNotifications = new List<string?>();
+        album.PropertyChanged += (_, args) => albumNotifications.Add(args.PropertyName);
+        artist.PropertyChanged += (_, args) => artistNotifications.Add(args.PropertyName);
+
+        track.PlayCount++;
+
+        Assert.Equal(3, album.PlayCount);
+        Assert.Equal(3, artist.PlayCount);
+        Assert.Contains(nameof(LibraryAlbum.PlayCount), albumNotifications);
+        Assert.Contains(nameof(LibraryArtist.PlayCount), artistNotifications);
     }
 
     [Theory]

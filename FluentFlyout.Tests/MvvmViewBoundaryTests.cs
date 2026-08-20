@@ -36,9 +36,106 @@ public class MvvmViewBoundaryTests
         "new PeriodicTimer",
         "new UserSettings",
         "using FluentFlyoutWPF.Services",
-        "using FluentFlyout.Classes.Settings",
+        "using FluentFlyout" + ".Classes.Settings",
         "NLog"
     ];
+
+    [Fact]
+    public void MediaInfrastructure_DoesNotExposeGlobalSpectrumOrSynchronousThumbnailAdapters()
+    {
+        string projectDirectory = FindProjectDirectory();
+        string spectrumSource = File.ReadAllText(Path.Combine(
+            projectDirectory, "Services", "Audio", "AudioSpectrumService.cs"));
+        string bitmapSource = File.ReadAllText(Path.Combine(
+            projectDirectory, "Helpers", "Utils", "BitmapHelper.cs"));
+        string mainViewModel = File.ReadAllText(Path.Combine(
+            projectDirectory, "ViewModels", "MainWindowViewModel.cs"));
+
+        Assert.DoesNotContain("AudioSpectrumService Shared", spectrumSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetAwaiter().GetResult()", bitmapSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetThumbnail(", mainViewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetStableThumbnailHash(", mainViewModel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LibraryWatcher_UsesCancelableDebounceAndBulkReplacement()
+    {
+        string projectDirectory = FindProjectDirectory();
+        string source = File.ReadAllText(Path.Combine(
+            projectDirectory, "Services", "LibraryService.cs"));
+
+        Assert.DoesNotContain("ContinueWith(async", source, StringComparison.Ordinal);
+        Assert.Contains("WaitForDebounceAsync(TimeSpan.FromSeconds(2), token)", source, StringComparison.Ordinal);
+        Assert.Contains("Task.WhenAny", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Task.Delay(TimeSpan.FromSeconds(2), token)", source, StringComparison.Ordinal);
+        Assert.Contains("Tracks.ReplaceAll(remainingTracks)", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AsyncAndServiceBoundaries_AreEnforcedAcrossProductionSources()
+    {
+        string projectDirectory = FindProjectDirectory();
+        var violations = new List<string>();
+        var serviceSharedPattern = new System.Text.RegularExpressions.Regex(
+            @"\b[A-Za-z_][A-Za-z0-9_]*(?:Service|Cache)\.Shared\b");
+        var serviceConstructionPattern = new System.Text.RegularExpressions.Regex(
+            @"\bnew\s+[A-Za-z_][A-Za-z0-9_]*Service\s*\(");
+        var asyncVoidPattern = new System.Text.RegularExpressions.Regex(
+            @"\basync\s+void\b");
+
+        foreach (string path in Directory.EnumerateFiles(
+                     projectDirectory,
+                     "*.cs",
+                     SearchOption.AllDirectories)
+                 .Where(path =>
+                     !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
+                     !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
+        {
+            string relative = Path.GetRelativePath(projectDirectory, path)
+                .Replace(Path.DirectorySeparatorChar, '/');
+            string source = File.ReadAllText(path);
+            bool isView = relative.StartsWith("Views/", StringComparison.Ordinal);
+            bool isBehavior = relative.StartsWith(
+                "Behaviors/",
+                StringComparison.Ordinal);
+
+            if (!isView && asyncVoidPattern.IsMatch(source))
+            {
+                violations.Add($"{relative}: async void outside Views.");
+            }
+
+            if (isBehavior && source.Contains("Task.Run", StringComparison.Ordinal))
+            {
+                violations.Add($"{relative}: Task.Run inside a visual behavior.");
+            }
+
+            if (isView && serviceConstructionPattern.IsMatch(source))
+            {
+                violations.Add($"{relative}: constructs a service from a View.");
+            }
+
+            if (serviceSharedPattern.IsMatch(source))
+            {
+                violations.Add($"{relative}: exposes global service state through Shared.");
+            }
+
+            if (source.Contains("ConfigureSpectrumSource", StringComparison.Ordinal))
+            {
+                violations.Add($"{relative}: uses the removed global spectrum bridge.");
+            }
+
+            bool artworkUtilityAllowed = relative is
+                "Helpers/Utils/BitmapHelper.cs" or
+                "Services/MediaArtworkService.cs";
+            if (!artworkUtilityAllowed &&
+                source.Contains("BitmapHelper", StringComparison.Ordinal))
+            {
+                violations.Add($"{relative}: accesses BitmapHelper outside artwork services.");
+            }
+        }
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
 
     [Fact]
     public void AllViewCodeBehindFiles_DoNotReferenceBusinessDependencies()
@@ -81,7 +178,7 @@ public class MvvmViewBoundaryTests
             "Dispatcher.CurrentDispatcher",
             "System.Windows.Threading",
             "WindowBlurHelper",
-            "FluentFlyoutWPF.Pages"
+            "FluentFlyoutWPF.Views.Pages"
         ];
         var violations = new List<string>();
 
@@ -200,10 +297,10 @@ public class MvvmViewBoundaryTests
         string projectDirectory = FindProjectDirectory();
         foreach (string relativePath in new[]
                  {
-                     "Classes/Coordinators/SystemIntegrationCoordinator.cs",
-                     "Classes/Coordinators/PlaybackSessionCoordinator.cs",
-                     "Classes/Coordinators/FlyoutCoordinator.cs",
-                     "Classes/Coordinators/TaskbarIntegrationCoordinator.cs"
+                     "Services/Coordinators/SystemIntegrationCoordinator.cs",
+                     "Services/Coordinators/PlaybackSessionCoordinator.cs",
+                     "Services/Coordinators/FlyoutCoordinator.cs",
+                     "Services/Coordinators/TaskbarIntegrationCoordinator.cs"
                  })
         {
             string source = File.ReadAllText(Path.Combine(
@@ -215,14 +312,14 @@ public class MvvmViewBoundaryTests
 
         string integrationSource = File.ReadAllText(Path.Combine(
             projectDirectory,
-            "Classes",
+            "Services",
             "Coordinators",
             "SystemIntegrationCoordinator.cs"));
         Assert.Contains("IMainWindowHost", integrationSource, StringComparison.Ordinal);
 
         string taskbarSource = File.ReadAllText(Path.Combine(
             projectDirectory,
-            "Classes",
+            "Services",
             "Coordinators",
             "TaskbarIntegrationCoordinator.cs"));
         Assert.Contains("ITaskbarWindowHost", taskbarSource, StringComparison.Ordinal);
@@ -311,8 +408,9 @@ public class MvvmViewBoundaryTests
                 violations.Add(
                     $"{viewName}ViewModel: constructor must require {viewName}Model.");
             }
+            string modelFileName = $"{viewName}Model.cs";
             AssertArchitectureFile(
-                Path.Combine(modelDirectory, $"{viewName}Model.cs"),
+                Path.Combine(modelDirectory, modelFileName),
                 $"{viewName}Model",
                 "Model",
                 violations);
@@ -498,6 +596,11 @@ public class MvvmViewBoundaryTests
             "Views",
             "Pages",
             "LibraryPage.xaml"));
+        string songsXaml = File.ReadAllText(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Controls",
+            "LibrarySongsControl.xaml"));
 
         Assert.DoesNotContain("Grid.Set", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain(".Margin =", codeBehind, StringComparison.Ordinal);
@@ -518,11 +621,11 @@ public class MvvmViewBoundaryTests
             StringComparison.Ordinal);
         Assert.Contains(
             "MouseAction=\"LeftDoubleClick\"",
-            xaml,
+            songsXaml,
             StringComparison.Ordinal);
         Assert.Contains(
             "Data.PlayTrackCommand",
-            xaml,
+            songsXaml,
             StringComparison.Ordinal);
     }
 
@@ -697,6 +800,88 @@ public class MvvmViewBoundaryTests
             violations.Add(
                 $"{expectedTypeName}: {role} file does not declare or reference its matching type.");
         }
+    }
+
+    [Fact]
+    public void Architecture_MvvmSingleDefinitionPerTypeAndCleanBoundaries()
+    {
+        string projectDirectory = FindProjectDirectory();
+
+        // 1. No source files under FluentFlyoutWPF/Classes
+        string classesDirectory = Path.Combine(projectDirectory, "Classes");
+        if (Directory.Exists(classesDirectory))
+        {
+            string[] csFiles = Directory.GetFiles(classesDirectory, "*.cs", SearchOption.AllDirectories);
+            Assert.Empty(csFiles);
+        }
+
+        // 2. No references to the legacy namespace or XAML prefix in .cs or .xaml
+        var filesToAudit = Directory.EnumerateFiles(projectDirectory, "*.*", SearchOption.AllDirectories)
+            .Where(p => (p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
+                         p.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase)) &&
+                        !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
+                        !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") &&
+                        !p.EndsWith("_wpftmp.csproj", StringComparison.OrdinalIgnoreCase));
+
+        foreach (string file in filesToAudit)
+        {
+            string content = File.ReadAllText(file);
+            string legacyNamespace = "FluentFlyoutWPF" + ".Classes";
+            string legacyXamlPrefix = "xmlns:" + "classes";
+            Assert.DoesNotContain(legacyNamespace, content, StringComparison.Ordinal);
+            Assert.DoesNotContain(legacyXamlPrefix, content, StringComparison.Ordinal);
+        }
+
+        // 3. No declarations of retired types
+        string[] forbiddenDeclarations =
+        [
+            "class " + "Library" + "Manager",
+            "class " + "PathToImage" + "Converter",
+            "class " + "SeekSlider" + "Behavior",
+            "class " + "Artwork" + "Cache",
+            "interface " + "IArtwork" + "Cache"
+        ];
+
+        foreach (string file in filesToAudit.Where(p => p.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
+        {
+            string content = File.ReadAllText(file);
+            foreach (string forbidden in forbiddenDeclarations)
+            {
+                Assert.DoesNotContain(forbidden, content, StringComparison.Ordinal);
+            }
+        }
+
+        // 4. No duplicate file names across Behaviors, Helpers, and Services subtrees
+        string[] targetSubtrees = ["Behaviors", "Helpers", "Services"];
+        var filenamesSeen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string subtree in targetSubtrees)
+        {
+            string subtreePath = Path.Combine(projectDirectory, subtree);
+            if (!Directory.Exists(subtreePath)) continue;
+
+            foreach (string file in Directory.EnumerateFiles(subtreePath, "*.cs", SearchOption.AllDirectories))
+            {
+                string filename = Path.GetFileName(file);
+                if (filenamesSeen.TryGetValue(filename, out string? existingPath))
+                {
+                    Assert.Fail($"Duplicate file '{filename}' found at '{existingPath}' and '{file}'");
+                }
+                filenamesSeen[filename] = file;
+            }
+        }
+
+        string windowHelperSource = File.ReadAllText(Path.Combine(
+            projectDirectory,
+            "Helpers",
+            "Native",
+            "NativeWindowHelper.cs"));
+        Assert.DoesNotContain("struct RECT", windowHelperSource, StringComparison.Ordinal);
+
+        // 5. No DI registrations for the retired artwork cache in App.xaml.cs
+        string appXamlCs = File.ReadAllText(Path.Combine(projectDirectory, "App.xaml.cs"));
+        Assert.DoesNotContain("Artwork" + "Cache", appXamlCs, StringComparison.Ordinal);
+        Assert.DoesNotContain("IArtwork" + "Cache", appXamlCs, StringComparison.Ordinal);
     }
 
     private static string ReadPartialTypeSource(string primaryPath)

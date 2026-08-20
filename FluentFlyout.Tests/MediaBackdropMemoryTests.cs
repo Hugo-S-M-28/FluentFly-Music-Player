@@ -1,9 +1,8 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace FluentFlyout.Tests;
 

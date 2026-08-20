@@ -1,10 +1,10 @@
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using MicaWPF.Controls;
 using System.Windows;
 using System.Windows.Media.Animation;
 
-namespace FluentFlyoutWPF.Windows;
+namespace FluentFlyoutWPF.Views.Windows;
 
 /// <summary>
 /// Interaction logic for LockWindow.xaml
@@ -42,6 +42,7 @@ public partial class LockWindow : MicaWindow
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
                 };
+                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(opacityAnim);
                 LockIndicatorRectangle.BeginAnimation(OpacityProperty, opacityAnim);
 
                 // animate indicator width
@@ -51,6 +52,7 @@ public partial class LockWindow : MicaWindow
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
                 };
+                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(widthAnim);
                 LockIndicatorRectangle.BeginAnimation(WidthProperty, widthAnim);
 
                 // animate shackle rotation (open/close)
@@ -60,6 +62,7 @@ public partial class LockWindow : MicaWindow
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 };
+                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(rotationAnim);
                 ShackleRotation.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, rotationAnim);
 
                 // animate shackle bounce
@@ -71,6 +74,7 @@ public partial class LockWindow : MicaWindow
                     new CubicEase { EasingMode = EasingMode.EaseOut }));
                 bounceAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1.0),
                     new CubicEase { EasingMode = EasingMode.EaseInOut }));
+                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(bounceAnim);
                 ShackleBounce.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, bounceAnim);
 
             }

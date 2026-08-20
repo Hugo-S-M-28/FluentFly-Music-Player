@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
-using FluentFlyoutWPF.Classes.Coordinators;
+using FluentFlyoutWPF.Services.Coordinators;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;

@@ -9,11 +9,12 @@ using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Windows.Storage.Streams;
-using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models;
 using CommunityToolkit.Mvvm.Messaging;
+using FluentFlyoutWPF.Contracts;
 
 namespace FluentFlyoutWPF.Services;
 
@@ -38,11 +39,18 @@ public sealed class PlaybackAccentColorService
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly object _stateLock = new();
     private readonly IMessenger _messenger;
+    private readonly IMediaArtworkService _artworkService;
+    private readonly IMediaArtworkAnalysisService _analysisService;
     private string _currentRequestKey = string.Empty;
 
-    public PlaybackAccentColorService(IMessenger messenger)
+    public PlaybackAccentColorService(
+        IMessenger messenger,
+        IMediaArtworkService artworkService,
+        IMediaArtworkAnalysisService analysisService)
     {
         _messenger = messenger;
+        _artworkService = artworkService;
+        _analysisService = analysisService;
     }
 
     public async Task<PlaybackAccentColorResult> ProcessPlaybackAccentColorAsync(
@@ -57,11 +65,14 @@ public sealed class PlaybackAccentColorService
         int thumbnailHash = 0;
         if (sourceKind == PlaybackSourceKind.Internal)
         {
-            thumbnailHash = BitmapHelper.GetBitmapContentHash(internalCover);
+            thumbnailHash = _analysisService.GetContentHash(internalCover);
         }
         else if (sourceKind == PlaybackSourceKind.External && thumbnailRef != null)
         {
-            thumbnailHash = await BitmapHelper.GetStableThumbnailHashAsync(thumbnailRef).ConfigureAwait(false);
+            thumbnailHash = (await _artworkService.LoadThumbnailAsync(
+                thumbnailRef,
+                MediaArtworkSize.AlbumCard,
+                CancellationToken.None).ConfigureAwait(false)).ContentHash;
         }
 
         string requestKey = $"{sourceKind}_{sessionId}_{title}_{artist}_{thumbnailHash}";
@@ -81,31 +92,40 @@ public sealed class PlaybackAccentColorService
             if (sourceKind == PlaybackSourceKind.Internal)
             {
                 imageToProcess = internalCover;
-                isReliable = imageToProcess != null && BitmapHelper.IsReliableAlbumArt(imageToProcess);
+                isReliable = imageToProcess != null && _analysisService.IsReliable(imageToProcess);
             }
             else // External
             {
                 if (thumbnailRef != null)
                 {
-                    var thumbImage = await BitmapHelper.GetThumbnailAsync(thumbnailRef).ConfigureAwait(false);
+                    var thumbImage = (await _artworkService.LoadThumbnailAsync(
+                        thumbnailRef,
+                        MediaArtworkSize.AlbumCard,
+                        CancellationToken.None).ConfigureAwait(false)).Image;
                     if (thumbImage != null)
                     {
                         imageToProcess = thumbImage;
-                        isReliable = BitmapHelper.IsReliableAlbumArt(thumbImage);
+                        isReliable = _analysisService.IsReliable(thumbImage);
                     }
                 }
             }
 
             if (imageToProcess != null && isReliable)
             {
+                if (!imageToProcess.IsFrozen && imageToProcess.CanFreeze)
+                {
+                    try { imageToProcess.Freeze(); } catch { }
+                }
+
                 bool isFlat = false;
                 try
                 {
+                    var sourceBitmap = imageToProcess;
                     await Task.Run(() =>
                     {
                         var formattedBitmap = new FormatConvertedBitmap();
                         formattedBitmap.BeginInit();
-                        formattedBitmap.Source = imageToProcess;
+                        formattedBitmap.Source = sourceBitmap;
                         formattedBitmap.DestinationFormat = PixelFormats.Bgra32;
                         formattedBitmap.EndInit();
                         formattedBitmap.Freeze();
@@ -117,7 +137,7 @@ public sealed class PlaybackAccentColorService
                         try
                         {
                             formattedBitmap.CopyPixels(pixels, stride, 0);
-                            if (BitmapHelper.IsNearlyFlat(pixels, width, height))
+                            if (_analysisService.IsNearlyFlat(pixels, width, height))
                             {
                                 isFlat = true;
                             }
@@ -156,7 +176,7 @@ public sealed class PlaybackAccentColorService
                 var colors = await Task.Run(() =>
                 {
                     string cacheKey = thumbnailHash.ToString();
-                    return BitmapHelper.GetDominantColors(imageToProcess, 1, cacheKey);
+                    return _analysisService.GetDominantColors(imageToProcess, 1, cacheKey);
                 }).ConfigureAwait(false);
 
                 accentBrush = colors.FirstOrDefault();
@@ -195,3 +215,59 @@ public sealed class PlaybackAccentColorService
         return new PlaybackAccentColorResult(accentBrush, isReliable && accentBrush != null, requestKey, true);
     }
 }
+
+public static class AccentColorState
+{
+    private static readonly object SyncRoot = new();
+    private static SolidColorBrush? _albumArtAccentBrush;
+    private static bool _hasReliableAlbumArtAccent;
+
+    public static SolidColorBrush? AlbumArtAccentBrush
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                return _albumArtAccentBrush;
+            }
+        }
+    }
+
+    public static bool HasReliableAlbumArtAccent
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                return _hasReliableAlbumArtAccent;
+            }
+        }
+    }
+
+    public static void SetAlbumArtAccent(
+        SolidColorBrush? brush,
+        bool isReliable)
+    {
+        lock (SyncRoot)
+        {
+            if (!isReliable || brush is null)
+            {
+                _albumArtAccentBrush = null;
+                _hasReliableAlbumArtAccent = false;
+                return;
+            }
+
+            var frozenBrush = brush.IsFrozen ? brush : brush.CloneCurrentValue();
+            if (!frozenBrush.IsFrozen)
+            {
+                frozenBrush.Freeze();
+            }
+
+            _albumArtAccentBrush = frozenBrush;
+            _hasReliableAlbumArtAccent = true;
+        }
+    }
+
+    public static void Clear() => SetAlbumArtAccent(null, false);
+}
+

@@ -6,10 +6,10 @@ using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
 using Xunit;
@@ -150,7 +150,7 @@ public class PlaybackAccentColorServiceTests
     [Fact]
     public async Task ProcessPlaybackAccentColorAsync_CancelsObsoleteRequest()
     {
-        var service = new PlaybackAccentColorService(new WeakReferenceMessenger());
+        var service = CreateService();
         BitmapImage obsoleteImage = null!;
         BitmapImage currentImage = null!;
 
@@ -195,7 +195,7 @@ public class PlaybackAccentColorServiceTests
     [Fact]
     public async Task ProcessPlaybackAccentColorAsync_NullExternalThumbnailClearsOldAlbumArtAccent()
     {
-        var service = new PlaybackAccentColorService(new WeakReferenceMessenger());
+        var service = CreateService();
         var staleBrush = new SolidColorBrush(Colors.Magenta);
         staleBrush.Freeze();
         AccentColorState.SetAlbumArtAccent(staleBrush, isReliable: true);
@@ -218,7 +218,7 @@ public class PlaybackAccentColorServiceTests
     [Fact]
     public async Task ProcessPlaybackAccentColorAsync_FlatCoverRejectsAlbumArtAccent()
     {
-        var service = new PlaybackAccentColorService(new WeakReferenceMessenger());
+        var service = CreateService();
         BitmapImage flatCover = null!;
 
         RunInStaThread(() =>
@@ -253,25 +253,25 @@ public class PlaybackAccentColorServiceTests
     }
 
     [Fact]
-    public void BitmapHelper_IsReliableAlbumArt_IdentifiesSmallAndNullImages()
+    public void ArtworkAnalysis_IdentifiesSmallAndNullImages()
     {
+        var analysis = new MediaArtworkService();
         RunInStaThread(() =>
         {
-            Assert.False(BitmapHelper.IsReliableAlbumArt(null));
-
             // Create a small 10x10 bitmap image
             var smallBmp = new WriteableBitmap(10, 10, 96, 96, PixelFormats.Bgra32, null);
-            Assert.False(BitmapHelper.IsReliableAlbumArt(smallBmp));
+            Assert.False(analysis.IsReliable(smallBmp));
 
             // Create a normal 100x100 bitmap image
             var normalBmp = new WriteableBitmap(100, 100, 96, 96, PixelFormats.Bgra32, null);
-            Assert.True(BitmapHelper.IsReliableAlbumArt(normalBmp));
+            Assert.True(analysis.IsReliable(normalBmp));
         });
     }
 
     [Fact]
-    public void BitmapHelper_IsNearlyFlat_IdentifiesFlatImages()
+    public void ArtworkAnalysis_IdentifiesFlatImages()
     {
+        var analysis = new MediaArtworkService();
         int width = 8;
         int height = 8;
         byte[] flatPixels = new byte[width * height * 4];
@@ -283,7 +283,7 @@ public class PlaybackAccentColorServiceTests
             flatPixels[i + 3] = 255; // A
         }
 
-        Assert.True(BitmapHelper.IsNearlyFlat(flatPixels, width, height));
+        Assert.True(analysis.IsNearlyFlat(flatPixels, width, height));
 
         // Create non-flat pixels (one pixel is significantly different)
         byte[] variedPixels = new byte[width * height * 4];
@@ -292,6 +292,11 @@ public class PlaybackAccentColorServiceTests
         variedPixels[1] = 0;   // green channel varied
         variedPixels[2] = 0;   // red channel varied
 
-        Assert.False(BitmapHelper.IsNearlyFlat(variedPixels, width, height));
+        Assert.False(analysis.IsNearlyFlat(variedPixels, width, height));
     }
+
+    private static PlaybackAccentColorService CreateService() => new(
+        new WeakReferenceMessenger(),
+        new MediaArtworkService(),
+        new MediaArtworkService());
 }

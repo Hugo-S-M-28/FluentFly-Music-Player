@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Services;
 using Xunit;
 

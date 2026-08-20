@@ -1,17 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="AboutContributorsDescription">תודה ענקית לכל האנשים הנהדרים שתרמו לפיתוח ולהצלחה של FluentFlyout!</system:String>
-    <system:String x:Key="AboutContributorsTitle">❤ התורמים שלנו</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesDescription">FluentFlyout נבנה עם חבילות הקוד הפתוח הבאות:</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesTitle">רישיונות קוד פתוח</system:String>
-    <system:String x:Key="AboutPremiumTitle">אודות Premium</system:String>
-    <system:String x:Key="AboutTitle">אודות</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Adjust the see-through effect on Acrylic flyouts (default: 175)</system:String>
-    <system:String x:Key="AcrylicBlurOpacityPerk">אטימות טשטוש אקרילי</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">אטימות טשטוש אקרילי</system:String>
     <system:String x:Key="AcrylicWindowDescription">Apply transparent acrylic blur effect to the flyout (off reverts to Mica)</system:String>
     <system:String x:Key="AcrylicWindowTitle">חלון אקרילי</system:String>
     <system:String x:Key="AdvancedSettingsTitle">הגדרות מתקדמות</system:String>
-    <system:String x:Key="AllFuturePremiumFeatures">כל תכונות הפרימיום העתידיות</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">מהירות אנימציית flyout מהירה יותר או איטית יותר (ברירת מחדל: 1x)</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">קנה מידה של משך האנימציה</system:String>
     <system:String x:Key="AnimationEasingStyleDescription">(ברירת מחדל: Quadratic)</system:String>
@@ -19,11 +11,10 @@
     <system:String x:Key="AnimationSettingsDescription">התאם את האנימציות לטעמך</system:String>
     <system:String x:Key="AnimationSettingsTitle">הגדרות אנימציה</system:String>
     <system:String x:Key="AnimationSpeedOff">כבוי</system:String>
-    <system:String x:Key="AppLanguageDescription">If your language is not listed or incomplete, it will default to English.
+    <system:String x:Key="AppLanguageDescription">If your language is not listed or incomplete, it will default to English.</system:String>
 
 
 
-You can help contribute translations on</system:String>
     <system:String x:Key="AppLanguageTitle">שפת האפליקציה</system:String>
     <system:String x:Key="AppThemeDark"> Dark</system:String>
     <system:String x:Key="AppThemeDefault"> Windows Default</system:String>
@@ -34,22 +25,16 @@ You can help contribute translations on</system:String>
     <system:String x:Key="BackgroundBlurOption2"> Style 1 (Cover Glow)</system:String>
     <system:String x:Key="BackgroundBlurOption3"> Style 2 (Rising Glow)</system:String>
     <system:String x:Key="BackgroundBlurOption4"> Style 3 (Blur)</system:String>
-    <system:String x:Key="BackgroundBlurTitle">טשטוש רקע</system:String>
     <system:String x:Key="BackupRestoreCardTitle">גבה ושחזר את ההגדרות שלך</system:String>
     <system:String x:Key="BackupRestoreSectionTitle">גיבוי ושחזור</system:String>
-    <system:String x:Key="BuyMeCoffeeLink">פנק אותי בקפה</system:String>
     <system:String x:Key="CenterTitleArtistDescription">יישור הטקסט למרכז במקום לשמאל</system:String>
     <system:String x:Key="CenterTitleArtistTitle">מרכז כותרת ואמן</system:String>
-    <system:String x:Key="CheckingForUpdates">בודק...</system:String>
-    <system:String x:Key="CloseButton">סגור</system:String>
-    <system:String x:Key="CompactLayoutDescription">Slimmer and less intrusive layout
+    <system:String x:Key="CompactLayoutDescription">Slimmer and less intrusive layout</system:String>
 
 
 
-hides repeat, shuffle and player info</system:String>
     <system:String x:Key="CompactLayoutTitle">פריסה קומפקטית</system:String>
     <system:String x:Key="DefaultLockLayoutPosition">ברירת מחדל (מסך היעד של החלונית)</system:String>
-    <system:String x:Key="DevelopersTitle">מפתחים</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">מונע ממשחקי DirectX במסך מלא בלעדי להיות ממוזערים כאשר flyout מופיע</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">השבת flyouts כאשר מזוהה תוכנית DirectX במסך מלא</system:String>
     <system:String x:Key="Disabled">כבוי</system:String>
@@ -71,11 +56,20 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="Edit_Cancel">ביטול</system:String>
     <system:String x:Key="Edit_ChangeArtOverlay">שנה</system:String>
     <system:String x:Key="Edit_ChangeArtTooltip">לחץ כדי לשנות עטיפה</system:String>
+    <system:String x:Key="Edit_CopyArt">Copy cover</system:String>
+    <system:String x:Key="Edit_CopyArtTooltip">Copy cover to clipboard</system:String>
+    <system:String x:Key="Edit_CopyArtSuccess">Cover copied to clipboard.</system:String>
+    <system:String x:Key="Edit_SaveArt">Save cover...</system:String>
+    <system:String x:Key="Edit_SaveArtTooltip">Save cover as image file</system:String>
+    <system:String x:Key="Edit_SaveArtTitle">Save album cover</system:String>
+    <system:String x:Key="Edit_SaveArtFilter">PNG Image (*.png)|*.png|JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg|All Files (*.*)|*.*</system:String>
+    <system:String x:Key="Edit_SaveArtSuccess">Cover saved successfully.</system:String>
+    <system:String x:Key="Edit_SaveArtError">Could not save cover image.</system:String>
+    <system:String x:Key="Edit_NoArtError">No cover art available.</system:String>
     <system:String x:Key="Edit_CollaboratorsLabel">משתתפים</system:String>
     <system:String x:Key="Edit_CollaboratorsPlaceholder">אמנים אורחים (מופרדים ב- ;)</system:String>
     <system:String x:Key="Edit_FileInfoSection">מידע על קובץ המוזיקה</system:String>
     <system:String x:Key="Edit_GenreLabel">ז'אנר</system:String>
-    <system:String x:Key="Edit_HeaderSummary">עריכת מטא-נתונים</system:String>
     <system:String x:Key="Edit_InfoNote">השינויים יישמרו לצמיתות בקובץ האודיו המקורי.</system:String>
     <system:String x:Key="Edit_LoadLrc">טען קובץ</system:String>
     <system:String x:Key="Edit_LrcFilter">קבצי LRC (*.lrc)|*.lrc|קבצי טקסט (*.txt)|*.txt|כל הקבצים (*.*)|*.*</system:String>
@@ -83,7 +77,6 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="Edit_LyricsFormatInfo">פורמט LRC</system:String>
     <system:String x:Key="Edit_LyricsFormatMsg">Enter lyrics in [mm:ss.xx]Text format for automatic synchronization.</system:String>
     <system:String x:Key="Edit_LyricsPlaceholder">[00:00.00] מילים כאן...</system:String>
-    <system:String x:Key="Edit_Ok">אישור</system:String>
     <system:String x:Key="Edit_OpenLocation">פתח מיקום</system:String>
     <system:String x:Key="Edit_Save">שמור שינויים</system:String>
     <system:String x:Key="Edit_SaveErrorMsg">לא ניתן היה לשמור את השינויים. ודא שהקובץ אינו בשימוש.</system:String>
@@ -92,7 +85,6 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="Edit_ShiftLyricsTip">הזז את כל חותמות הזמן קדימה או אחורה</system:String>
     <system:String x:Key="Edit_ShiftLyricsTitle">סנכרן מילים</system:String>
     <system:String x:Key="Edit_SyncCurrentTime">סנכרן זמן נוכחי</system:String>
-    <system:String x:Key="Edit_SyncLyricsTip">מוסיף את זמן הנגן הנוכחי במיקום הסמן.</system:String>
     <system:String x:Key="Edit_TabLyrics">מילים (.lrc)</system:String>
     <system:String x:Key="Edit_TabMetadata">מטא-נתונים</system:String>
     <system:String x:Key="Edit_TitleLabel">כותרת השיר</system:String>
@@ -108,12 +100,19 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="EnableNextUpDescription">מציג מה יתנגן בהמשך כאשר שיר/וידאו מסתיים</system:String>
     <system:String x:Key="EnableNextUpTitle">הפעל flyout לשיר הבא</system:String>
     <system:String x:Key="Enabled">פעיל</system:String>
-    <system:String x:Key="EnjoyingAppText">נהנים מהאפליקציה? תנו לנו כוכב ב-GitHub או השאירו ביקורת ב-Microsoft Store!</system:String>
     <system:String x:Key="Eq_Enable">הפעל אקולייזר</system:String>
     <system:String x:Key="Eq_Presets">קביעות מראש</system:String>
-    <system:String x:Key="Eq_Title">אקולייזר</system:String>
+    <system:String x:Key="AudioEffects_Title">הגדרות שמע</system:String>
+    <system:String x:Key="AudioEffects_TabEqualizer">אקולייזר</system:String>
+    <system:String x:Key="AudioEffects_TabSpeed">מהירות</system:String>
+    <system:String x:Key="AudioEffects_TabPitch">גובה צליל</system:String>
+    <system:String x:Key="Speed_Normal">רגיל (1.0x)</system:String>
+    <system:String x:Key="Speed_SliderLabel">מהירות השמעה</system:String>
+    <system:String x:Key="Pitch_Original">מקורי (0 st)</system:String>
+    <system:String x:Key="Pitch_Deeper">עמוק יותר</system:String>
+    <system:String x:Key="Pitch_Sharper">חד יותר</system:String>
+    <system:String x:Key="Pitch_SliderLabel">כוונון גובה צליל (חצאי טונים)</system:String>
     <system:String x:Key="Error_FailedSetStartup">הגדרת ההפעלה בעת עליית המערכת נכשלה</system:String>
-    <system:String x:Key="Error_RestoreSettings">שגיאה בשחזור ההגדרות</system:String>
     <system:String x:Key="ExportFailed">הייצוא נכשל</system:String>
     <system:String x:Key="ExportSettings">ייצוא הגדרות</system:String>
     <system:String x:Key="ExportSuccessful">הייצוא הצליח</system:String>
@@ -124,22 +123,16 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="FlyoutPositionTitle">מיקום ה-flyout</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(ברירת מחדל: 3000 אלפיות שנייה)</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">משך החלונית</system:String>
-    <system:String x:Key="General_Loading">טוען...</system:String>
     <system:String x:Key="General_NewLabel">חדש</system:String>
     <system:String x:Key="General_Ok">אישור</system:String>
     <system:String x:Key="General_Open">פתח</system:String>
     <system:String x:Key="General_Yes">כן</system:String>
     <system:String x:Key="General_UnexpectedError">אירעה שגיאה בלתי צפויה: {0}</system:String>
-    <system:String x:Key="GitHubRepoLink">מאגר GitHub</system:String>
     <system:String x:Key="HideTrayIconDescription">גש להגדרות על ידי הפעלת התוכנית פעמיים</system:String>
-    <system:String x:Key="HideTrayIconPerk">הסתר את סמל המגש</system:String>
     <system:String x:Key="HideTrayIconTitle">הסתר לחלוטין את סמל מגש המערכת</system:String>
-    <system:String x:Key="HomeDashboardTitle">לוח מחוונים</system:String>
     <system:String x:Key="HomeTitle">בית</system:String>
-    <system:String x:Key="HomeUpdateDescription">ראה מה חדש</system:String>
     <system:String x:Key="Home_LyricsNotAvailable">מילות השיר אינן זמינות</system:String>
     <system:String x:Key="Home_Repeat">חזור</system:String>
-    <system:String x:Key="Home_SelectSongToSeeLyrics">בחר שיר כדי לראות את המילים</system:String>
     <system:String x:Key="Home_Shuffle">ערבוב</system:String>
     <system:String x:Key="Home_SyncButton">סנכרן</system:String>
     <system:String x:Key="Home_Title">נגן מוזיקה</system:String>
@@ -147,22 +140,15 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="ImportSettings">ייבוא הגדרות</system:String>
     <system:String x:Key="ImportSettingsWarning">פעולה זו תחליף את ההגדרות הנוכחיות שלך. להמשיך?</system:String>
     <system:String x:Key="ImportSuccessful">הייבוא הצליח</system:String>
-    <system:String x:Key="InternalMusicPlayerSectionTitle">נגן מוזיקה פנימי</system:String>
-    <system:String x:Key="InternalPlayerEnabledDescription">השתמש ב-FluentFlyout כנגן מוזיקה מקומי עצמאי</system:String>
-    <system:String x:Key="InternalPlayerEnabledTitle">הפעל נגן מוזיקה פנימי</system:String>
     <system:String x:Key="PlaybackSourceModeTitle">Fuente de Reproduccion</system:String>
 <system:String x:Key="PlaybackSourceModeDescription">Elige si FluentFlyout funciona como reproductor interno o como controlador multimedia de aplicaciones externas.</system:String>
 <system:String x:Key="PlaybackSourceModeInternal">Reproductor interno</system:String>
 <system:String x:Key="PlaybackSourceModeExternal">Control externo</system:String>
 <system:String x:Key="PlaybackSourceModeInternalDescription">Activa la biblioteca local, Home y la reproduccion integrada de FluentFlyout.</system:String>
 <system:String x:Key="PlaybackSourceModeExternalDescription">Usa el flyout y los controles para Spotify, YouTube, Chrome y otras aplicaciones externas compatibles.</system:String>
-<system:String x:Key="LastChecked">נבדק לאחרונה: {0}</system:String>
     <system:String x:Key="LaunchOnStartupDescription">הפעל ממוזער למגש בעת כניסה ל-Windows</system:String>
     <system:String x:Key="LaunchOnStartupTitle">הפעלה בעת האתחול</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">השתמש במערכת הישנה של רוחב שורת המשימות עבור הווידג'טים</system:String>
-    <system:String x:Key="LegacyTaskbarWidthTitle">מערכת רוחב שורת משימות ישנה</system:String>
     <system:String x:Key="Lib_Albums">אלבומים</system:String>
-    <system:String x:Key="Lib_AppearanceTitle">מראה הספרייה</system:String>
     <system:String x:Key="Lib_Artists">אמנים</system:String>
     <system:String x:Key="Lib_ContextMenu_AddToQueue">הוסף לתור</system:String>
     <system:String x:Key="Lib_ContextMenu_Edit">ערוך מידע</system:String>
@@ -171,24 +157,16 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="Lib_CornerRadiusDescription">כוונן את רדיוס הפינה לעטיפות ולכרטיסים</system:String>
     <system:String x:Key="Lib_CornerRadiusTitle">רדיוס פינה</system:String>
     <system:String x:Key="Lib_Folders">תיקיות</system:String>
-    <system:String x:Key="Lib_GridSizeDescription">גודל רשת (אלבומים)</system:String>
-    <system:String x:Key="Lib_GridSizeTitle">גודל רשת</system:String>
-    <system:String x:Key="Lib_IconSizeDescription">גודל סמל (רשימה)</system:String>
-    <system:String x:Key="Lib_IconSizeTitle">גודל סמל</system:String>
     <system:String x:Key="Lib_LyricsBadge">מילים</system:String>
     <system:String x:Key="Lib_LyricsFilterTooltip">הצג רק שירים עם מילים</system:String>
     <system:String x:Key="Lib_PlayAll">הפעל הכל</system:String>
     <system:String x:Key="Lib_PreviewDescription">כך הספרייה שלך תיראה</system:String>
-    <system:String x:Key="Lib_PreviewTitle">תצוגה מקדימה</system:String>
     <system:String x:Key="Lib_ResetAppearance">אפס מראה</system:String>
-    <system:String x:Key="Lib_ResetLayoutTooltip">אפס עיצוב</system:String>
     <system:String x:Key="Lib_SearchPlaceholder">חפש באוסף שלך...</system:String>
-    <system:String x:Key="Lib_SelectFolderDescription">בחר תיקייה להוספה לספרייה שלך</system:String>
     <system:String x:Key="Lib_Shuffle">ערבוב</system:String>
     <system:String x:Key="Lib_SizeLarge">גדול</system:String>
     <system:String x:Key="Lib_SizeSmall">קטן</system:String>
     <system:String x:Key="Lib_Songs">שירים</system:String>
-    <system:String x:Key="Lib_SongsCountFormat">{0} שירים</system:String>
     <system:String x:Key="Lib_SortBy">מיין לפי:</system:String>
     <system:String x:Key="Lib_SortDirection">שנה כיוון מיון (↑/↓)</system:String>
     <system:String x:Key="Lib_Sort_Album">אלבום</system:String>
@@ -215,7 +193,6 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="LockKeysStayDurationDescription">(ברירת מחדל: 2000 אלפיות שנייה)</system:String>
     <system:String x:Key="LockKeysStayDurationTitle">משך מקשי הנעילה</system:String>
     <system:String x:Key="LockWindow_CapsLock">Caps Lock</system:String>
-    <system:String x:Key="LockWindow_Insert">Insert</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Insert נלחץ</system:String>
     <system:String x:Key="LockWindow_LockOff">כבוי</system:String>
     <system:String x:Key="LockWindow_LockOn">פעיל</system:String>
@@ -235,8 +212,6 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="NextUpStayDurationDescription">(ברירת מחדל: 2000 אלפיות שנייה)</system:String>
     <system:String x:Key="NextUpStayDurationTitle">משך הבא בתור</system:String>
     <system:String x:Key="NextUpWindow_UpNextText">הבא בתור:</system:String>
-    <system:String x:Key="NextUpWindow_SongTitlePlaceholder">שם השיר</system:String>
-    <system:String x:Key="NextUpWindow_ArtistNamePlaceholder">שם האמן</system:String>
     <system:String x:Key="PauseOtherMediaDescription">כאשר מדיה חדשה מתנגנת או מקבלת מיקוד, הפעלות פעילות אחרות מושהות אוטומטית</system:String>
     <system:String x:Key="PauseOtherMediaTitle">השהה מדיה אחרת אוטומטית</system:String>
     <system:String x:Key="Player_NoTrack">אין רצועה שמתנגנת</system:String>
@@ -262,7 +237,6 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="PositionTopCenter"> Top Center</system:String>
     <system:String x:Key="PositionTopLeft"> Top Left</system:String>
     <system:String x:Key="PositionTopRight"> Top Right</system:String>
-    <system:String x:Key="PremiumFeatureDescription">Your one-time contribution helps me keep FluentFlyout alive and updated. It instantly unlocks all premium customization features, forever.
 
 
 
@@ -270,14 +244,7 @@ hides repeat, shuffle and player info</system:String>
 
 
 
-Note: As an open-source project, these features are also available for free via the manual installer on GitHub. The only trade-off is that updates and installation must be done manually.</system:String>
-    <system:String x:Key="PremiumFeatureTitle">תכונת Premium</system:String>
-    <system:String x:Key="PremiumGitHubMessage">תכונות הפרימיום פתוחות עבור גרסאות GitHub/בנייה עצמית</system:String>
-    <system:String x:Key="PremiumLockedMessage">תכונה זו היא חלק מחבילת הפרימיום</system:String>
     <system:String x:Key="PremiumPurchaseCancelled">הרכישה בוטלה.</system:String>
-    <system:String x:Key="PremiumPurchaseFailed">הרכישה נכשלה. נסה שוב.</system:String>
-    <system:String x:Key="PremiumPurchaseSuccess">Premium נפתח בהצלחה!</system:String>
-    <system:String x:Key="PremiumUnlockedMessage">תכונות הפרימיום נפתחו. תודה על התמיכה!</system:String>
     <system:String x:Key="RepeatButtonDescription">בחר בין חזרה על הכול או חזרה על פריט אחד; מגדיל את רוחב ה-flyout</system:String>
     <system:String x:Key="RepeatButtonTitle">כפתור חזרה*</system:String>
     <system:String x:Key="SelectedMonitorTitle">צג יעד של flyout</system:String>
@@ -289,12 +256,9 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="ShowUpdateNotificationsTitle">הצג התראות על עדכונים חדשים</system:String>
     <system:String x:Key="ShuffleButtonDescription">מגדיל את רוחב ה-flyout</system:String>
     <system:String x:Key="ShuffleButtonTitle">כפתור ערבוב*</system:String>
-    <system:String x:Key="SponsorMeLink">תמכו בי</system:String>
     <system:String x:Key="StartupAppsHyperlinkText">אפליקציות אתחול</system:String>
     <system:String x:Key="StartupAppsSettingsInfo">אם ההגדרה הזו לא פועלת כמצופה, בדוק</system:String>
     <system:String x:Key="SystemConfigure">הגדר</system:String>
-    <system:String x:Key="SystemMediaControlEnabledDescription">הצג ושלוט במדיה מאפליקציות אחרות (Spotify, YouTube, Chrome וכו')</system:String>
-    <system:String x:Key="SystemMediaControlEnabledTitle">שלוט באפליקציות חיצוניות</system:String>
     <system:String x:Key="SystemSettingsTitle">מערכת</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">עד כמה השמע צריך להיות חזק כדי שהעמודות יגיעו לגובה המרבי שלהן</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">סף שיא שמע</system:String>
@@ -335,7 +299,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">בחר היכן להציג את כפתורי שליטת המדיה</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">מיקום כפתורי שליטת מדיה</system:String>
     <system:String x:Key="TaskbarWidgetControlsTitle">כפתורי מדיה של הווידג'ט</system:String>
-    <system:String x:Key="TaskbarWidgetCustomizationPerk">ווידג'ט שורת המשימות והוויזואלייזר</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">ווידג'ט שורת המשימות</system:String>
     <system:String x:Key="TaskbarWidgetDescription">ווידג'ט קומפקטי מובנה שחי בשורת המשימות של Windows לגישה מיידית למדיה שלך. לחץ על הווידג'ט כדי להרחיב את חלונית המדיה המלאה.</system:String>
     <system:String x:Key="TaskbarWidgetEnabledDescription">הצג ווידג'ט מדיה קומפקטי בשורת המשימות</system:String>
@@ -352,10 +315,7 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">מסך היעד של הווידג'ט</system:String>
     <system:String x:Key="TaskbarWidgetVisualIssuesWarning">הגדר את האפשרויות שלהלן אם אתה נתקל בבעיות תצוגה.</system:String>
     <system:String x:Key="TextBlockText1">הפעל חלונית מדיה</system:String>
-    <system:String x:Key="TextBlockText2">בחר מתוך אוסף של סגנונות מודרניים לטשטוש רקע</system:String>
     <system:String x:Key="TextBlockText3">הצג חלונית בעת לחיצה על מקש מדיה</system:String>
-    <system:String x:Key="TitleText">הגדרות FluentFlyout</system:String>
-    <system:String x:Key="TranslatorsTitle">מתרגמים</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorDescription">בחר מה יקרה בעת לחיצה שמאלית על סמל המגש</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorTitle">התנהגות לחיצה שמאלית על סמל המגש</system:String>
     <system:String x:Key="TrayIconLeftClickOption1"> Open Settings</system:String>
@@ -366,12 +326,8 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TrayIcon_ViewLogsOption">צפה ביומנים</system:String>
     <system:String x:Key="TurntableModeDescription">הצג תקליט ויניל מסתובב עם עטיפת האלבום בכרטיסיית הבית</system:String>
     <system:String x:Key="TurntableModeTitle">מצב גרמופון</system:String>
-    <system:String x:Key="TurntableModeTooltip">הפעל/כבה מצב גרמופון</system:String>
-    <system:String x:Key="UnlockFullExperienceText">פתח את חוויית FluentFlyout המלאה:</system:String>
     <system:String x:Key="UnlockPremiumButton">בטל נעילת Premium</system:String>
     <system:String x:Key="UnsupportedControlsWarning">*חלק מהדפדפנים/נגנים אינם תומכים בשליטת חזרה, ערבוב וסרגל חיפוש.</system:String>
-    <system:String x:Key="UpToDate">מעודכן</system:String>
-    <system:String x:Key="UpdateAvailable">עדכון זמין</system:String>
     <system:String x:Key="UpdateAvailableNotificationButton">הורד עדכון</system:String>
     <system:String x:Key="UpdateAvailableNotificationMessage">גרסה חדשה ({0}) זמינה.</system:String>
     <system:String x:Key="UpdateAvailableNotificationTitle">עדכון זמין!</system:String>
@@ -379,6 +335,8 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="UpdateToastMessage">אתה משתמש כעת בגרסה {0}.</system:String>
     <system:String x:Key="UpdateToastTitle">FluentFlyout עודכן!</system:String>
     <system:String x:Key="UpdatesSectionTitle">עדכונים</system:String>
+    <system:String x:Key="CoverArtGlowDescription">הצג מסגרת זוהרת בצבע ההדגשה סביב עטיפת האלבום</system:String>
+    <system:String x:Key="CoverArtGlowTitle">זוהר עטיפת האלבום</system:String>
     <system:String x:Key="UseAlbumArtAccentColorDescription">חלק מרכיבי הממשק ישתמשו בצבע העטיפה במקום בצבע ערכת הנושא של המערכת</system:String>
     <system:String x:Key="UseAlbumArtAccentColorTitle">השתמש בעטיפה כצבע הדגשה</system:String>
     <system:String x:Key="UseCustomAccentColorDescription">משתמש בצבע הדגשה קבוע כאשר לא מתנגנת מוזיקה או כשהאפשרות כבויה</system:String>
@@ -390,7 +348,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="ManageLibrary_AddFolder">הוסף תיקייה</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFolder">החרג תיקייה</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFile">החרג קובץ</system:String>
-    <system:String x:Key="ManageLibrary_Close">סגור</system:String>
     <system:String x:Key="ManageLibrary_Title">ניהול ספרייה</system:String>
     <system:String x:Key="ManageLibrary_TabFolders">תיקיות במעקב</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">החרגות</system:String>
@@ -402,11 +359,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">זוהר רדיאלי שמדמה את האור שמגיע מהעטיפה.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">מעבר אור רך שעולה מלמטה.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">עטיפה מזוהה עם טשטוש מתון על פני כל המשטח.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowTitle">חלון אקרילי</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowDescription">מגדיר את השקיפות המקורית של מכל ה-flyout. הגדרה זו משפיעה רק על חלונות אמיתיים כמו הנגן הצף, Next Up ו-Lock Keys.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerk">מכל flyout שקוף למחצה</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">כאשר האפשרות פעילה, Windows מחיל Acrylic על המכל האמיתי של החלונית ומשלב את השקיפות שלו עם סגנון הרקע החזותי שנבחר. האטימות קובעת את עוצמת שכבת Acrylic. כאשר האפשרות כבויה, המכל חוזר ל־Mica;‏ HomePage, ExternalHomePage ו־TaskbarWindow שומרים ומרעננים את הרקע החזותי הרגיל.</system:String>
-    <system:String x:Key="Lib_LoadingLibrary">טוען ספרייה...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">צבע נבחר</system:String>
     <system:String x:Key="ColorPicker_QuickColors">צבעים מהירים</system:String>
     <system:String x:Key="ColorPicker_Cancel">ביטול</system:String>
@@ -420,9 +372,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="Playlist_EmptyMessage">רשימת ההשמעה ריקה ואי אפשר לשמור אותה.</system:String>
     <system:String x:Key="Settings_LoadConfigTitle">טען תצורה</system:String>
     <system:String x:Key="Settings_LoadConfigFilter">קובצי XML (*.xml)|*.xml|כל הקבצים (*.*)|*.*</system:String>
-    <system:String x:Key="TrackEdit_ErrorLoadFile">לא ניתן היה לטעון את הקובץ שנבחר.</system:String>
-    <system:String x:Key="TrackEdit_ErrorAnalyze">לא ניתן היה לנתח את קובץ השמע.</system:String>
-    <system:String x:Key="TrackEdit_ErrorUnexpected">אירעה שגיאה בלתי צפויה</system:String>
     <system:String x:Key="Color_Red">אדום</system:String>
     <system:String x:Key="Color_Orange">כתום</system:String>
     <system:String x:Key="Color_Yellow">צהוב</system:String>
@@ -447,19 +396,12 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="MillisecondsUnit">ms</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
     <system:String x:Key="App_ProductName">FluentFlyout</system:String>
-    <system:String x:Key="License_Processing">מעבד...</system:String>
-    <system:String x:Key="License_Success">הצלחה</system:String>
-    <system:String x:Key="License_PurchaseFailed">הרכישה נכשלה</system:String>
     <system:String x:Key="License_Error">שגיאה</system:String>
     <system:String x:Key="Queue_ChangesSaved">התור עודכן</system:String>
     <system:String x:Key="Queue_PlaylistLoaded">רשימת ההשמעה נטענה</system:String>
     <system:String x:Key="Queue_Cleared">התור נוקה</system:String>
     <system:String x:Key="Queue_TrackRemoved">הרצועה הוסרה מהתור</system:String>
     <system:String x:Key="Queue_TracksRemoved">הרצועות הוסרו מהתור</system:String>
-    <system:String x:Key="Track_UnknownAlbum">אלבום לא ידוע</system:String>
-    <system:String x:Key="Track_UnknownArtist">אמן לא ידוע</system:String>
-    <system:String x:Key="NowPlaying_NoTrack">לא מתנגנת שום רצועה</system:String>
-    <system:String x:Key="NowPlaying_SelectTrack">בחר רצועה מהספרייה</system:String>
     <system:String x:Key="Playlist_SummarySingleFormat">{0} שיר - {1}</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} שירים - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}ש {1}ד</system:String>
@@ -515,4 +457,12 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">יוצר תבניות פרקטל וקליידוסקופ סימטריות בהתבסס על עטיפת המוזיקה.</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusDescription">כוונן עד כמה פינות ווידג&apos;ט שורת המשימות מעוגלות או מרובעות (0 פיקסלים עד 20 פיקסלים)</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusTitle">רדיוס פינת ווידג&apos;ט</system:String>
+    <system:String x:Key="TargetFpsTitle">קצב פריימים יעד (FPS)</system:String>
+    <system:String x:Key="TargetFpsDescription">קצב רענון לאנימציות ולמציג הוויזואלי (ברירת מחדל: 60 FPS)</system:String>
+    <system:String x:Key="TargetFps_30">30 FPS</system:String>
+    <system:String x:Key="TargetFps_60">60 FPS (רגיל)</system:String>
+    <system:String x:Key="TargetFps_120">120 FPS</system:String>
+    <system:String x:Key="TargetFps_180">180 FPS</system:String>
+    <system:String x:Key="TargetFps_240">240 FPS</system:String>
+    <system:String x:Key="TargetFps_Unlimited">ללא הגבלה</system:String>
 </ResourceDictionary>

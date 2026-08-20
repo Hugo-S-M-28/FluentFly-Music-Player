@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Models;
 
 namespace FluentFlyoutWPF.Contracts;
@@ -26,6 +26,7 @@ public interface IPlaybackService : INotifyPropertyChanged
     bool CanGoNext { get; }
     bool CanGoPrevious { get; }
     LyricLine? CurrentLyricLine { get; }
+    int CurrentLyricIndex { get; }
     List<LyricLine> CurrentLyrics { get; }
 
     void AddToQueue(TrackModel track);
@@ -36,8 +37,10 @@ public interface IPlaybackService : INotifyPropertyChanged
     void MoveTracks(IReadOnlyList<int> oldIndices, int newIndex);
     void Play(TrackModel track);
     void PlayAtIndex(int index);
+    /// <summary>
+    /// Starts playback from an ordered, read-only queue snapshot.
+    /// </summary>
     void PlayQueue(IReadOnlyList<TrackModel> tracks, int startIndex);
-    void PlaySingle(TrackModel track, IReadOnlyList<TrackModel> visibleTracks);
     void RemoveFromQueue(TrackModel track);
     void Undo();
 

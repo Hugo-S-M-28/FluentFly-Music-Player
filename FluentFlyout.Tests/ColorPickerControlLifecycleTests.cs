@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Controls;
+using FluentFlyoutWPF.Views.Controls;
 using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using Xunit;

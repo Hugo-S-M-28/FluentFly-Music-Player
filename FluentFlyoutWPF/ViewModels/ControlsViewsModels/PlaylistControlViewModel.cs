@@ -1,17 +1,17 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using FluentFlyout.Classes;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Models.ControlsModels;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.ControlsModels;
+using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
@@ -32,7 +32,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
 
     public UserSettings Settings => _settingsService.Current;
     public IPlaybackService Playback => _playbackService;
+    public TrackModel? CurrentTrack => _playbackService.CurrentTrack;
+    public bool IsPlaying => _playbackService.IsPlaying;
     public PlaylistControlModel Model => _model;
+    public IMediaArtworkService ArtworkLoader { get; }
     public BulkObservableCollection<TrackModel> PlaylistItems => _model.PlaylistItems;
     public ICollectionView PlaylistView { get; }
 
@@ -61,7 +64,8 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
         IAppNavigationService navigationService,
         ISettingsService settingsService,
         IUiScheduler uiScheduler,
-        ILocalizationChangeService localizationChangeService)
+        ILocalizationChangeService localizationChangeService,
+        IMediaArtworkService artworkLoader)
     {
         _model = model;
         _playbackService = playbackService;
@@ -72,12 +76,27 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
         _navigationService = navigationService;
         _settingsService = settingsService;
         _uiScheduler = uiScheduler;
+        ArtworkLoader = artworkLoader;
+
+        _playbackService.PropertyChanged += OnPlaybackPropertyChanged;
 
         PlaylistView = CollectionViewSource.GetDefaultView(PlaylistItems);
         PlaylistView.Filter = FilterPlaylist;
 
         UndoBannerText = LocalizationManager.GetString("Queue_ChangesSaved");
         _localizationSubscription = localizationChangeService.Subscribe(this);
+    }
+
+    private void OnPlaybackPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IPlaybackService.CurrentTrack))
+        {
+            OnPropertyChanged(nameof(CurrentTrack));
+        }
+        else if (e.PropertyName == nameof(IPlaybackService.IsPlaying))
+        {
+            OnPropertyChanged(nameof(IsPlaying));
+        }
     }
 
     partial void OnSearchTextChanged(string value)
@@ -260,6 +279,7 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
 
     public void Dispose()
     {
+        _playbackService.PropertyChanged -= OnPlaybackPropertyChanged;
         _localizationSubscription.Dispose();
         _searchDebounceWork?.Dispose();
         _searchDebounceWork = null;
@@ -340,29 +360,11 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
 
         if (payload.MovedIndices != null)
         {
-            int newIndex = payload.TargetIndex ?? 0;
-            if (payload.MovedIndices.Count == 1)
-            {
-                int oldIndex = payload.MovedIndices[0];
-                var queue = _playbackService.CurrentQueue;
-                if (newIndex > queue.Count - 1)
-                {
-                    newIndex = queue.Count - 1;
-                }
-                if (newIndex < 0)
-                {
-                    newIndex = 0;
-                }
-
-                if (oldIndex != newIndex)
-                {
-                    _playbackService.MoveTrack(oldIndex, newIndex);
-                }
-            }
-            else
-            {
-                _playbackService.MoveTracks(payload.MovedIndices, newIndex);
-            }
+            int insertionIndex = Math.Clamp(
+                payload.TargetIndex ?? 0,
+                0,
+                _playbackService.CurrentQueue.Count);
+            _playbackService.MoveTracks(payload.MovedIndices, insertionIndex);
         }
     }
 

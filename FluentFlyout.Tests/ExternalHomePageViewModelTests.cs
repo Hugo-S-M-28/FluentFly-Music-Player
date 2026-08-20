@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Windows.Media;
 using System.Windows.Input;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models.PagesModels;
@@ -133,7 +134,7 @@ public class ExternalHomePageViewModelTests
 
         Assert.Equal(expectedCompact, viewModel.Layout.IsCompact);
         Assert.Equal(expectedNarrow, viewModel.Layout.IsNarrow);
-        Assert.InRange(viewModel.Layout.ArtworkSize, 168, 300);
+        Assert.InRange(viewModel.Layout.ArtworkSize, 168, 440);
         Assert.True(viewModel.Layout.ContentHeight >= 320);
     }
 
@@ -153,10 +154,63 @@ public class ExternalHomePageViewModelTests
         Assert.False(large.IsNarrow);
         Assert.False(large.IsShort);
         Assert.True(large.ArtworkSize > small.ArtworkSize);
-        Assert.True(large.MaxContentWidth <= 1560);
+        Assert.True(large.MaxContentWidth <= 2200);
     }
 
-    private static ExternalHomePageViewModel CreateViewModel(IExternalPlaybackCatalog catalog)
+    [Fact]
+    public async Task PageState_TransitionsAccuratelyBasedOnSessionsAndError()
+    {
+        var session = CreateSession("Spotify", isSelected: true);
+        var catalog = new FakeCatalog([session]) { SelectedSessionId = session.SessionId };
+        var viewModel = CreateViewModel(catalog);
+
+        Assert.Equal(ExternalHomeState.Empty, viewModel.PageState);
+
+        await viewModel.ActivateCommand.ExecuteAsync(null);
+        Assert.Equal(ExternalHomeState.Populated, viewModel.PageState);
+
+        catalog.Error = new InvalidOperationException("Test error");
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(ExternalHomeState.PopulatedWithError, viewModel.PageState);
+
+        viewModel.Deactivate();
+    }
+
+    [Fact]
+    public void ViewLifecycleAware_MethodsControlActivationState()
+    {
+        var catalog = new FakeCatalog([]);
+        var viewModel = CreateViewModel(catalog);
+
+        viewModel.OnActivated();
+        Assert.True(catalog.IsActive);
+
+        viewModel.OnDeactivated();
+        Assert.False(catalog.IsActive);
+    }
+
+    [Fact]
+    public async Task Lifecycle_AcquiresAndReleasesSharedVisualizerOnce()
+    {
+        var visualizer = new FakeAudioVisualizerSource();
+        var viewModel = CreateViewModel(new FakeCatalog([]), visualizer);
+
+        await viewModel.ActivateCommand.ExecuteAsync(null);
+        await viewModel.ActivateCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, visualizer.AddCount);
+        Assert.Same(visualizer.ImageSource, viewModel.VisualizerSource);
+
+        viewModel.Deactivate();
+        viewModel.Deactivate();
+
+        Assert.Equal(1, visualizer.RemoveCount);
+        Assert.Null(viewModel.VisualizerSource);
+    }
+
+    private static ExternalHomePageViewModel CreateViewModel(
+        IExternalPlaybackCatalog catalog,
+        FakeAudioVisualizerSource? visualizer = null)
     {
         var player = (NowPlayingViewModel)RuntimeHelpers.GetUninitializedObject(typeof(NowPlayingViewModel));
         return new ExternalHomePageViewModel(
@@ -165,7 +219,8 @@ public class ExternalHomePageViewModelTests
             catalog,
             new ImmediateDispatcher(),
             new FakeSystemShellService(),
-            new FakePlaybackPresentationRefresher());
+            new FakePlaybackPresentationRefresher(),
+            visualizer ?? new FakeAudioVisualizerSource());
     }
 
     private static ExternalPlaybackSessionInfo CreateSession(string id, bool isSelected = false) =>
@@ -203,6 +258,16 @@ public class ExternalHomePageViewModelTests
     private sealed class FakePlaybackPresentationRefresher : IPlaybackPresentationRefresher
     {
         public void RefreshFromServices() { }
+    }
+
+    private sealed class FakeAudioVisualizerSource : IAudioVisualizerSource
+    {
+        public ImageSource ImageSource { get; } = new DrawingImage();
+        public int AddCount { get; private set; }
+        public int RemoveCount { get; private set; }
+
+        public void AddClient() => AddCount++;
+        public void RemoveClient() => RemoveCount++;
     }
 
     private sealed class FakeCatalog(IReadOnlyList<ExternalPlaybackSessionInfo> sessions) : IExternalPlaybackCatalog

@@ -1,5 +1,5 @@
 using FluentFlyoutWPF.ViewModels;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using System.IO;
 using System.Xml.Linq;
 using System.Xml.Serialization;

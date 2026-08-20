@@ -1,5 +1,5 @@
 <Page
-    x:Class="FluentFlyoutWPF.Pages.AdvancedPage"
+    x:Class="FluentFlyoutWPF.Views.Pages.AdvancedPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -15,10 +15,6 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     d:Background="White"
     x:Name="PageRoot">
-
-    <Page.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
-    </Page.Resources>
 
     <Grid>
         <ScrollViewer x:Name="PageScrollViewer"
@@ -99,36 +95,38 @@
                                     <ComboBoxItem Content="{DynamicResource EasingCubic}"/>
                                 </ComboBox>
                             </ui:CardControl>
+                            <ui:CardControl Icon="{ui:SymbolIcon Tv24}"
+                                            Margin="0,0,0,3">
+                                <ui:CardControl.Header>
+                                    <StackPanel Orientation="Vertical">
+                                        <TextBlock Text="{DynamicResource TargetFpsTitle}"
+                                                   FontSize="14"
+                                                   FontWeight="Regular"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource TargetFpsDescription}"
+                                                   FontSize="12"
+                                                   Opacity="0.5"/>
+                                    </StackPanel>
+                                </ui:CardControl.Header>
+                                <ComboBox Name="TargetFpsComboBox"
+                                          SelectedIndex="{Binding TargetFpsIndex, Mode=TwoWay}"
+                                          Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}}">
+                                    <ComboBoxItem Content="{DynamicResource TargetFps_30}"/>
+                                    <ComboBoxItem Content="{DynamicResource TargetFps_60}"/>
+                                    <ComboBoxItem Content="{DynamicResource TargetFps_120}"/>
+                                    <ComboBoxItem Content="{DynamicResource TargetFps_180}"/>
+                                    <ComboBoxItem Content="{DynamicResource TargetFps_240}"/>
+                                    <ComboBoxItem Content="{DynamicResource TargetFps_Unlimited}"/>
+                                </ComboBox>
+                            </ui:CardControl>
                             <ui:InfoBar Title="{DynamicResource NativeExperienceInfo}"
                                         IsOpen="True"
                                         Severity="Informational"
                                         IsClosable="False"/>
                         </StackPanel>
                     </ui:CardExpander>
-                    <ui:CardControl Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
-                                    Margin="0,0,0,16">
-                        <ui:CardControl.Header>
-                            <StackPanel Orientation="Vertical">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{DynamicResource LegacyTaskbarWidthTitle}"
-                                               FontSize="14"
-                                               FontWeight="Regular"
-                                               VerticalAlignment="Center"/>
-                                    <ui:InfoBadge Value="{DynamicResource General_NewLabel}"
-                                                  FontWeight="Medium"
-                                                  FontSize="10"
-                                                  Margin="2,-2,0,-2"
-                                                  Severity="Success"/>
-                                </StackPanel>
-                                <TextBlock Text="{DynamicResource LegacyTaskbarWidthDescription}"
-                                           FontSize="12"
-                                           Opacity="0.5"/>
-                            </StackPanel>
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <controls:ToggleSwitch IsChecked="{Binding LegacyTaskbarWidthEnabled, Mode=TwoWay}"/>
-                        </StackPanel>
-                    </ui:CardControl>
+
+
 
                     <!-- Developer Mode & Diagnostics Section (Only available in Development/Debug builds) -->
                     <StackPanel Visibility="{Binding DataContext.IsDevelopmentBuild, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">

@@ -5,10 +5,10 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using FluentFlyoutWPF.Classes.Behaviors;
-using FluentFlyoutWPF.Classes.Coordinators;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Behaviors;
+using FluentFlyoutWPF.Services.Coordinators;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
 using MicaWPF.Core.Extensions;
@@ -29,7 +29,6 @@ namespace FluentFlyoutWPF.Contracts
 
         void Hide();
         void SetVisible();
-        void SetRightToLeft(bool isRightToLeft);
         void EnableBackdrop();
         void EnsureTopmost();
         void OpenAnimated();
@@ -56,6 +55,7 @@ namespace FluentFlyoutWPF.Services
         private readonly MouseEventHandler _pointerEnteredHandler;
         private readonly EventHandler _closedHandler;
         private readonly RoutedNotifyIconEvent _trayLeftClickHandler;
+        private System.Windows.Threading.DispatcherTimer? _suspendTimer;
         private bool _disposed;
 
         public MainWindowHost(
@@ -101,10 +101,6 @@ namespace FluentFlyoutWPF.Services
 
         public void Hide() => _window.Hide();
         public void SetVisible() => _window.Visibility = Visibility.Visible;
-        public void SetRightToLeft(bool isRightToLeft) =>
-            _window.FlowDirection = isRightToLeft
-                ? FlowDirection.RightToLeft
-                : FlowDirection.LeftToRight;
         public void EnableBackdrop() => _window.EnableBackdrop();
         public void EnsureTopmost() => WindowHelper.SetTopmost(_window);
         public void OpenAnimated() => SuspendSizeAnimation(_animationService.GetDuration(), () => _animationService.Open(_window));
@@ -124,19 +120,23 @@ namespace FluentFlyoutWPF.Services
             }
             finally
             {
-                // Re-enable after the animation has had time to complete. The
-                // DispatcherTimer is bound to the UI thread, so we don't have to
-                // worry about re-entrancy.
-                var timer = new System.Windows.Threading.DispatcherTimer
+                // Re-enable after the animation has had time to complete.
+                if (_suspendTimer == null)
                 {
-                    Interval = TimeSpan.FromMilliseconds(durationMs)
-                };
-                timer.Tick += (_, _) =>
+                    _suspendTimer = new System.Windows.Threading.DispatcherTimer();
+                    _suspendTimer.Tick += (_, _) =>
+                    {
+                        _suspendTimer.Stop();
+                        AnimatedWindowHeightBehavior.SetIsSuspended(_window, false);
+                    };
+                }
+                else
                 {
-                    timer.Stop();
-                    AnimatedWindowHeightBehavior.SetIsSuspended(_window, false);
-                };
-                timer.Start();
+                    _suspendTimer.Stop();
+                }
+
+                _suspendTimer.Interval = TimeSpan.FromMilliseconds(durationMs);
+                _suspendTimer.Start();
             }
         }
         public void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers) =>
@@ -150,7 +150,6 @@ namespace FluentFlyoutWPF.Services
         public void Invoke(Action action) => _window.Dispatcher.Invoke(action);
         public void InvokeAsync(Action action) => _ = _window.Dispatcher.InvokeAsync(action);
         public void InvokeAsync(Func<Task> action) => _ = _window.Dispatcher.InvokeAsync(action);
-
         public void Dispose()
         {
             if (_disposed)
@@ -159,6 +158,7 @@ namespace FluentFlyoutWPF.Services
             }
 
             _disposed = true;
+            _suspendTimer?.Stop();
             _window.Loaded -= _loadedHandler;
             _window.MouseEnter -= _pointerEnteredHandler;
             _window.Closed -= _closedHandler;

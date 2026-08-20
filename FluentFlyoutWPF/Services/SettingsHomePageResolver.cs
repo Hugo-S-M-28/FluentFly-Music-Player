@@ -1,5 +1,5 @@
 using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Pages;
+using FluentFlyoutWPF.Views.Pages;
 
 namespace FluentFlyoutWPF.Services;
 

@@ -1,0 +1,334 @@
+<UserControl x:Class="FluentFlyoutWPF.Views.Controls.LibraryAppearanceControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:FluentFlyoutWPF.Views.Controls"
+             xmlns:models="clr-namespace:FluentFlyoutWPF.Models.PagesModels"
+             xmlns:converters="clr-namespace:FluentFlyoutWPF.Helpers.Converters"
+             xmlns:controlsViewModels="clr-namespace:FluentFlyoutWPF.ViewModels.ControlsViewsModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance controlsViewModels:LibraryAppearanceControlViewModel}"
+             x:Name="RootControl"
+             MinWidth="280"
+             Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+
+    <UserControl.Resources>
+        <!-- Convertidores necesarios -->
+        <converters:DoubleToCornerRadiusConverter x:Key="DoubleToCornerRadiusConverter"/>
+        <converters:LibraryAppearancePreviewValueConverter x:Key="PreviewValueConverter"/>
+        <converters:LibraryAppearanceIsModifiedConverter x:Key="AppearanceIsModifiedConverter"/>
+
+        <!-- Estilos internos para reutilización -->
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+
+        <Style x:Key="SliderLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="RuleTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        </Style>
+
+        <Style x:Key="RuleDescriptionStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="Margin" Value="0,1,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <Style x:Key="ValueBadgeStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Estilo principal del control -->
+        <Style TargetType="{x:Type controls:LibraryAppearanceControl}">
+            <Setter Property="MinWidth" Value="280"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type controls:LibraryAppearanceControl}">
+                        <StackPanel>
+
+                            <!-- Cabecera con título y botón Restablecer -->
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource LibraryAppearanceSectionTitle}"
+                                               FontSize="16"
+                                               FontWeight="SemiBold"/>
+                                    <TextBlock Text="{DynamicResource Lib_PreviewDescription}"
+                                               FontSize="12"
+                                               Opacity="0.7"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <ui:Button Grid.Column="1"
+                                           Icon="{ui:SymbolIcon ArrowCounterclockwise20}"
+                                           Appearance="Transparent"
+                                           Padding="8,5"
+                                           Content="{DynamicResource Lib_ResetAppearance}"
+                                           Command="{Binding ResetCommand, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ui:Button.IsEnabled>
+                                        <MultiBinding Converter="{StaticResource AppearanceIsModifiedConverter}">
+                                            <Binding Path="GridItemSize" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                            <Binding Path="TrackIconSize" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                            <Binding Path="CornerRadius" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                        </MultiBinding>
+                                    </ui:Button.IsEnabled>
+                                </ui:Button>
+                            </Grid>
+
+                            <!-- Previsualización interactiva -->
+                            <Border x:Name="PreviewHost"
+                                    Style="{StaticResource CardStyle}"
+                                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                    Padding="16"
+                                    MinHeight="140">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Cuadrícula de álbumes (izquierda) -->
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border Width="{Binding GridItemSize, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource PreviewValueConverter}, ConverterParameter=Grid}"
+                                                Height="{Binding GridItemSize, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource PreviewValueConverter}, ConverterParameter=Grid}"
+                                                CornerRadius="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource PreviewValueConverter}, ConverterParameter=Corner}"
+                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                ClipToBounds="True">
+                                            <Grid>
+                                                <Rectangle Opacity="0.72">
+                                                    <Rectangle.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="{DynamicResource SystemAccentColor}" Offset="0"/>
+                                                            <GradientStop Color="#622080" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Rectangle.Fill>
+                                                </Rectangle>
+                                                <ui:SymbolIcon Symbol="Album24"
+                                                               Foreground="White"
+                                                               FontSize="28"/>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock Text="{DynamicResource Lib_Albums}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Margin="0,6,0,0"/>
+                                    </StackPanel>
+
+                                    <!-- Lista de canciones (derecha) -->
+                                    <Border Grid.Column="2"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource PreviewValueConverter}, ConverterParameter=Corner}"
+                                            Padding="10"
+                                            VerticalAlignment="Center">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <!-- Icono de la canción -->
+                                            <Border Width="{Binding TrackIconSize, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource PreviewValueConverter}, ConverterParameter=Track}"
+                                                    Height="{Binding TrackIconSize, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource PreviewValueConverter}, ConverterParameter=Track}"
+                                                    CornerRadius="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource PreviewValueConverter}, ConverterParameter=Corner}"
+                                                    Background="{DynamicResource ControlFillColorTertiaryBrush}"
+                                                    ClipToBounds="True">
+                                                <ui:SymbolIcon Symbol="MusicNote124" Opacity="0.6"/>
+                                            </Border>
+                                            <!-- Detalles de la canción -->
+                                            <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{DynamicResource Lib_Songs}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"/>
+                                                <Border Height="4"
+                                                        Width="96"
+                                                        CornerRadius="2"
+                                                        Background="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Opacity="0.3"
+                                                        HorizontalAlignment="Left"
+                                                        Margin="0,6,0,0"/>
+                                            </StackPanel>
+                                            <!-- Duración -->
+                                            <TextBlock Grid.Column="2"
+                                                       Text="3:42"
+                                                       FontSize="11"
+                                                       Opacity="0.6"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <!-- Control: Tamaño de cuadrícula -->
+                            <Border Style="{StaticResource CardStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource LibraryGridSizeTitle}" Style="{StaticResource RuleTitleStyle}"/>
+                                        <TextBlock Text="{DynamicResource LibraryGridSizeDescription}" Style="{StaticResource RuleDescriptionStyle}"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource ValueBadgeStyle}">
+                                        <TextBlock Text="{Binding GridItemSize, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:F0} px'}"
+                                                   FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                    </Border>
+
+                                    <Grid Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Lib_SizeSmall}" Style="{StaticResource SliderLabelStyle}" Margin="0,0,8,0"/>
+                                        <Slider Grid.Column="1"
+                                                Minimum="{x:Static models:LibraryAppearanceRules.MinimumGridItemSize}"
+                                                Maximum="{x:Static models:LibraryAppearanceRules.MaximumGridItemSize}"
+                                                Value="{Binding GridItemSize, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                TickFrequency="{x:Static models:LibraryAppearanceRules.GridItemSizeStep}"
+                                                SmallChange="{x:Static models:LibraryAppearanceRules.GridItemSizeStep}"
+                                                LargeChange="20"
+                                                IsSnapToTickEnabled="True"
+                                                ToolTip="{Binding GridItemSize, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:F0} px'}"/>
+                                        <TextBlock Grid.Column="2" Text="{DynamicResource Lib_SizeLarge}" Style="{StaticResource SliderLabelStyle}" Margin="8,0,0,0"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Control: Tamaño de iconos de pista -->
+                            <Border Style="{StaticResource CardStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource LibraryTrackIconSizeTitle}" Style="{StaticResource RuleTitleStyle}"/>
+                                        <TextBlock Text="{DynamicResource LibraryTrackIconSizeDescription}" Style="{StaticResource RuleDescriptionStyle}"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource ValueBadgeStyle}">
+                                        <TextBlock Text="{Binding TrackIconSize, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:F0} px'}"
+                                                   FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                    </Border>
+
+                                    <Grid Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Lib_SizeSmall}" Style="{StaticResource SliderLabelStyle}" Margin="0,0,8,0"/>
+                                        <Slider Grid.Column="1"
+                                                Minimum="{x:Static models:LibraryAppearanceRules.MinimumTrackIconSize}"
+                                                Maximum="{x:Static models:LibraryAppearanceRules.MaximumTrackIconSize}"
+                                                Value="{Binding TrackIconSize, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                TickFrequency="{x:Static models:LibraryAppearanceRules.TrackIconSizeStep}"
+                                                SmallChange="{x:Static models:LibraryAppearanceRules.TrackIconSizeStep}"
+                                                LargeChange="8"
+                                                IsSnapToTickEnabled="True"
+                                                ToolTip="{Binding TrackIconSize, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:F0} px'}"/>
+                                        <TextBlock Grid.Column="2" Text="{DynamicResource Lib_SizeLarge}" Style="{StaticResource SliderLabelStyle}" Margin="8,0,0,0"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Control: Redondeo de esquinas -->
+                            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,0">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Lib_CornerRadiusTitle}" Style="{StaticResource RuleTitleStyle}"/>
+                                        <TextBlock Text="{DynamicResource Lib_CornerRadiusDescription}" Style="{StaticResource RuleDescriptionStyle}"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource ValueBadgeStyle}">
+                                        <TextBlock Text="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:F0} px'}"
+                                                   FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                    </Border>
+
+                                    <Grid Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <!-- Ejemplo de esquina cuadrada -->
+                                        <Border Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                BorderBrush="{DynamicResource TextFillColorSecondaryBrush}" BorderThickness="1"/>
+                                        <Slider Grid.Column="1"
+                                                Minimum="{x:Static models:LibraryAppearanceRules.MinimumCornerRadius}"
+                                                Maximum="{x:Static models:LibraryAppearanceRules.MaximumCornerRadius}"
+                                                Value="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                TickFrequency="{x:Static models:LibraryAppearanceRules.CornerRadiusStep}"
+                                                SmallChange="{x:Static models:LibraryAppearanceRules.CornerRadiusStep}"
+                                                LargeChange="4"
+                                                IsSnapToTickEnabled="True"
+                                                ToolTip="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:F0} px'}"/>
+                                        <!-- Ejemplo de esquina redondeada -->
+                                        <Border Grid.Column="2" Width="12" Height="12" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                BorderBrush="{DynamicResource TextFillColorSecondaryBrush}" BorderThickness="1"
+                                                CornerRadius="5"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- El contenido del UserControl está vacío porque el Template lo define todo -->
+</UserControl>

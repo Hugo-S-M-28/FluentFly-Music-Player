@@ -9,8 +9,9 @@
     xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
     xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
-    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Classes.Behaviors"
-    xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils"
+    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
+    xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
+    xmlns:services="clr-namespace:FluentFlyoutWPF.Services"
     Height="{Binding LayoutState.WindowHeight, Mode=OneWay}"
     Width="{Binding LayoutState.WindowWidth, Mode=OneWay}"
     Top="-9999"
@@ -18,10 +19,14 @@
     ShowInTaskbar="False"
     ResizeMode="NoResize"
     ChangeTitleColorWhenInactive="False"
+    UseLayoutRounding="True"
+    SnapsToDevicePixels="True"
+    RenderOptions.BitmapScalingMode="LowQuality"
+    RenderOptions.ClearTypeHint="Enabled"
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="{Binding Settings.FontFamily}"
-    FlowDirection="{Binding Settings.FlowDirection}"
+    FlowDirection="{Binding Settings.FlowDirection, Mode=OneWay, Converter={StaticResource LayoutFlowDirectionConverter}}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Icon="/Resources/FluentFlyout2.ico"
     behaviors:AnimatedWindowHeightBehavior.IsEnabled="True"
@@ -91,7 +96,7 @@
 
         <Grid>
             <Image x:Name="BackgroundImageBackground"
-                   Stretch="{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
+                   Stretch="{x:Static services:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
                    IsHitTestVisible="False"
                    HorizontalAlignment="Stretch"
                    VerticalAlignment="Stretch"
@@ -112,32 +117,48 @@
                             Orientation="Horizontal"
                             Margin="{Binding LayoutState.OuterPanelMargin}">
 
-                    <Border Name="SongImageBorder"
-                            CornerRadius="6"
-                            BorderThickness="1"
-                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                            Width="{Binding LayoutState.AlbumArtSize}"
-                            Height="{Binding LayoutState.AlbumArtSize}"
-                            Margin="0"
-                            ClipToBounds="False">
-                        <Border.Effect>
-                            <DropShadowEffect x:Name="SongImageGlow"
-                                              BlurRadius="15"
-                                              ShadowDepth="0"
-                                              Opacity="0"
-                                              Color="#FFFFFFFF"/>
-                        </Border.Effect>
-                        <ui:SymbolIcon Name="SongImagePlaceholder"
-                                       Symbol="MusicNote220"
-                                       FontSize="40"
-                                       Filled="True"
-                                       Visibility="{Binding NowPlaying.CoverImage, Converter={StaticResource NullToVisibleConverter}}"/>
-                        <Border.Background>
-                            <ImageBrush x:Name="SongImage"
-                                        ImageSource="{Binding NowPlaying.CoverImage}"
-                                        Stretch="UniformToFill"/>
-                        </Border.Background>
-                    </Border>
+                    <Grid Width="{Binding LayoutState.AlbumArtSize}"
+                          Height="{Binding LayoutState.AlbumArtSize}"
+                          VerticalAlignment="Center">
+                        <!-- Accent Glow layer for Flyout Cover Art -->
+                        <Grid x:Name="FlyoutCoverGlow"
+                              IsHitTestVisible="False"
+                              Visibility="{Binding Settings.CoverArtGlowEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
+                            <Border x:Name="FlyoutCoverGlowAmbient"
+                                    Margin="1"
+                                    CornerRadius="6"
+                                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="2"
+                                    CacheMode="BitmapCache"
+                                    Effect="{StaticResource FlyoutCoverArtGlowAmbientEffect}"/>
+                            <Border x:Name="FlyoutCoverGlowCore"
+                                    CornerRadius="6"
+                                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="3"
+                                    CacheMode="BitmapCache"
+                                    Effect="{StaticResource FlyoutCoverArtGlowCoreEffect}"/>
+                        </Grid>
+
+                        <Border Name="SongImageBorder"
+                                CornerRadius="6"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                Width="{Binding LayoutState.AlbumArtSize}"
+                                Height="{Binding LayoutState.AlbumArtSize}"
+                                Margin="0"
+                                ClipToBounds="True">
+                            <ui:SymbolIcon Name="SongImagePlaceholder"
+                                           Symbol="MusicNote220"
+                                           FontSize="40"
+                                           Filled="True"
+                                           Visibility="{Binding NowPlaying.CoverImage, Converter={StaticResource NullToVisibleConverter}}"/>
+                            <Border.Background>
+                                <ImageBrush x:Name="SongImage"
+                                            ImageSource="{Binding NowPlaying.CoverImage}"
+                                            Stretch="UniformToFill"/>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
 
                     <Grid Name="BodyGrid"
                           Width="{Binding LayoutState.BodyWidth}"

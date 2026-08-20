@@ -2,7 +2,8 @@ using System;
 using System.Reflection;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Services;
 using Xunit;
 
 namespace FluentFlyout.Tests;
@@ -375,7 +376,7 @@ public class MediaBackdropStyleServiceTests
 
         Assert.NotSame(source, result);
         var root = Assert.IsType<DrawingGroup>(result.Drawing);
-        Assert.Equal(5, root.Children.Count);
+        Assert.Equal(4, root.Children.Count);
 
         ImageSource? cached =
             MediaBackdropStyleService.CreateBackdropImageSource(

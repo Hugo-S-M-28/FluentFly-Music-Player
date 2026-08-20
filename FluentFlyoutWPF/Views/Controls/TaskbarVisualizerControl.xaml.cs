@@ -1,6 +1,6 @@
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
-using FluentFlyoutWPF.Classes.Behaviors;
+using FluentFlyoutWPF.Behaviors;
 using System.ComponentModel;
 using MicaWPF.Core.Enums;
 using MicaWPF.Core.Helpers;
@@ -12,7 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 
-namespace FluentFlyout.Controls;
+namespace FluentFlyoutWPF.Views.Controls;
 
 /// <summary>
 /// Interaction logic for TaskbarVisualizerControl.xaml

@@ -4,7 +4,7 @@ using System.Windows.Input;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using Wpf.Ui.Controls;
 
-namespace FluentFlyoutWPF.Windows;
+namespace FluentFlyoutWPF.Views.Windows;
 
 public partial class EditTrackWindow : FluentWindow
 {

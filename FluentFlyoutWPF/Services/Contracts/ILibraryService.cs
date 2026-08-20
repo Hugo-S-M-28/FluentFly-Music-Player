@@ -8,9 +8,13 @@ public interface ILibraryService
     IReadOnlyList<LibraryAlbum> Albums { get; }
     IReadOnlyList<LibraryArtist> Artists { get; }
     event EventHandler<TrackModel>? TrackMetadataUpdated;
+    event EventHandler<TrackModel>? TrackLyricsUpdated;
+    event EventHandler<TrackModel>? TrackPlayCountUpdated;
     Task InitializeAsync();
     Task ScanLibraryAsync();
     void CleanAndRefreshLibrary() { }
+    TrackModel ExtractMetadata(string filePath);
+    void RecordPlayback(TrackModel track);
     Task<bool> UpdateTrackMetadataAsync(
         TrackModel track,
         string title,
@@ -20,7 +24,7 @@ public interface ILibraryService
         string genre,
         int trackNumber = 0,
         string? albumArtPath = null) => Task.FromResult(false);
+    BitmapImage? GetAlbumArt(TrackModel? track, int decodeWidth = 0);
     Task<bool> UpdateTrackLyricsAsync(TrackModel track, string lyrics) =>
         Task.FromResult(false);
-    System.Windows.Media.Imaging.BitmapImage? GetAlbumArt(TrackModel track, int size);
 }

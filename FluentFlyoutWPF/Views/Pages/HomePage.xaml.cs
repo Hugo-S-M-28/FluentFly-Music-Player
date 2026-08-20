@@ -1,17 +1,24 @@
 using System.Windows;
 using System.Windows.Controls;
+using FluentFlyoutWPF.Behaviors;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
-namespace FluentFlyoutWPF.Pages;
+namespace FluentFlyoutWPF.Views.Pages;
 
 public partial class HomePage : Page
 {
     public HomePageViewModel ViewModel { get; }
 
-    public HomePage(HomePageViewModel viewModel)
+    public HomePage(
+        HomePageViewModel viewModel,
+        IAudioSpectrumSource spectrumSource,
+        IAlchemyFrameScheduler frameScheduler)
     {
         ViewModel = viewModel;
         InitializeComponent();
+        MediaBackdropBehavior.SetSpectrumSource(BackgroundBlurImage, spectrumSource);
+        MediaBackdropBehavior.SetFrameScheduler(BackgroundBlurImage, frameScheduler);
         DataContext = ViewModel;
     }
 

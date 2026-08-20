@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.ControlsModels;
 using System.Windows;

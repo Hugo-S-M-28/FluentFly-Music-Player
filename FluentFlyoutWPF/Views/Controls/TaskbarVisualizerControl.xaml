@@ -1,5 +1,5 @@
 <UserControl
-    x:Class="FluentFlyout.Controls.TaskbarVisualizerControl"
+    x:Class="FluentFlyoutWPF.Views.Controls.TaskbarVisualizerControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.expression/blend/2008"
@@ -11,6 +11,10 @@
     d:DataContext="{d:DesignInstance viewModels:TaskbarVisualizerControlViewModel, IsDesignTimeCreatable=False}"
     Height="40"
     Width="84"
+    UseLayoutRounding="True"
+    SnapsToDevicePixels="True"
+    RenderOptions.BitmapScalingMode="LowQuality"
+    RenderOptions.ClearTypeHint="Enabled"
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="Segoe UI Variable, Microsoft YaHei, Microsoft JhengHei, MS Gothic"

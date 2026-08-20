@@ -3,21 +3,34 @@ using System.Diagnostics;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.Services;
 using System.Windows;
+using System.Windows.Media;
 using Wpf.Ui.Controls;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
-public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
+public enum ExternalHomeState
+{
+    Loading,
+    Error,
+    Empty,
+    Populated,
+    PopulatedWithError
+}
+
+public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycleAware, IDisposable
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IExternalPlaybackCatalog _catalog;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly ISystemShellService _systemShellService;
     private readonly IPlaybackPresentationRefresher _playbackPresentationRefresher;
+    private readonly IAudioVisualizerSource _visualizer;
     private CancellationTokenSource? _refreshCts;
     private bool _isActive;
     private bool _isApplyingCatalogState;
@@ -28,7 +41,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
         IExternalPlaybackCatalog catalog,
         IUiDispatcher uiDispatcher,
         ISystemShellService systemShellService,
-        IPlaybackPresentationRefresher playbackPresentationRefresher)
+        IPlaybackPresentationRefresher playbackPresentationRefresher,
+        IAudioVisualizerSource visualizer)
     {
         Model = model;
         Player = player;
@@ -36,12 +50,14 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
         _uiDispatcher = uiDispatcher;
         _systemShellService = systemShellService;
         _playbackPresentationRefresher = playbackPresentationRefresher;
+        _visualizer = visualizer;
         Layout = ProjectLayout(Model.CalculateLayout(1200, 800));
+        UpdatePageState();
     }
 
     public ExternalHomePageModel Model { get; }
     public NowPlayingViewModel Player { get; }
-    public ObservableCollection<ExternalPlaybackSessionInfo> Applications { get; } = [];
+    public BulkObservableCollection<ExternalPlaybackSessionInfo> Applications { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedSession))]
@@ -67,6 +83,9 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
     private bool hasLoadError;
 
     [ObservableProperty]
+    private ExternalHomeState pageState = ExternalHomeState.Loading;
+
+    [ObservableProperty]
     private bool isManualSelectionActive;
 
     [ObservableProperty]
@@ -75,6 +94,9 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ExternalHomePageLayout layout;
 
+    [ObservableProperty]
+    private ImageSource? visualizerSource;
+
     public bool HasSelectedSession => SelectedSession is not null;
     public bool ShowEmptyState => !HasSessions && !IsLoading && !HasLoadError;
     public bool ShowInitialLoadingState => !HasSessions && IsLoading;
@@ -82,6 +104,28 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
     public bool ShowLoadErrorBanner => HasSessions && HasLoadError;
 
     public ObservableCollection<SuggestedAppPresentation> SuggestedApps { get; } = [];
+
+    partial void OnHasSessionsChanged(bool value) => UpdatePageState();
+    partial void OnIsLoadingChanged(bool value) => UpdatePageState();
+    partial void OnHasLoadErrorChanged(bool value) => UpdatePageState();
+
+    private void UpdatePageState()
+    {
+        if (IsLoading && !HasSessions)
+            PageState = ExternalHomeState.Loading;
+        else if (HasLoadError && !HasSessions)
+            PageState = ExternalHomeState.Error;
+        else if (!HasSessions)
+            PageState = ExternalHomeState.Empty;
+        else if (HasLoadError)
+            PageState = ExternalHomeState.PopulatedWithError;
+        else
+            PageState = ExternalHomeState.Populated;
+    }
+
+    public void OnActivated() => Activate();
+    public void OnDeactivated() => Deactivate();
+    public void OnClosed() => Deactivate();
 
     public void UpdateLayout(double availableWidth, double availableHeight)
     {
@@ -100,9 +144,7 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
         ToGridLength(state.SessionRowDefinitionHeight),
         state.PagePadding,
         ToThickness(state.PageMargin),
-        state.LayoutGap,
         state.ArtworkSize,
-        state.CardPadding,
         ToThickness(state.CardPaddingThickness),
         state.HeaderIconSize,
         state.HeaderTitleSize,
@@ -163,6 +205,11 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
         }
     }
 
+    public void Activate()
+    {
+        _ = ActivateAsync();
+    }
+
     [RelayCommand]
     private Task ActivateAsync()
     {
@@ -172,6 +219,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
             _catalog.SessionsChanged += OnCatalogChanged;
             _catalog.SelectedSessionChanged += OnCatalogChanged;
             _isActive = true;
+            _visualizer.AddClient();
+            VisualizerSource = _visualizer.ImageSource;
         }
 
         return RefreshSafelyAsync();
@@ -181,7 +230,7 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
     private Task RefreshAsync() => RefreshSafelyAsync();
 
     [RelayCommand]
-    private void Deactivate()
+    public void Deactivate()
     {
         if (!_isActive)
         {
@@ -191,6 +240,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
         _catalog.SessionsChanged -= OnCatalogChanged;
         _catalog.SelectedSessionChanged -= OnCatalogChanged;
         _catalog.Deactivate();
+        _visualizer.RemoveClient();
+        VisualizerSource = null;
         _isActive = false;
         Interlocked.Exchange(ref _refreshCts, null)?.Cancel();
         _uiDispatcher.Invoke(() => IsLoading = false);
@@ -377,13 +428,16 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
                 new SuggestedAppModel("YouTube Music", "https://music.youtube.com", SuggestedAppIconKind.Web)));
         }
 
-        // 4. Windows Media Player
-        bool isWmpRunning = Applications.Any(a => 
-            a.ApplicationName.Contains("Media Player", StringComparison.OrdinalIgnoreCase) || 
+        // 4. Windows Media Player (clásico wmplayer.exe, ZuneMusic, y WMP moderno Win11)
+        bool isWmpRunning = Applications.Any(a =>
+            a.ApplicationName.Contains("Media Player", StringComparison.OrdinalIgnoreCase) ||
             a.ApplicationName.Contains("Reproductor", StringComparison.OrdinalIgnoreCase) ||
             a.ApplicationName.Contains("ZuneMusic", StringComparison.OrdinalIgnoreCase) ||
+            a.ApplicationName.Contains("wmplayer", StringComparison.OrdinalIgnoreCase) ||
             a.SessionId.Contains("wmplayer", StringComparison.OrdinalIgnoreCase) ||
-            a.SessionId.Contains("ZuneMusic", StringComparison.OrdinalIgnoreCase));
+            a.SessionId.Contains("ZuneMusic", StringComparison.OrdinalIgnoreCase) ||
+            a.SessionId.Contains("Windows.MediaPlayer", StringComparison.OrdinalIgnoreCase))
+            || IsProcessRunning("wmplayer");
         if (!isWmpRunning)
         {
             suggestions.Add(CreateSuggestion(
@@ -412,6 +466,24 @@ public partial class ExternalHomePageViewModel : ObservableObject, IDisposable
                 _ => SymbolRegular.Play24
             });
 
+    private static bool IsProcessRunning(string processName)
+    {
+        try
+        {
+            var processes = Process.GetProcessesByName(processName);
+            bool isRunning = processes.Length > 0;
+            foreach (var p in processes)
+            {
+                p.Dispose();
+            }
+            return isRunning;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public void Dispose()
     {
         Deactivate();
@@ -437,9 +509,7 @@ public sealed record ExternalHomePageLayout(
     GridLength SessionRowDefinitionHeight,
     double PagePadding,
     Thickness PageMargin,
-    double LayoutGap,
     double ArtworkSize,
-    double CardPadding,
     Thickness CardPaddingThickness,
     double HeaderIconSize,
     double HeaderTitleSize,

@@ -2,12 +2,23 @@ using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.Models.WindowsModels;
+using FluentFlyoutWPF.ViewModels.PagesViewsModels;
+using FluentFlyoutWPF.Services.Coordinators;
 using Xunit;
 
 namespace FluentFlyout.Tests;
 
 public sealed class PresentationModelPolicyTests
 {
+    [Theory]
+    [InlineData(nameof(UserSettings.TaskbarVisualizerHasContent))]
+    [InlineData(nameof(UserSettings.TaskbarVisualizerCurrentLevel))]
+    [InlineData(nameof(UserSettings.TaskbarVisualizerCalibratedLevel))]
+    public void VisualizerRuntimeTelemetry_IsNotPersistedAsASetting(string propertyName)
+    {
+        Assert.True(SettingsChangeCoordinator.IsRuntimeOnlyProperty(propertyName));
+    }
+
     [Theory]
     [InlineData(0, 20)]
     [InlineData(1, 450)]
@@ -111,7 +122,7 @@ public sealed class PresentationModelPolicyTests
     [Fact]
     public void EqualizerAndSettingsLimitsClampImportedOutOfRangeValues()
     {
-        var equalizer = new EqualizerWindowModel();
+        var equalizer = new AudioEffectsSettingsWindowModel();
         var visualizer = new TaskbarVisualizerPageModel();
         var settings = new UserSettings
         {
@@ -124,5 +135,84 @@ public sealed class PresentationModelPolicyTests
         Assert.Equal(equalizer.MaxGain, equalizer.NormalizeGain(float.PositiveInfinity));
         Assert.Equal(visualizer.MinimumBarCount, settings.TaskbarVisualizerBarCount);
         Assert.Equal(new LibraryPageModel().MaximumGridItemSize, settings.LibraryGridItemSize);
+    }
+
+    [Fact]
+    public void LibraryAppearanceRules_AreSharedAndResetAllAppearanceValues()
+    {
+        var library = new LibraryPageModel();
+        var system = new SystemPageModel();
+        var settings = new UserSettings
+        {
+            LibraryGridItemSize = 220,
+            LibraryTrackIconSize = 80,
+            LibraryItemCornerRadius = 32
+        };
+
+        settings.ResetLibraryAppearance();
+
+        Assert.Equal(library.MinimumGridItemSize, system.MinimumLibraryGridItemSize);
+        Assert.Equal(library.MaximumGridItemSize, system.MaximumLibraryGridItemSize);
+        Assert.Equal(library.MinimumTrackIconSize, system.MinimumLibraryTrackIconSize);
+        Assert.Equal(library.MaximumTrackIconSize, system.MaximumLibraryTrackIconSize);
+        Assert.Equal(library.MinimumCornerRadius, system.MinimumLibraryCornerRadius);
+        Assert.Equal(library.MaximumCornerRadius, system.MaximumLibraryCornerRadius);
+        Assert.Equal(0, LibraryAppearanceRules.MinimumCornerRadius);
+        Assert.Equal(32, LibraryAppearanceRules.MaximumCornerRadius);
+        Assert.Equal(library.DefaultGridItemSize, settings.LibraryGridItemSize);
+        Assert.Equal(library.DefaultTrackIconSize, settings.LibraryTrackIconSize);
+        Assert.Equal(library.DefaultCornerRadius, settings.LibraryItemCornerRadius);
+        Assert.NotNull(typeof(LibraryPageViewModel).GetProperty(nameof(LibraryPageViewModel.PageModel)));
+    }
+
+    [Fact]
+    public void LibraryAppearanceRules_SnapClampAndRecoverInvalidProfiles()
+    {
+        Assert.Equal(160, LibraryAppearanceRules.NormalizeGridItemSize(157));
+        Assert.Equal(84, LibraryAppearanceRules.NormalizeTrackIconSize(85));
+        Assert.Equal(12, LibraryAppearanceRules.NormalizeCornerRadius(11));
+        Assert.Equal(6, LibraryAppearanceRules.ScaleCornerRadius(12, 80, 40));
+        Assert.Equal(16, LibraryAppearanceRules.ScaleCornerRadius(32, 80, 40));
+        Assert.Equal(20, LibraryAppearanceRules.ScaleCornerRadius(32, 32, 40));
+        Assert.Equal(
+            LibraryAppearanceRules.DefaultProfile,
+            LibraryAppearanceRules.Normalize(new LibraryAppearanceProfile(
+                double.NaN,
+                double.PositiveInfinity,
+                double.NegativeInfinity)));
+
+        var settings = new UserSettings();
+        settings.ApplyLibraryAppearance(new LibraryAppearanceProfile(99, 97, 33));
+
+        Assert.Equal(LibraryAppearanceRules.MinimumGridItemSize, settings.LibraryGridItemSize);
+        Assert.Equal(LibraryAppearanceRules.MaximumTrackIconSize, settings.LibraryTrackIconSize);
+        Assert.Equal(LibraryAppearanceRules.MaximumCornerRadius, settings.LibraryItemCornerRadius);
+    }
+
+    [Fact]
+    public void LibraryAppearancePreview_IsBoundedAndMonotonic()
+    {
+        Assert.Equal(58, LibraryAppearanceRules.GetGridPreviewSize(LibraryAppearanceRules.MinimumGridItemSize));
+        Assert.Equal(102, LibraryAppearanceRules.GetGridPreviewSize(LibraryAppearanceRules.MaximumGridItemSize));
+        Assert.Equal(28, LibraryAppearanceRules.GetTrackPreviewSize(LibraryAppearanceRules.MinimumTrackIconSize));
+        Assert.Equal(54, LibraryAppearanceRules.GetTrackPreviewSize(LibraryAppearanceRules.MaximumTrackIconSize));
+        Assert.Equal(0, LibraryAppearanceRules.GetCornerPreviewRadius(LibraryAppearanceRules.MinimumCornerRadius));
+        Assert.Equal(22, LibraryAppearanceRules.GetCornerPreviewRadius(LibraryAppearanceRules.MaximumCornerRadius));
+        Assert.True(LibraryAppearanceRules.GetGridPreviewSize(200) > LibraryAppearanceRules.GetGridPreviewSize(150));
+    }
+
+    [Fact]
+    public void LyricsService_ParsesWordLevelTimestampsCorrectly()
+    {
+        var service = new FluentFlyoutWPF.Services.LyricsService();
+        string lrc = "[00:01.00]<00:01.00>Hello <00:01.50>world";
+        var lines = service.ParseLrcText(lrc);
+
+        Assert.Single(lines);
+        Assert.Equal("Hello world", lines[0].Text);
+        Assert.NotNull(lines[0].Words);
+        Assert.Equal(2, lines[0].Words!.Count);
+        Assert.Equal("Hello ", lines[0].Words![0].Text);
+        Assert.Equal("world", lines[0].Words![1].Text);
     }
 }

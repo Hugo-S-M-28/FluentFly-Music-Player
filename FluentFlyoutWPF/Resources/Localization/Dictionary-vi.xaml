@@ -1,17 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="AboutContributorsDescription">Xin chân thành cảm ơn tất cả những người tuyệt vời đã đóng góp cho sự phát triển và thành công của FluentFlyout!</system:String>
-    <system:String x:Key="AboutContributorsTitle">❤️ Gặp gỡ những người đóng góp</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesDescription">FluentFlyout được xây dựng bằng các gói mã nguồn mở sau:</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesTitle">Giấy phép Mã nguồn mở</system:String>
-    <system:String x:Key="AboutPremiumTitle">Về bản Premium</system:String>
-    <system:String x:Key="AboutTitle">Thông tin</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Điều chỉnh hiệu ứng trong suốt trên các cửa sổ Acrylic (mặc định: 175)</system:String>
-    <system:String x:Key="AcrylicBlurOpacityPerk">Độ mờ Acrylic</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Độ mờ Acrylic</system:String>
     <system:String x:Key="AcrylicWindowDescription">Áp dụng hiệu ứng làm mờ acrylic trong suốt cho cửa sổ (tắt sẽ quay lại Mica)</system:String>
     <system:String x:Key="AcrylicWindowTitle">Cửa sổ Acrylic</system:String>
     <system:String x:Key="AdvancedSettingsTitle">Cài đặt nâng cao</system:String>
-    <system:String x:Key="AllFuturePremiumFeatures">Tất cả các tính năng Premium trong tương lai</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">Tốc độ hoạt ảnh của cửa sổ nhanh hơn hoặc chậm hơn (mặc định: 1x)</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">Tỷ lệ thời lượng hoạt ảnh</system:String>
     <system:String x:Key="AnimationEasingStyleDescription">(mặc định: Quadratic)</system:String>
@@ -19,9 +11,8 @@
     <system:String x:Key="AnimationSettingsDescription">Tinh chỉnh hoạt ảnh theo sở thích của bạn</system:String>
     <system:String x:Key="AnimationSettingsTitle">Cài đặt hoạt ảnh</system:String>
     <system:String x:Key="AnimationSpeedOff">Tắt</system:String>
-    <system:String x:Key="AppLanguageDescription">Nếu ngôn ngữ của bạn không có trong danh sách hoặc chưa hoàn thiện, ứng dụng sẽ mặc định dùng tiếng Anh.
+    <system:String x:Key="AppLanguageDescription">Nếu ngôn ngữ của bạn không có trong danh sách hoặc chưa hoàn thiện, ứng dụng sẽ mặc định dùng tiếng Anh.</system:String>
 
-Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="AppLanguageTitle">Ngôn ngữ ứng dụng</system:String>
     <system:String x:Key="AppThemeDark"> Tối</system:String>
     <system:String x:Key="AppThemeDefault"> Mặc định của Windows</system:String>
@@ -32,20 +23,14 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="BackgroundBlurOption2" xml:space="preserve"> Kiểu 1 (Phát sáng bìa)</system:String>
     <system:String x:Key="BackgroundBlurOption3" xml:space="preserve"> Kiểu 2 (Phát sáng dần)</system:String>
     <system:String x:Key="BackgroundBlurOption4" xml:space="preserve"> Kiểu 3 (Làm mờ)</system:String>
-    <system:String x:Key="BackgroundBlurTitle">Làm mờ nền</system:String>
     <system:String x:Key="BackupRestoreCardTitle">Sao lưu và khôi phục cài đặt của bạn</system:String>
     <system:String x:Key="BackupRestoreSectionTitle">Sao lưu &amp; khôi phục</system:String>
-    <system:String x:Key="BuyMeCoffeeLink">Mời tôi một ly cà phê</system:String>
     <system:String x:Key="CenterTitleArtistDescription">Căn giữa văn bản thay vì căn lề trái</system:String>
     <system:String x:Key="CenterTitleArtistTitle">Căn giữa tiêu đề và nghệ sĩ</system:String>
-    <system:String x:Key="CheckingForUpdates">Đang kiểm tra cập nhật...</system:String>
-    <system:String x:Key="CloseButton">Đóng</system:String>
-    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Bố cục mỏng hơn và ít gây xao nhãng hơn
+    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Bố cục mỏng hơn và ít gây xao nhãng hơn</system:String>
 
-Ẩn lặp lại, phát ngẫu nhiên và thông tin trình phát</system:String>
     <system:String x:Key="CompactLayoutTitle">Bố cục thu gọn</system:String>
     <system:String x:Key="DefaultLockLayoutPosition">Mặc định (Màn hình hiển thị)</system:String>
-    <system:String x:Key="DevelopersTitle">Nhà phát triển</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">Ngăn các trò chơi DirectX ở chế độ toàn màn hình bị thu nhỏ khi cửa sổ ứng dụng hiện lên</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">Tắt khi phát hiện chương trình DirectX toàn màn hình</system:String>
     <system:String x:Key="Disabled">Đã tắt</system:String>
@@ -67,11 +52,20 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="Edit_Cancel">Hủy</system:String>
     <system:String x:Key="Edit_ChangeArtOverlay">Thay đổi</system:String>
     <system:String x:Key="Edit_ChangeArtTooltip">Nhấp để thay đổi ảnh bìa</system:String>
+    <system:String x:Key="Edit_CopyArt">Copy cover</system:String>
+    <system:String x:Key="Edit_CopyArtTooltip">Copy cover to clipboard</system:String>
+    <system:String x:Key="Edit_CopyArtSuccess">Cover copied to clipboard.</system:String>
+    <system:String x:Key="Edit_SaveArt">Save cover...</system:String>
+    <system:String x:Key="Edit_SaveArtTooltip">Save cover as image file</system:String>
+    <system:String x:Key="Edit_SaveArtTitle">Save album cover</system:String>
+    <system:String x:Key="Edit_SaveArtFilter">PNG Image (*.png)|*.png|JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg|All Files (*.*)|*.*</system:String>
+    <system:String x:Key="Edit_SaveArtSuccess">Cover saved successfully.</system:String>
+    <system:String x:Key="Edit_SaveArtError">Could not save cover image.</system:String>
+    <system:String x:Key="Edit_NoArtError">No cover art available.</system:String>
     <system:String x:Key="Edit_CollaboratorsLabel">Cộng tác viên</system:String>
     <system:String x:Key="Edit_CollaboratorsPlaceholder">Nghệ sĩ khách mời (phân cách bằng ;)</system:String>
     <system:String x:Key="Edit_FileInfoSection">Thông tin tệp âm thanh</system:String>
     <system:String x:Key="Edit_GenreLabel">Thể loại</system:String>
-    <system:String x:Key="Edit_HeaderSummary">Chỉnh sửa siêu dữ liệu</system:String>
     <system:String x:Key="Edit_InfoNote">Các thay đổi sẽ được lưu vĩnh viễn vào tệp âm thanh gốc.</system:String>
     <system:String x:Key="Edit_LoadLrc">Tải tệp</system:String>
     <system:String x:Key="Edit_LrcFilter">Tệp LRC (*.lrc)|*.lrc|Tệp văn bản (*.txt)|*.txt|Tất cả các tệp|*.*</system:String>
@@ -79,7 +73,6 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="Edit_LyricsFormatInfo">Định dạng LRC</system:String>
     <system:String x:Key="Edit_LyricsFormatMsg">Nhập lời bài hát theo định dạng [mm:ss.xx]Văn bản để tự động đồng bộ hóa.</system:String>
     <system:String x:Key="Edit_LyricsPlaceholder">[00:00.00] Nhập lời bài hát tại đây...</system:String>
-    <system:String x:Key="Edit_Ok">OK</system:String>
     <system:String x:Key="Edit_OpenLocation">Mở vị trí tệp</system:String>
     <system:String x:Key="Edit_Save">Lưu thay đổi</system:String>
     <system:String x:Key="Edit_SaveErrorMsg">Không thể lưu thay đổi. Hãy đảm bảo tệp không bị chương trình khác sử dụng.</system:String>
@@ -88,7 +81,6 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="Edit_ShiftLyricsTip">Dịch chuyển tất cả các mốc thời gian về phía trước hoặc phía sau</system:String>
     <system:String x:Key="Edit_ShiftLyricsTitle">Đồng bộ lời bài hát</system:String>
     <system:String x:Key="Edit_SyncCurrentTime">Đồng bộ thời gian hiện tại</system:String>
-    <system:String x:Key="Edit_SyncLyricsTip">Chèn thời gian hiện tại của trình phát vào vị trí con trỏ.</system:String>
     <system:String x:Key="Edit_TabLyrics">Lời bài hát (.lrc)</system:String>
     <system:String x:Key="Edit_TabMetadata">Siêu dữ liệu</system:String>
     <system:String x:Key="Edit_TitleLabel">Tên bài hát</system:String>
@@ -104,12 +96,19 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="EnableNextUpDescription">Hiển thị nội dung tiếp theo khi bài hát/video kết thúc</system:String>
     <system:String x:Key="EnableNextUpTitle">Bật cửa sổ "Tiếp theo"</system:String>
     <system:String x:Key="Enabled">Đã bật</system:String>
-    <system:String x:Key="EnjoyingAppText" xml:space="preserve">Bạn thích ứng dụng này chứ? Hãy tặng chúng tôi một ngôi sao trên GitHub hoặc để lại đánh giá trên Microsoft Store!</system:String>
     <system:String x:Key="Eq_Enable">Bật bộ chỉnh âm (Equalizer)</system:String>
     <system:String x:Key="Eq_Presets">Cài đặt sẵn</system:String>
-    <system:String x:Key="Eq_Title">Bộ chỉnh âm</system:String>
+    <system:String x:Key="AudioEffects_Title">Cài đặt âm thanh</system:String>
+    <system:String x:Key="AudioEffects_TabEqualizer">Bộ chỉnh âm</system:String>
+    <system:String x:Key="AudioEffects_TabSpeed">Tốc độ</system:String>
+    <system:String x:Key="AudioEffects_TabPitch">Cao độ</system:String>
+    <system:String x:Key="Speed_Normal">Bình thường (1.0x)</system:String>
+    <system:String x:Key="Speed_SliderLabel">Tốc độ phát</system:String>
+    <system:String x:Key="Pitch_Original">Gốc (0 st)</system:String>
+    <system:String x:Key="Pitch_Deeper">Trầm hơn</system:String>
+    <system:String x:Key="Pitch_Sharper">Cao hơn</system:String>
+    <system:String x:Key="Pitch_SliderLabel">Điều chỉnh cao độ (nửa cung)</system:String>
     <system:String x:Key="Error_FailedSetStartup">Không thể thiết lập khởi động cùng hệ thống</system:String>
-    <system:String x:Key="Error_RestoreSettings">Khôi phục cài đặt thất bại</system:String>
     <system:String x:Key="ExportFailed">Xuất thất bại</system:String>
     <system:String x:Key="ExportSettings">Xuất cài đặt</system:String>
     <system:String x:Key="ExportSuccessful">Xuất thành công</system:String>
@@ -120,22 +119,16 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="FlyoutPositionTitle">Vị trí cửa sổ</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(mặc định: 3000 ms)</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">Thời gian hiển thị cửa sổ</system:String>
-    <system:String x:Key="General_Loading">Đang tải...</system:String>
     <system:String x:Key="General_NewLabel">MỚI</system:String>
     <system:String x:Key="General_Ok">OK</system:String>
     <system:String x:Key="General_Open">Mở</system:String>
     <system:String x:Key="General_Yes">Có</system:String>
     <system:String x:Key="General_UnexpectedError">Đã xảy ra lỗi không mong muốn: {0}</system:String>
-    <system:String x:Key="GitHubRepoLink">Kho lưu trữ GitHub</system:String>
     <system:String x:Key="HideTrayIconDescription">Vào cài đặt bằng cách chạy chương trình hai lần</system:String>
-    <system:String x:Key="HideTrayIconPerk">Ẩn biểu tượng khay hệ thống</system:String>
     <system:String x:Key="HideTrayIconTitle">Ẩn hoàn toàn biểu tượng ở khay hệ thống</system:String>
-    <system:String x:Key="HomeDashboardTitle">Bảng điều khiển</system:String>
     <system:String x:Key="HomeTitle">Trang chủ</system:String>
-    <system:String x:Key="HomeUpdateDescription">Khám phá có gì mới</system:String>
     <system:String x:Key="Home_LyricsNotAvailable">Không có lời bài hát</system:String>
     <system:String x:Key="Home_Repeat">Lặp lại</system:String>
-    <system:String x:Key="Home_SelectSongToSeeLyrics">Chọn một bài hát để xem lời</system:String>
     <system:String x:Key="Home_Shuffle">Phát ngẫu nhiên</system:String>
     <system:String x:Key="Home_SyncButton">Đồng bộ</system:String>
     <system:String x:Key="Home_Title">Trình phát nhạc</system:String>
@@ -143,22 +136,15 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="ImportSettings">Nhập cài đặt</system:String>
     <system:String x:Key="ImportSettingsWarning">Thao tác này sẽ thay thế cài đặt hiện tại của bạn. Tiếp tục chứ?</system:String>
     <system:String x:Key="ImportSuccessful">Nhập thành công</system:String>
-    <system:String x:Key="InternalMusicPlayerSectionTitle">Trình phát nhạc nội bộ</system:String>
-    <system:String x:Key="InternalPlayerEnabledDescription">Sử dụng FluentFlyout như một trình phát nhạc cục bộ độc lập</system:String>
-    <system:String x:Key="InternalPlayerEnabledTitle">Bật trình phát nhạc nội bộ</system:String>
     <system:String x:Key="PlaybackSourceModeTitle">Fuente de Reproduccion</system:String>
 <system:String x:Key="PlaybackSourceModeDescription">Elige si FluentFlyout funciona como reproductor interno o como controlador multimedia de aplicaciones externas.</system:String>
 <system:String x:Key="PlaybackSourceModeInternal">Reproductor interno</system:String>
 <system:String x:Key="PlaybackSourceModeExternal">Control externo</system:String>
 <system:String x:Key="PlaybackSourceModeInternalDescription">Activa la biblioteca local, Home y la reproduccion integrada de FluentFlyout.</system:String>
 <system:String x:Key="PlaybackSourceModeExternalDescription">Usa el flyout y los controles para Spotify, YouTube, Chrome y otras aplicaciones externas compatibles.</system:String>
-<system:String x:Key="LastChecked">Kiểm tra lần cuối: {0}</system:String>
     <system:String x:Key="LaunchOnStartupDescription">Bắt đầu thu nhỏ vào khay hệ thống khi đăng nhập Windows</system:String>
     <system:String x:Key="LaunchOnStartupTitle">Khởi chạy cùng hệ thống</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">Sử dụng hệ thống chiều rộng thanh tác vụ cũ cho các tiện ích</system:String>
-    <system:String x:Key="LegacyTaskbarWidthTitle">Hệ thống chiều rộng thanh tác vụ cũ</system:String>
     <system:String x:Key="Lib_Albums">Album</system:String>
-    <system:String x:Key="Lib_AppearanceTitle">Giao diện thư viện</system:String>
     <system:String x:Key="Lib_Artists">Nghệ sĩ</system:String>
     <system:String x:Key="Lib_ContextMenu_AddToQueue">Thêm vào hàng chờ</system:String>
     <system:String x:Key="Lib_ContextMenu_Edit">Chỉnh sửa thông tin</system:String>
@@ -167,24 +153,16 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="Lib_CornerRadiusDescription">Điều chỉnh bán kính góc cho bìa và thẻ</system:String>
     <system:String x:Key="Lib_CornerRadiusTitle">Bán kính góc</system:String>
     <system:String x:Key="Lib_Folders">Thư mục</system:String>
-    <system:String x:Key="Lib_GridSizeDescription">Kích thước lưới (Album)</system:String>
-    <system:String x:Key="Lib_GridSizeTitle">Kích thước lưới</system:String>
-    <system:String x:Key="Lib_IconSizeDescription">Kích thước biểu tượng (Danh sách)</system:String>
-    <system:String x:Key="Lib_IconSizeTitle">Kích thước biểu tượng</system:String>
     <system:String x:Key="Lib_LyricsBadge">Lời nhắc</system:String>
     <system:String x:Key="Lib_LyricsFilterTooltip">Chỉ hiển thị bài hát có lời</system:String>
     <system:String x:Key="Lib_PlayAll">Phát tất cả</system:String>
     <system:String x:Key="Lib_PreviewDescription">Đây là giao diện thư viện của bạn</system:String>
-    <system:String x:Key="Lib_PreviewTitle">Xem trước</system:String>
     <system:String x:Key="Lib_ResetAppearance">Đặt lại giao diện</system:String>
-    <system:String x:Key="Lib_ResetLayoutTooltip">Đặt lại thiết kế</system:String>
     <system:String x:Key="Lib_SearchPlaceholder">Tìm kiếm trong bộ sưu tập...</system:String>
-    <system:String x:Key="Lib_SelectFolderDescription">Chọn thư mục để thêm vào thư viện nhạc</system:String>
     <system:String x:Key="Lib_Shuffle">Phát ngẫu nhiên tất cả</system:String>
     <system:String x:Key="Lib_SizeLarge">Lớn</system:String>
     <system:String x:Key="Lib_SizeSmall">Nhỏ</system:String>
     <system:String x:Key="Lib_Songs">Bài hát</system:String>
-    <system:String x:Key="Lib_SongsCountFormat">{0} bài hát</system:String>
     <system:String x:Key="Lib_SortBy">Sắp xếp theo:</system:String>
     <system:String x:Key="Lib_SortDirection">Thay đổi hướng (↑/↓)</system:String>
     <system:String x:Key="Lib_Sort_Album">Album</system:String>
@@ -211,7 +189,6 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="LockKeysStayDurationDescription">(mặc định: 2000 ms)</system:String>
     <system:String x:Key="LockKeysStayDurationTitle">Thời gian hiển thị phím khóa</system:String>
     <system:String x:Key="LockWindow_CapsLock">Caps Lock</system:String>
-    <system:String x:Key="LockWindow_Insert">Insert</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Đã nhấn Insert</system:String>
     <system:String x:Key="LockWindow_LockOff">Tắt</system:String>
     <system:String x:Key="LockWindow_LockOn">Bật</system:String>
@@ -231,8 +208,6 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="NextUpStayDurationDescription">(mặc định: 2000 ms)</system:String>
     <system:String x:Key="NextUpStayDurationTitle">Thời gian hiển thị "Tiếp theo"</system:String>
     <system:String x:Key="NextUpWindow_UpNextText">Tiếp theo:</system:String>
-    <system:String x:Key="NextUpWindow_SongTitlePlaceholder">Tiêu đề bài hát</system:String>
-    <system:String x:Key="NextUpWindow_ArtistNamePlaceholder">Tên nghệ sĩ</system:String>
     <system:String x:Key="PauseOtherMediaDescription">Khi phát hoặc chọn phương tiện mới, các phiên đang hoạt động khác sẽ tự động bị tạm dừng</system:String>
     <system:String x:Key="PauseOtherMediaTitle">Tự động tạm dừng phương tiện khác</system:String>
     <system:String x:Key="Player_NoTrack">Không có bài hát đang phát</system:String>
@@ -258,16 +233,8 @@ Bạn có thể giúp đóng góp bản dịch tại:</system:String>
     <system:String x:Key="PositionTopCenter" xml:space="preserve"> Giữa trên</system:String>
     <system:String x:Key="PositionTopLeft" xml:space="preserve"> Trái trên</system:String>
     <system:String x:Key="PositionTopRight" xml:space="preserve"> Phải trên</system:String>
-    <system:String x:Key="PremiumFeatureDescription" xml:space="preserve">Sự đóng góp của bạn giúp tôi duy trì FluentFlyout. Mở khóa ngay lập tức và vĩnh viễn tất cả các tính năng tùy chỉnh Premium.
 
-Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng được cung cấp miễn phí thông qua trình cài đặt thủ công trên GitHub.</system:String>
-    <system:String x:Key="PremiumFeatureTitle">Tính năng Premium</system:String>
-    <system:String x:Key="PremiumGitHubMessage">Bản GitHub/tự xây dựng đã được mở khóa các tính năng Premium</system:String>
-    <system:String x:Key="PremiumLockedMessage">Tính năng này nằm trong gói Premium</system:String>
     <system:String x:Key="PremiumPurchaseCancelled">Giao dịch mua đã bị hủy.</system:String>
-    <system:String x:Key="PremiumPurchaseFailed">Giao dịch mua thất bại. Vui lòng thử lại.</system:String>
-    <system:String x:Key="PremiumPurchaseSuccess">Mở khóa Premium thành công!</system:String>
-    <system:String x:Key="PremiumUnlockedMessage">Đã mở khóa các tính năng Premium. Cảm ơn sự hỗ trợ của bạn!</system:String>
     <system:String x:Key="RepeatButtonDescription">Chuyển đổi giữa lặp lại tất cả hoặc lặp lại một bài, làm tăng chiều rộng cửa sổ</system:String>
     <system:String x:Key="RepeatButtonTitle">Nút lặp lại*</system:String>
     <system:String x:Key="SelectedMonitorTitle">Màn hình hiển thị cửa sổ</system:String>
@@ -279,12 +246,9 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="ShowUpdateNotificationsTitle">Hiển thị thông báo khi có cập nhật mới</system:String>
     <system:String x:Key="ShuffleButtonDescription">Làm tăng chiều rộng cửa sổ</system:String>
     <system:String x:Key="ShuffleButtonTitle">Nút phát ngẫu nhiên*</system:String>
-    <system:String x:Key="SponsorMeLink">Tài trợ cho tôi</system:String>
     <system:String x:Key="StartupAppsHyperlinkText">Ứng dụng khởi động</system:String>
     <system:String x:Key="StartupAppsSettingsInfo">Nếu cài đặt này không hoạt động như mong đợi, hãy kiểm tra</system:String>
     <system:String x:Key="SystemConfigure">Cấu hình</system:String>
-    <system:String x:Key="SystemMediaControlEnabledDescription">Hiển thị và điều khiển phương tiện từ các ứng dụng khác (Spotify, YouTube, Chrome, v.v.)</system:String>
-    <system:String x:Key="SystemMediaControlEnabledTitle">Điều khiển các ứng dụng bên ngoài</system:String>
     <system:String x:Key="SystemSettingsTitle">Hệ thống</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">Mức âm lượng cần thiết để các thanh đạt độ cao tối đa</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">Ngưỡng đỉnh âm thanh</system:String>
@@ -325,7 +289,6 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Chọn nơi hiển thị các nút điều khiển phương tiện</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">Vị trí điều khiển phương tiện</system:String>
     <system:String x:Key="TaskbarWidgetControlsTitle">Điều khiển phương tiện tiện ích</system:String>
-    <system:String x:Key="TaskbarWidgetCustomizationPerk">Tiện ích thanh tác vụ &amp; Trình hiển thị</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">Tiện ích thanh tác vụ</system:String>
     <system:String x:Key="TaskbarWidgetDescription">Tiện ích thu gọn được tích hợp trực tiếp vào thanh tác vụ Windows để truy cập phương tiện của bạn ngay tức thì.</system:String>
     <system:String x:Key="TaskbarWidgetEnabledDescription">Hiển thị tiện ích phương tiện thu gọn trên thanh tác vụ</system:String>
@@ -342,10 +305,7 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">Màn hình hiển thị tiện ích</system:String>
     <system:String x:Key="TaskbarWidgetVisualIssuesWarning">Cấu hình các tùy chọn bên dưới nếu bạn gặp sự cố về giao diện.</system:String>
     <system:String x:Key="TextBlockText1">Bật cửa sổ phương tiện</system:String>
-    <system:String x:Key="TextBlockText2">Chọn từ các kiểu làm mờ nền hiện đại</system:String>
     <system:String x:Key="TextBlockText3">Hiển thị cửa sổ khi phím phương tiện được nhấn</system:String>
-    <system:String x:Key="TitleText">Cài đặt FluentFlyout</system:String>
-    <system:String x:Key="TranslatorsTitle">Người dịch</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorDescription">Chọn hành động xảy ra khi nhấp chuột trái vào biểu tượng khay hệ thống</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorTitle">Hành vi nhấp chuột trái biểu tượng khay</system:String>
     <system:String x:Key="TrayIconLeftClickOption1"> Mở Cài đặt</system:String>
@@ -356,12 +316,8 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="TrayIcon_ViewLogsOption">Xem nhật ký</system:String>
     <system:String x:Key="TurntableModeDescription">Hiển thị đĩa nhựa xoay với ảnh bìa trong tab chính</system:String>
     <system:String x:Key="TurntableModeTitle">Chế độ Gramophone</system:String>
-    <system:String x:Key="TurntableModeTooltip">Bật/Tắt chế độ Gramophone</system:String>
-    <system:String x:Key="UnlockFullExperienceText">Mở khóa trải nghiệm FluentFlyout đầy đủ:</system:String>
     <system:String x:Key="UnlockPremiumButton">Mở khóa Premium</system:String>
     <system:String x:Key="UnsupportedControlsWarning">*Một số trình duyệt/trình phát nhạc không hỗ trợ các điều khiển lặp lại, phát ngẫu nhiên và thanh tiến trình.</system:String>
-    <system:String x:Key="UpToDate">Đã cập nhật</system:String>
-    <system:String x:Key="UpdateAvailable">Có bản cập nhật mới</system:String>
     <system:String x:Key="UpdateAvailableNotificationButton">Tải xuống bản cập nhật</system:String>
     <system:String x:Key="UpdateAvailableNotificationMessage">Phiên bản mới ({0}) đã sẵn sàng để tải xuống.</system:String>
     <system:String x:Key="UpdateAvailableNotificationTitle">Có cập nhật!</system:String>
@@ -369,6 +325,8 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="UpdateToastMessage">Bạn hiện đang sử dụng phiên bản {0}.</system:String>
     <system:String x:Key="UpdateToastTitle">FluentFlyout đã được cập nhật!</system:String>
     <system:String x:Key="UpdatesSectionTitle">Cập nhật</system:String>
+    <system:String x:Key="CoverArtGlowDescription">Hiển thị đường viền sáng theo màu nhấn quanh ảnh bìa album</system:String>
+    <system:String x:Key="CoverArtGlowTitle">Ánh sáng viền ảnh bìa</system:String>
     <system:String x:Key="UseAlbumArtAccentColorDescription">Một số yếu tố giao diện sẽ sử dụng màu sắc từ ảnh bìa album thay vì chế độ hệ thống</system:String>
     <system:String x:Key="UseAlbumArtAccentColorTitle">Sử dụng ảnh bìa album làm màu nhấn</system:String>
     <system:String x:Key="UseCustomAccentColorDescription">Sử dụng màu nhấn tĩnh khi không phát nhạc hoặc khi tính năng bị tắt</system:String>
@@ -380,7 +338,6 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="ManageLibrary_AddFolder">Thêm thư mục</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFolder">Loại trừ thư mục</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFile">Loại trừ tệp</system:String>
-    <system:String x:Key="ManageLibrary_Close">Đóng</system:String>
     <system:String x:Key="ManageLibrary_Title">Quản lý thư viện</system:String>
     <system:String x:Key="ManageLibrary_TabFolders">Thư mục được theo dõi</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Loại trừ</system:String>
@@ -392,11 +349,6 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Ánh sáng tỏa tròn mô phỏng đèn nền của ảnh bìa.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Dải sáng mềm lan lên từ phía dưới.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Ảnh bìa vẫn nhận biết được với độ mờ vừa phải trên toàn bộ bề mặt.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Cửa sổ Acrylic</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Cấu hình độ trong suốt gốc của vùng chứa Flyout. Thiết lập này chỉ ảnh hưởng đến các cửa sổ thực như trình phát nổi, Next Up và Lock Keys.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerk">Vùng chứa Flyout trong mờ</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Khi được bật, Windows áp dụng Acrylic cho vùng chứa flyout thực và hòa độ trong suốt với kiểu nền trực quan đã chọn. Độ mờ điều khiển cường độ của lớp Acrylic. Khi tắt, vùng chứa trở lại Mica; HomePage, ExternalHomePage và TaskbarWindow duy trì và làm mới nền trực quan tiêu chuẩn.</system:String>
-    <system:String x:Key="Lib_LoadingLibrary">Đang tải thư viện...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Màu đã chọn</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Màu nhanh</system:String>
     <system:String x:Key="ColorPicker_Cancel">Hủy</system:String>
@@ -410,9 +362,6 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="Playlist_EmptyMessage">Danh sách phát trống và không thể lưu.</system:String>
     <system:String x:Key="Settings_LoadConfigTitle">Tải cấu hình</system:String>
     <system:String x:Key="Settings_LoadConfigFilter">Tệp XML (*.xml)|*.xml|Tất cả tệp (*.*)|*.*</system:String>
-    <system:String x:Key="TrackEdit_ErrorLoadFile">Không thể tải tệp đã chọn.</system:String>
-    <system:String x:Key="TrackEdit_ErrorAnalyze">Không thể phân tích tệp âm thanh.</system:String>
-    <system:String x:Key="TrackEdit_ErrorUnexpected">Đã xảy ra lỗi không mong muốn</system:String>
     <system:String x:Key="Color_Red">Đỏ</system:String>
     <system:String x:Key="Color_Orange">Cam</system:String>
     <system:String x:Key="Color_Yellow">Vàng</system:String>
@@ -437,19 +386,12 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="MillisecondsUnit">ms</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
     <system:String x:Key="App_ProductName">FluentFlyout</system:String>
-    <system:String x:Key="License_Processing">Đang xử lý...</system:String>
-    <system:String x:Key="License_Success">Thành công</system:String>
-    <system:String x:Key="License_PurchaseFailed">Mua hàng thất bại</system:String>
     <system:String x:Key="License_Error">Lỗi</system:String>
     <system:String x:Key="Queue_ChangesSaved">Hàng đợi đã được cập nhật</system:String>
     <system:String x:Key="Queue_PlaylistLoaded">Đã tải danh sách phát</system:String>
     <system:String x:Key="Queue_Cleared">Đã xóa hàng đợi</system:String>
     <system:String x:Key="Queue_TrackRemoved">Đã xóa bài hát khỏi hàng đợi</system:String>
     <system:String x:Key="Queue_TracksRemoved">Đã xóa các bài hát khỏi hàng đợi</system:String>
-    <system:String x:Key="Track_UnknownAlbum">Album không xác định</system:String>
-    <system:String x:Key="Track_UnknownArtist">Nghệ sĩ không xác định</system:String>
-    <system:String x:Key="NowPlaying_NoTrack">Không có bài hát nào đang phát</system:String>
-    <system:String x:Key="NowPlaying_SelectTrack">Chọn một bài hát từ thư viện</system:String>
     <system:String x:Key="Playlist_SummarySingleFormat">{0} bài hát - {1}</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} bài hát - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}g {1}p</system:String>
@@ -505,4 +447,12 @@ Lưu ý: Là một dự án mã nguồn mở, các tính năng này cũng đư�
     <system:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">Tạo các mẫu hình phân thân (fractal) và kính vạn hoa đối xứng dựa trên ảnh bìa âm nhạc.</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusDescription">Điều chỉnh độ bo tròn hoặc vuông của các góc tiện ích thanh tác vụ (0px đến 20px)</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusTitle">Bán kính góc tiện ích</system:String>
+    <system:String x:Key="TargetFpsTitle">Tốc độ khung hình mục tiêu (FPS)</system:String>
+    <system:String x:Key="TargetFpsDescription">Tốc độ làm mới cho hoạt ảnh và trình hiển thị (mặc định: 60 FPS)</system:String>
+    <system:String x:Key="TargetFps_30">30 FPS</system:String>
+    <system:String x:Key="TargetFps_60">60 FPS (Tiêu chuẩn)</system:String>
+    <system:String x:Key="TargetFps_120">120 FPS</system:String>
+    <system:String x:Key="TargetFps_180">180 FPS</system:String>
+    <system:String x:Key="TargetFps_240">240 FPS</system:String>
+    <system:String x:Key="TargetFps_Unlimited">Không giới hạn</system:String>
 </ResourceDictionary>

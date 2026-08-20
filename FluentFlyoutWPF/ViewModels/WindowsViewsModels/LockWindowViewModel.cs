@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models.WindowsModels;
 using System.Windows;

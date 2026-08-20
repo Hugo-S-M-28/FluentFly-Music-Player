@@ -1,18 +1,16 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyout.Classes.Utils;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Messages;
-using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models.WindowsModels;
+using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using Windows.Media.Control;
 using Wpf.Ui.Controls;
@@ -48,7 +46,7 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
     public int TaskbarWidgetSelectedMonitor => Settings.TaskbarWidgetSelectedMonitor;
     public bool TaskbarVisualizerEnabled => Settings.TaskbarVisualizerEnabled;
     public int TaskbarVisualizerPosition => Settings.TaskbarVisualizerPosition;
-    public bool LegacyTaskbarWidthEnabled => Settings.LegacyTaskbarWidthEnabled;
+
     public string SelectedMonitorDeviceId =>
         _monitorService.GetSelectedMonitor(TaskbarWidgetSelectedMonitor).deviceId;
     public int MonitorCount => _monitorService.GetMonitors().Count;

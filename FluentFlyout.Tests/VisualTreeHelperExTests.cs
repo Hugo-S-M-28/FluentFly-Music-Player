@@ -1,4 +1,4 @@
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;

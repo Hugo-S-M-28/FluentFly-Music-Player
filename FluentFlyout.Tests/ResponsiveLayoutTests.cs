@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Windows;
 using System.Xml.Linq;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.Models.PagesModels;
 using Xunit;
 
@@ -19,11 +20,21 @@ public class ResponsiveLayoutTests
             "Views",
             "Pages",
             "LibraryPage.xaml"));
+        var appearanceControl = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Controls",
+            "LibraryAppearanceControl.xaml"));
         var externalHome = XDocument.Load(Path.Combine(
             projectDirectory,
             "Views",
             "Pages",
             "ExternalHomePage.xaml"));
+        var home = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "HomePage.xaml"));
         var settingsWindow = XDocument.Load(Path.Combine(
             projectDirectory,
             "Views",
@@ -33,10 +44,10 @@ public class ResponsiveLayoutTests
         Assert.Null(library.Root?.Attribute("Loaded"));
         Assert.Equal(
             "{Binding InitializeViewCommand}",
-            library.Root?.Attribute("{clr-namespace:FluentFlyoutWPF.Classes.Behaviors}FrameworkElementCommandBehavior.LoadedCommand")?.Value);
+            library.Root?.Attribute("{clr-namespace:FluentFlyoutWPF.Behaviors}FrameworkElementCommandBehavior.LoadedCommand")?.Value);
         Assert.Equal(
             "{Binding UpdateLayoutCommand}",
-            library.Root?.Attribute("{clr-namespace:FluentFlyoutWPF.Classes.Behaviors}FrameworkElementCommandBehavior.ActualWidthChangedCommand")?.Value);
+            library.Root?.Attribute("{clr-namespace:FluentFlyoutWPF.Behaviors}FrameworkElementCommandBehavior.ActualWidthChangedCommand")?.Value);
         Assert.Equal(
             4,
             library.Descendants()
@@ -51,6 +62,48 @@ public class ResponsiveLayoutTests
         Assert.Contains(
             library.Descendants(),
             element => GetXamlName(element) == "LibraryFoldersButton");
+        XElement appearanceMenu = FindNamedElement(library, "ViewSettingsContextMenu");
+        XElement appearanceEditor = Assert.Single(
+            appearanceMenu.Descendants(),
+            element => element.Name.LocalName == "LibraryAppearanceControl");
+        Assert.All(
+            new[] { "GridItemSize", "TrackIconSize", "CornerRadius" },
+            propertyName =>
+            {
+                string binding = Assert.IsType<XAttribute>(appearanceEditor.Attribute(propertyName)).Value;
+                Assert.Contains("Source={StaticResource PageViewModel}", binding, StringComparison.Ordinal);
+                Assert.Contains("Mode=TwoWay", binding, StringComparison.Ordinal);
+                Assert.Contains("Delay=90", binding, StringComparison.Ordinal);
+            });
+        Assert.Contains(
+            "Data.ResetAppearanceCommand",
+            Assert.IsType<XAttribute>(appearanceEditor.Attribute("ResetCommand")).Value,
+            StringComparison.Ordinal);
+
+        XElement[] appearanceSliders = appearanceControl.Descendants()
+            .Where(element => element.Name.LocalName == "Slider")
+            .ToArray();
+        Assert.Equal(3, appearanceSliders.Length);
+        Assert.All(
+            appearanceSliders,
+            slider =>
+            {
+                Assert.Contains(
+                    "LibraryAppearanceRules.Minimum",
+                    slider.Attribute("Minimum")?.Value,
+                    StringComparison.Ordinal);
+                Assert.Contains(
+                    "LibraryAppearanceRules.Maximum",
+                    slider.Attribute("Maximum")?.Value,
+                    StringComparison.Ordinal);
+                string? valueBinding = slider.Attribute("Value")?.Value;
+                Assert.True(
+                    valueBinding?.Contains("TemplatedParent", StringComparison.Ordinal) == true ||
+                    valueBinding?.Contains("RootControl", StringComparison.Ordinal) == true);
+                Assert.Equal(slider.Attribute("TickFrequency")?.Value, slider.Attribute("SmallChange")?.Value);
+            });
+        Assert.Equal(1, appearanceControl.Descendants()
+            .Count(element => GetXamlName(element) == "PreviewHost"));
         Assert.Contains(
             library.Descendants().Attributes(),
             attribute => attribute.Value.Contains(
@@ -66,12 +119,63 @@ public class ResponsiveLayoutTests
             attribute => attribute.Value.Contains(
                 "Layout.PageMargin",
                 StringComparison.Ordinal));
+        var librarySongs = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Controls",
+            "LibrarySongsControl.xaml"));
+        var libraryCards = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Controls",
+            "LibraryCardsControl.xaml"));
+        var allLibraryElements = library.Descendants()
+            .Concat(librarySongs.Descendants())
+            .Concat(libraryCards.Descendants());
+
+        Assert.Equal(
+            3,
+            allLibraryElements.Attributes().Count(attribute =>
+                attribute.Name.LocalName == "RoundedClipBehavior.Radius" &&
+                attribute.Value.Contains("LibraryItemCornerRadius", StringComparison.Ordinal)));
+        XElement[] libraryArtworkImages = allLibraryElements
+            .Where(element =>
+                element.Name.LocalName == "Image" &&
+                element.Attributes().Any(attribute =>
+                    attribute.Name.LocalName == "AsyncArtworkBehavior.SourcePath"))
+            .ToArray();
+        Assert.Equal(3, libraryArtworkImages.Length);
+        Assert.All(
+            libraryArtworkImages,
+            image =>
+            {
+                XElement artworkHost = Assert.IsType<XElement>(image.Parent?.Parent);
+                Assert.Contains(
+                    "LibraryItemCornerRadius",
+                    Assert.Single(
+                        artworkHost.Attributes(),
+                        attribute => attribute.Name.LocalName == "CornerRadius").Value,
+                    StringComparison.Ordinal);
+                Assert.Contains(
+                    "LibraryItemCornerRadius",
+                    Assert.Single(
+                        artworkHost.Attributes(),
+                        attribute => attribute.Name.LocalName == "RoundedClipBehavior.Radius").Value,
+                    StringComparison.Ordinal);
+            });
         Assert.Contains(
             externalHome.Descendants(),
             element =>
                 element.Name.LocalName == "ScrollViewer" &&
-                element.Attribute("VerticalScrollBarVisibility")?.Value == "Auto" &&
+                element.Attribute("VerticalScrollBarVisibility")?.Value == "Disabled" &&
                 element.Attribute("HorizontalScrollBarVisibility")?.Value == "Disabled");
+        foreach (XDocument document in new[] { home, externalHome })
+        {
+            XElement visualizer = document.Descendants()
+                .Single(element => GetXamlName(element) is "VisualizerContainer" or "ExternalVisualizerContainer");
+            Assert.Contains("VisualizerSource", visualizer.Attribute("Source")?.Value, StringComparison.Ordinal);
+            Assert.Equal("Uniform", visualizer.Attribute("Stretch")?.Value);
+        }
         Assert.Null(settingsWindow.Root?.Attribute("MinWidth"));
         Assert.Null(settingsWindow.Root?.Attribute("MinHeight"));
 
@@ -80,6 +184,331 @@ public class ResponsiveLayoutTests
             "Views",
             "SettingsWindow.xaml.cs"));
         Assert.Contains("WindowModel.CalculateInitialBounds", settingsCodeBehind, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SystemPage_UsesTheSharedDebouncedLibraryAppearanceEditor()
+    {
+        string projectDirectory = FindProjectDirectory();
+        var system = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "SystemPage.xaml"));
+
+        XElement editor = Assert.Single(
+            system.Descendants(),
+            element => element.Name.LocalName == "LibraryAppearanceControl");
+        Assert.All(
+            new[] { "GridItemSize", "TrackIconSize", "CornerRadius" },
+            propertyName =>
+            {
+                string binding = Assert.IsType<XAttribute>(editor.Attribute(propertyName)).Value;
+                Assert.Contains("Mode=TwoWay", binding, StringComparison.Ordinal);
+                Assert.Contains("UpdateSourceTrigger=PropertyChanged", binding, StringComparison.Ordinal);
+                Assert.Contains("Delay=90", binding, StringComparison.Ordinal);
+            });
+        Assert.Contains(
+            "ResetLibraryLayoutCommand",
+            Assert.IsType<XAttribute>(editor.Attribute("ResetCommand")).Value,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HomePageCover_UsesTheSharedLibraryCornerRadiusAndRoundedClip()
+    {
+        string projectDirectory = FindProjectDirectory();
+        var home = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "HomePage.xaml"));
+
+        XElement normalCover = FindNamedElement(home, "NormalCoverView");
+        string normalCoverMarkup = normalCover.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains("RoundedClipBehavior.Radius", normalCoverMarkup, StringComparison.Ordinal);
+        Assert.Contains("DataContext.Settings.LibraryItemCornerRadius", normalCoverMarkup, StringComparison.Ordinal);
+        Assert.Contains("DataContext.Settings.LibraryTrackIconSize", normalCoverMarkup, StringComparison.Ordinal);
+        Assert.Contains("NormalCoverHost", normalCoverMarkup, StringComparison.Ordinal);
+
+        XElement coverImage = FindNamedElement(home, "NormalCoverImage");
+        string coverImageMarkup = coverImage.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains("RoundedClipBehavior.Radius", coverImageMarkup, StringComparison.Ordinal);
+        Assert.Contains("DataContext.Settings.LibraryItemCornerRadius", coverImageMarkup, StringComparison.Ordinal);
+        Assert.Contains("NormalCoverHost", coverImageMarkup, StringComparison.Ordinal);
+
+        XElement coverHost = FindNamedElement(home, "NormalCoverHost");
+        string coverHostMarkup = coverHost.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains("ProportionalCornerRadiusConverter", coverHostMarkup, StringComparison.Ordinal);
+        Assert.Contains("DataContext.Settings.LibraryItemCornerRadius", coverHostMarkup, StringComparison.Ordinal);
+        Assert.All(
+            normalCover.Elements().Where(element => element.Name.LocalName == "Border"),
+            border =>
+            {
+                string radiusBinding = border.ToString(SaveOptions.DisableFormatting);
+                Assert.Contains(
+                    "DataContext.Settings.LibraryItemCornerRadius",
+                    radiusBinding,
+                    StringComparison.Ordinal);
+                Assert.Contains("ElementName", radiusBinding, StringComparison.Ordinal);
+            });
+    }
+
+    [Fact]
+    public void HomePageCoverGlow_UsesAccentAndSwitchesGeometryWithTurntableMode()
+    {
+        string projectDirectory = FindProjectDirectory();
+        var home = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "HomePage.xaml"));
+        var system = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "SystemPage.xaml"));
+
+        XElement normalGlow = FindNamedElement(home, "NormalCoverGlow");
+        Assert.Equal("Grid", normalGlow.Name.LocalName);
+        string normalMarkup = normalGlow.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains("Settings.CoverArtGlowEnabled", normalMarkup, StringComparison.Ordinal);
+        Assert.Contains("Settings.TurntableModeEnabled", normalMarkup, StringComparison.Ordinal);
+
+        XElement normalAmbient = FindNamedElement(home, "NormalCoverGlowAmbient");
+        XElement normalCore = FindNamedElement(home, "NormalCoverGlowCore");
+        Assert.Equal("3", normalAmbient.Attribute("BorderThickness")?.Value);
+        Assert.Equal("4", normalCore.Attribute("BorderThickness")?.Value);
+        Assert.Equal(
+            "{StaticResource CoverArtGlowAmbientEffect}",
+            normalAmbient.Attribute("Effect")?.Value);
+        Assert.Equal(
+            "{StaticResource CoverArtGlowCoreEffect}",
+            normalCore.Attribute("Effect")?.Value);
+        Assert.All(
+            new[] { normalAmbient, normalCore },
+            layer =>
+            {
+                Assert.Contains(
+                    "ProportionalCornerRadiusConverter",
+                    layer.ToString(SaveOptions.DisableFormatting),
+                    StringComparison.Ordinal);
+                Assert.Contains("Settings.LibraryItemCornerRadius", layer.ToString(SaveOptions.DisableFormatting), StringComparison.Ordinal);
+                Assert.Contains("Settings.LibraryTrackIconSize", layer.ToString(SaveOptions.DisableFormatting), StringComparison.Ordinal);
+                Assert.Contains(
+                    "AccentFillColorDefaultBrush",
+                    Assert.IsType<XAttribute>(layer.Attribute("BorderBrush")).Value,
+                    StringComparison.Ordinal);
+            });
+
+        XElement turntableGlow = FindNamedElement(home, "TurntableCoverGlow");
+        Assert.Equal("Ellipse", turntableGlow.Name.LocalName);
+        Assert.Contains(
+            "AccentFillColorDefaultBrush",
+            Assert.IsType<XAttribute>(turntableGlow.Attribute("Stroke")).Value,
+            StringComparison.Ordinal);
+
+        XElement turntableEffect = Assert.Single(
+            turntableGlow.Descendants(),
+            element => element.Name.LocalName == "DropShadowEffect");
+        Assert.Contains(
+            "SystemAccentColor",
+            Assert.IsType<XAttribute>(turntableEffect.Attribute("Color")).Value,
+            StringComparison.Ordinal);
+        Assert.Equal("26.4", turntableEffect.Attribute("BlurRadius")?.Value);
+        Assert.Equal("0.99", turntableEffect.Attribute("Opacity")?.Value);
+        string turntableMarkup = turntableGlow.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains("Settings.CoverArtGlowEnabled", turntableMarkup, StringComparison.Ordinal);
+        Assert.Contains("Settings.TurntableModeEnabled", turntableMarkup, StringComparison.Ordinal);
+
+        XElement glowToggle = Assert.Single(
+            system.Descendants(),
+            element => element.Name.LocalName == "ToggleSwitch" &&
+                       element.Attribute("IsChecked")?.Value.Contains(
+                           "CoverArtGlowEnabled",
+                           StringComparison.Ordinal) == true);
+        Assert.Contains("Mode=TwoWay", glowToggle.Attribute("IsChecked")!.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "Settings.CoverArtGlowEnabled",
+            glowToggle.Attribute("IsChecked")!.Value,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExternalHomePageCover_UsesSharedRadiusAndAccentGlow()
+    {
+        string projectDirectory = FindProjectDirectory();
+        var external = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "ExternalHomePage.xaml"));
+
+        XElement artworkHost = FindNamedElement(external, "DetailArtworkHost");
+        string hostRadius = artworkHost.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains(
+            "DataContext.Player.Settings.LibraryItemCornerRadius",
+            hostRadius,
+            StringComparison.Ordinal);
+        Assert.Contains("ProportionalCornerRadiusConverter", hostRadius, StringComparison.Ordinal);
+        Assert.Contains("ElementName", hostRadius, StringComparison.Ordinal);
+
+        XElement artworkImage = FindNamedElement(external, "ExternalCoverImage");
+        string roundedClip = artworkImage.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains(
+            "DataContext.Player.Settings.LibraryItemCornerRadius",
+            roundedClip,
+            StringComparison.Ordinal);
+        Assert.Contains("ProportionalCornerRadiusConverter", roundedClip, StringComparison.Ordinal);
+        Assert.Contains("ElementName", roundedClip, StringComparison.Ordinal);
+
+        XElement glow = FindNamedElement(external, "ExternalCoverGlow");
+        Assert.Equal("Grid", glow.Name.LocalName);
+        Assert.Contains(
+            "Player.Settings.CoverArtGlowEnabled",
+            Assert.IsType<XAttribute>(glow.Attribute("Visibility")).Value,
+            StringComparison.Ordinal);
+
+        XElement externalAmbient = FindNamedElement(external, "ExternalCoverGlowAmbient");
+        XElement externalCore = FindNamedElement(external, "ExternalCoverGlowCore");
+        XDocument home = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "HomePage.xaml"));
+        XElement homeAmbient = FindNamedElement(home, "NormalCoverGlowAmbient");
+        XElement homeCore = FindNamedElement(home, "NormalCoverGlowCore");
+
+        Assert.Equal(homeAmbient.Attribute("Margin")?.Value, externalAmbient.Attribute("Margin")?.Value);
+        Assert.Equal(homeAmbient.Attribute("BorderThickness")?.Value, externalAmbient.Attribute("BorderThickness")?.Value);
+        Assert.Equal(homeAmbient.Attribute("Effect")?.Value, externalAmbient.Attribute("Effect")?.Value);
+        Assert.Equal(homeCore.Attribute("BorderThickness")?.Value, externalCore.Attribute("BorderThickness")?.Value);
+        Assert.Equal(homeCore.Attribute("Effect")?.Value, externalCore.Attribute("Effect")?.Value);
+        Assert.All(
+            new[] { externalAmbient, externalCore },
+            layer =>
+            {
+                Assert.Contains(
+                    "ProportionalCornerRadiusConverter",
+                    layer.ToString(SaveOptions.DisableFormatting),
+                    StringComparison.Ordinal);
+                Assert.Contains("DataContext.Player.Settings.LibraryItemCornerRadius", layer.ToString(SaveOptions.DisableFormatting), StringComparison.Ordinal);
+                Assert.Contains("DataContext.Player.Settings.LibraryTrackIconSize", layer.ToString(SaveOptions.DisableFormatting), StringComparison.Ordinal);
+                Assert.Contains(
+                    "ElementName",
+                    layer.ToString(SaveOptions.DisableFormatting),
+                    StringComparison.Ordinal);
+                Assert.Contains(
+                    "AccentFillColorDefaultBrush",
+                    Assert.IsType<XAttribute>(layer.Attribute("BorderBrush")).Value,
+                    StringComparison.Ordinal);
+            });
+
+        List<XElement> artworkLayers = FindNamedElement(external, "DetailArtworkFrame")
+            .Elements()
+            .ToList();
+        Assert.True(artworkLayers.IndexOf(glow) < artworkLayers.IndexOf(artworkHost));
+
+        var playerResources = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Resources",
+            "Styles",
+            "PlayerThemeResources.xaml"));
+        XElement ambientEffect = Assert.Single(
+            playerResources.Descendants(),
+            element => element.Attributes().Any(
+                attribute => attribute.Name.LocalName == "Key" &&
+                             attribute.Value == "CoverArtGlowAmbientEffect"));
+        XElement coreEffect = Assert.Single(
+            playerResources.Descendants(),
+            element => element.Attributes().Any(
+                attribute => attribute.Name.LocalName == "Key" &&
+                             attribute.Value == "CoverArtGlowCoreEffect"));
+        Assert.Equal("36", ambientEffect.Attribute("BlurRadius")?.Value);
+        Assert.Equal("0.9", ambientEffect.Attribute("Opacity")?.Value);
+        Assert.Equal("12", coreEffect.Attribute("BlurRadius")?.Value);
+        Assert.Equal("1", coreEffect.Attribute("Opacity")?.Value);
+    }
+
+    [Fact]
+    public void CoverArtGlow_UsesTheSharedToggleAcrossTaskbarAndMainWindow()
+    {
+        string projectDirectory = FindProjectDirectory();
+        var taskbar = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Controls",
+            "TaskbarWidgetControl.xaml"));
+        var taskbarWindow = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Windows",
+            "TaskbarWindow.xaml"));
+        var mainWindow = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "MainWindow.xaml"));
+        var resources = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Resources",
+            "Styles",
+            "PlayerThemeResources.xaml"));
+
+        XElement taskbarGlow = FindNamedElement(taskbar, "TaskbarCoverGlow");
+        Assert.Contains(
+            "Settings.CoverArtGlowEnabled",
+            Assert.IsType<XAttribute>(taskbarGlow.Attribute("Visibility")).Value,
+            StringComparison.Ordinal);
+
+        XElement flyoutGlow = FindNamedElement(mainWindow, "FlyoutCoverGlow");
+        Assert.Contains(
+            "Settings.CoverArtGlowEnabled",
+            Assert.IsType<XAttribute>(flyoutGlow.Attribute("Visibility")).Value,
+            StringComparison.Ordinal);
+
+        foreach (string elementName in new[] { "TaskbarCoverGlowAmbient", "TaskbarCoverGlowCore", "SongImageBorder" })
+        {
+            string markup = FindNamedElement(taskbar, elementName).ToString(SaveOptions.DisableFormatting);
+            Assert.Contains("TaskbarWidgetCornerRadius", markup, StringComparison.Ordinal);
+        }
+
+        foreach (string elementName in new[] { "FlyoutCoverGlowAmbient", "FlyoutCoverGlowCore" })
+        {
+            string markup = FindNamedElement(mainWindow, elementName).ToString(SaveOptions.DisableFormatting);
+            Assert.Contains("FlyoutCoverArtGlow", markup, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(
+            "False",
+            taskbarWindow.Root?.Elements().Single(element => element.Name.LocalName == "Grid")
+                .Attribute("ClipToBounds")?.Value);
+
+        string settingsCoordinator = File.ReadAllText(Path.Combine(
+            projectDirectory,
+            "Services", "Coordinators",
+            "SettingsChangeCoordinator.cs"));
+        Assert.Contains("nameof(UserSettings.CoverArtGlowEnabled)", settingsCoordinator, StringComparison.Ordinal);
+
+        Assert.Equal(
+            "18",
+            resources.Descendants().Single(element =>
+                element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value ==
+                "TaskbarCoverArtGlowAmbientEffect").Attribute("BlurRadius")?.Value);
+        Assert.Equal(
+            "6",
+            resources.Descendants().Single(element =>
+                element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value ==
+                "TaskbarCoverArtGlowCoreEffect").Attribute("BlurRadius")?.Value);
+        Assert.Equal(
+            "22",
+            resources.Descendants().Single(element =>
+                element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value ==
+                "FlyoutCoverArtGlowAmbientEffect").Attribute("BlurRadius")?.Value);
+        Assert.Equal(
+            "8",
+            resources.Descendants().Single(element =>
+                element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value ==
+                "FlyoutCoverArtGlowCoreEffect").Attribute("BlurRadius")?.Value);
     }
 
     [Fact]
@@ -117,6 +546,29 @@ public class ResponsiveLayoutTests
         Assert.Equal(
             "{Binding PlaylistView}",
             playlistItems.Attribute("ItemsSource")?.Value);
+
+        XElement playlistArtwork = Assert.Single(
+            playlist.Descendants(),
+            element =>
+                element.Name.LocalName == "Image" &&
+                element.Attributes().Any(attribute =>
+                    attribute.Name.LocalName == "AsyncArtworkBehavior.SourcePath" &&
+                    attribute.Value.Contains("AlbumArtPath", StringComparison.Ordinal)));
+        XElement playlistArtworkHost = Assert.IsType<XElement>(playlistArtwork.Parent?.Parent);
+        string playlistArtworkMarkup = playlistArtworkHost.ToString(SaveOptions.DisableFormatting);
+        Assert.Contains("ProportionalCornerRadiusConverter", playlistArtworkMarkup, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.Settings.LibraryItemCornerRadius", playlistArtworkMarkup, StringComparison.Ordinal);
+        Assert.Contains("ViewModel.Settings.LibraryTrackIconSize", playlistArtworkMarkup, StringComparison.Ordinal);
+        XElement playlistArtworkOuterHost = Assert.IsType<XElement>(playlistArtworkHost.Parent);
+        Assert.Contains(
+            "QueueArtworkHost",
+            playlistArtworkOuterHost.ToString(SaveOptions.DisableFormatting),
+            StringComparison.Ordinal);
+        XElement playingIndicator = FindNamedElement(playlist, "PlayingIndicator");
+        Assert.Contains(
+            "ProportionalCornerRadiusConverter",
+            playingIndicator.ToString(SaveOptions.DisableFormatting),
+            StringComparison.Ordinal);
 
         string libraryMarkup = File.ReadAllText(Path.Combine(
             projectDirectory,
@@ -163,11 +615,16 @@ public class ResponsiveLayoutTests
             "Views",
             "Pages",
             "LibraryPage.xaml"));
+        var libraryCards = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Controls",
+            "LibraryCardsControl.xaml"));
 
         XElement alphabet = FindNamedElement(library, "AlphabetIndex");
         XElement alphabetNotification = FindNamedElement(library, "AlphabetNotification");
-        XElement albums = FindNamedElement(library, "AlbumsListView");
-        XElement artists = FindNamedElement(library, "ArtistsListView");
+        XElement albums = FindNamedElement(libraryCards, "AlbumsListView");
+        XElement artists = FindNamedElement(libraryCards, "ArtistsListView");
         XElement playlist = FindNamedElement(library, "PlaylistControl");
 
         Assert.Contains(
@@ -239,13 +696,11 @@ public class ResponsiveLayoutTests
             width,
             "wide",
             culture);
-        double sidePanelWidth = ResponsiveSidePanelWidthConverter.GetWidth(width);
 
         AssertFiniteRange(contentWidth, 0, width);
         AssertFiniteRange(bannerWidth, 0, width);
         AssertFiniteRange(searchWidth, 0, available);
         AssertFiniteRange(inlineWidth, 0, available);
-        AssertFiniteRange(sidePanelWidth, 0, available);
     }
 
     [Theory]
@@ -322,6 +777,31 @@ public class ResponsiveLayoutTests
         {
             Assert.Equal(contentWidth, layout.PlaylistWidth);
         }
+        else if (playlistVisible)
+        {
+            Assert.Equal(
+                PlaylistLayoutRules.GetDesktopPanelWidth(width),
+                layout.PlaylistWidth);
+        }
+    }
+
+    [Theory]
+    [InlineData(900, 260)]
+    [InlineData(1199, 260)]
+    [InlineData(1200, 380)]
+    [InlineData(1366, 380)]
+    [InlineData(1920, 380)]
+    public void QueueHosts_UseTheSameDesktopWidth(double width, double expectedWidth)
+    {
+        HomePageLayoutState home = new HomePageModel().CalculateLayout(
+            width,
+            isPlaylistVisible: true);
+        LibraryPageLayout library = new LibraryPageModel().CalculateLayout(
+            width,
+            isPlaylistVisible: true);
+
+        Assert.Equal(expectedWidth, home.HomePlaylistHostColumnWidth.Value);
+        Assert.Equal(expectedWidth, library.PlaylistWidth);
     }
 
     [Fact]
@@ -416,55 +896,55 @@ public class ResponsiveLayoutTests
 
     private static void AssertGroupedAlphabetGrid(XElement listView)
     {
-        Assert.Equal(
-            "True",
-            listView.Attributes()
-                .Single(attribute =>
-                    attribute.Name.LocalName ==
-                    "VirtualizingPanel.IsVirtualizingWhenGrouping")
-                .Value);
+        Assert.Contains("FilteredFlat", listView.Attribute("ItemsSource")?.Value, StringComparison.Ordinal);
+        Assert.Equal("Pixel", listView.Attributes().Single(attribute =>
+            attribute.Name.LocalName == "VirtualizingPanel.ScrollUnit").Value);
+        Assert.DoesNotContain(
+            listView.Elements(),
+            element => element.Name.LocalName == "ListView.GroupStyle");
+        XElement templateSelectorProperty = listView.Elements().Single(element =>
+            element.Name.LocalName == "ListView.ItemTemplateSelector");
+        Assert.Contains(
+            templateSelectorProperty.Elements(),
+            element => element.Name.LocalName == "LibraryItemTemplateSelector");
+        Assert.DoesNotContain(
+            listView.Elements(),
+            element => element.Name.LocalName == "ListView.ItemTemplate");
         Assert.Contains(
             listView.Descendants(),
             element =>
                 element.Name.LocalName == "TextBlock" &&
-                element.Attribute("Text")?.Value == "{Binding Name}" &&
+                element.Attribute("Text")?.Value == "{Binding Title}" &&
                 element.Attribute("FontSize")?.Value == "20");
-        Assert.Contains(
-            listView.Elements()
-                .Where(element => element.Name.LocalName == "ListView.GroupStyle")
-                .SelectMany(element => element.Descendants()),
-            element =>
-                element.Name.LocalName == "VirtualizingStackPanel" &&
-                element.Attribute("Orientation")?.Value == "Vertical");
-        Assert.Contains(
-            listView.Descendants()
-                .Where(element => element.Name.LocalName == "GroupStyle.ContainerStyle")
-                .SelectMany(element => element.Descendants()),
-            element =>
-                element.Name.LocalName == "StackPanel" &&
-                element.Attribute("Orientation")?.Value == "Vertical" &&
-                element.Attribute("HorizontalAlignment")?.Value == "Stretch");
-        Assert.Contains(
-            listView.Descendants()
-                .Where(element => element.Name.LocalName == "GroupStyle.ContainerStyle")
-                .SelectMany(element => element.Descendants()),
-            element =>
-                element.Name.LocalName == "ContentPresenter" &&
-                element.Attribute("Content")?.Value == "{TemplateBinding Content}" &&
-                element.Attribute("ContentTemplate")?.Value ==
-                    "{TemplateBinding ContentTemplate}");
-        Assert.DoesNotContain(
-            listView.Descendants(),
-            element =>
-                element.Name.LocalName == "ContentPresenter" &&
-                element.Attribute("ContentSource")?.Value == "Header");
         Assert.Contains(
             listView.Elements()
                 .Where(element => element.Name.LocalName == "ListView.ItemsPanel")
                 .SelectMany(element => element.Descendants()),
             element =>
-                element.Name.LocalName == "WrapPanel" &&
-                element.Attribute("Orientation")?.Value == "Horizontal");
+                element.Name.LocalName == "LibraryGridVirtualizingPanel" &&
+                element.Attribute("ItemWidth")?.Value.Contains("LibraryGridItemSize", StringComparison.Ordinal) == true &&
+                element.Attribute("CacheRows")?.Value == "2" &&
+                element.Attribute("FullWidthMemberPath")?.Value == "IsHeader" &&
+                element.Attribute("HeaderHeight")?.Value == "52");
+        Assert.Equal(
+            "True",
+            listView.Attributes().Single(attribute =>
+                attribute.Name.LocalName == "LibraryGridKeyboardBehavior.IsEnabled").Value);
+
+        XElement itemStyle = listView.Elements()
+            .Single(element => element.Name.LocalName == "ListView.ItemContainerStyle")
+            .Elements()
+            .Single(element => element.Name.LocalName == "Style");
+        Assert.Equal(
+            "0",
+            itemStyle.Elements().Single(element =>
+                element.Name.LocalName == "Setter" &&
+                element.Attribute("Property")?.Value == "Padding").Attribute("Value")?.Value);
+        Assert.Equal(
+            "0",
+            itemStyle.Elements().Single(element =>
+                element.Name.LocalName == "Setter" &&
+                element.Attribute("Property")?.Value == "Margin").Attribute("Value")?.Value);
     }
 
     private static string FindProjectDirectory()
@@ -484,4 +964,5 @@ public class ResponsiveLayoutTests
         throw new DirectoryNotFoundException(
             "Could not locate the FluentFlyoutWPF project directory.");
     }
+
 }

@@ -3,14 +3,14 @@ using System.IO;
 using System.Threading.Tasks;
 using Xunit;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using FluentFlyoutWPF.Models;
 using System.Windows.Media.Imaging;
-using FluentFlyout.Windows;
-using FluentFlyoutWPF.Windows;
+using FluentFlyoutWPF.Views.Windows;
+using FluentFlyoutWPF.Views.Windows;
 
 namespace FluentFlyout.Tests;
 
@@ -104,7 +104,7 @@ public class SettingsShellViewModelTests
     private sealed class FakeMonitorService : IMonitorService
     {
         public IReadOnlyList<MonitorOption> GetMonitorOptions() => [];
-        public IReadOnlyList<FluentFlyoutWPF.Classes.Utils.MonitorUtil.MonitorInfo> GetMonitors() => [];
+        public IReadOnlyList<FluentFlyoutWPF.Helpers.Utils.MonitorUtil.MonitorInfo> GetMonitors() => [];
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class SettingsShellViewModelTests
         var appShellService = new FakeAppShellService();
         var vm = CreateViewModel(dialogService, appShellService);
 
-        string logsPath = FluentFlyoutWPF.Classes.Utils.FileSystemHelper.GetLogsPath();
+        string logsPath = FluentFlyoutWPF.Helpers.Utils.FileSystemHelper.GetLogsPath();
         
         // Ensure path exists
         Assert.True(Directory.Exists(logsPath));

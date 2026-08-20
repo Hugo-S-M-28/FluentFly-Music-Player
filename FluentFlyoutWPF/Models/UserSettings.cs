@@ -1,8 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using FluentFlyout.Classes;
-using FluentFlyout.Classes.Utils;
-using FluentFlyout.Controls;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Views.Controls;
 using FluentFlyoutWPF.Models;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -20,7 +19,6 @@ namespace FluentFlyoutWPF.Models;
 public partial class UserSettings : ObservableObject
 {
     private static readonly SystemPageModel SystemPresentationPolicy = new();
-    private static readonly LibraryPageModel LibraryPresentationPolicy = new();
     private static readonly TaskbarWidgetPageModel TaskbarWidgetPresentationPolicy = new();
     private static readonly TaskbarVisualizerPageModel TaskbarVisualizerPresentationPolicy = new();
     /// <summary>
@@ -153,11 +151,6 @@ public partial class UserSettings : ObservableObject
     public partial float Volume { get; set; } = 1.0f;
 
     /// <summary>
-    /// Last played track file path
-    /// </summary>
-    public string LastPlayedTrackPath { get; set; } = string.Empty;
-
-    /// <summary>
     /// Last playback position in seconds
     /// </summary>
     public double LastPlaybackPosition { get; set; } = 0;
@@ -185,6 +178,26 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial int FlyoutAnimationSpeed { get; set; }
+
+    /// <summary>
+    /// Target frame rate index for animations and visualizers.
+    /// 0 = 30 FPS, 1 = 60 FPS (Default), 2 = 120 FPS, 3 = 180 FPS, 4 = 240 FPS, 5 = Sin límite (0)
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EffectiveTargetFps))]
+    public partial int TargetFpsIndex { get; set; }
+
+    [XmlIgnore]
+    public int EffectiveTargetFps => TargetFpsIndex switch
+    {
+        0 => 30,
+        1 => 60,
+        2 => 120,
+        3 => 180,
+        4 => 240,
+        5 => 0,
+        _ => 60
+    };
 
     /// <summary>
     /// Show player information in the flyout
@@ -411,6 +424,18 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial float[] EqualizerGains { get; set; } = new float[10];
+
+    /// <summary>
+    /// Playback speed multiplier (0.1x to 4.0x; 1.0 = normal)
+    /// </summary>
+    [ObservableProperty]
+    public partial float PlaybackSpeed { get; set; } = 1.0f;
+
+    /// <summary>
+    /// Pitch offset in semitones (-12 to +12; 0 = original pitch)
+    /// </summary>
+    [ObservableProperty]
+    public partial float PlaybackPitchSemitones { get; set; } = 0.0f;
 
     /// <summary>
     /// Exclude volume keys from triggering media flyout
@@ -767,29 +792,42 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     public partial bool ShowUpdateNotifications { get; set; }
 
-    /// <summary>
-    /// Determines whether to use the legacy method for calculating taskbar width for widget positioning for compatibility with other taskbar mods
-    /// </summary>
-    [ObservableProperty]
-    public partial bool LegacyTaskbarWidthEnabled { get; set; }
 
     /// <summary>
     /// Size of track icons in the library list view
     /// </summary>
     [ObservableProperty]
-    public partial double LibraryTrackIconSize { get; set; } = 40.0;
+    public partial double LibraryTrackIconSize { get; set; } = LibraryAppearanceRules.DefaultTrackIconSize;
 
     /// <summary>
     /// Size of album/artist items in the library grid view
     /// </summary>
     [ObservableProperty]
-    public partial double LibraryGridItemSize { get; set; } = 160.0;
+    public partial double LibraryGridItemSize { get; set; } = LibraryAppearanceRules.DefaultGridItemSize;
     
     /// <summary>
     /// Corner radius for library items
     /// </summary>
     [ObservableProperty]
-    public partial double LibraryItemCornerRadius { get; set; } = 12.0;
+    public partial double LibraryItemCornerRadius { get; set; } = LibraryAppearanceRules.DefaultCornerRadius;
+
+    /// <summary>
+    /// Enables or disables the accent color glowing outline around cover art across the app.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CoverArtGlowEnabled { get; set; } = true;
+
+    public double LibraryQueueItemCornerRadius =>
+        LibraryAppearanceRules.ScaleCornerRadius(
+            LibraryItemCornerRadius,
+            LibraryTrackIconSize,
+            LibraryAppearanceRules.DefaultTrackIconSize);
+
+    public double LibraryGridItemCornerRadius =>
+        LibraryAppearanceRules.ScaleCornerRadius(
+            LibraryItemCornerRadius,
+            LibraryTrackIconSize,
+            LibraryGridItemSize);
 
     /// <summary>
     /// Preferred library sort property
@@ -852,6 +890,7 @@ public partial class UserSettings : ObservableObject
         FlyoutSelectedMonitor = 0;
         Position = 0;
         FlyoutAnimationSpeed = 2;
+        TargetFpsIndex = 1;
         PlayerInfoEnabled = true;
         RepeatEnabled = true;
         ShuffleEnabled = true;
@@ -869,6 +908,8 @@ public partial class UserSettings : ObservableObject
         EqualizerEnabled = true;
         ActiveEqPresetName = "Normal";
         EqualizerGains = new float[10];
+        PlaybackSpeed = 1.0f;
+        PlaybackPitchSemitones = 0.0f;
         MediaFlyoutAlwaysDisplay = false;
         MediaFlyoutVolumeKeysExcluded = false;
         NIconSymbol = true;
@@ -915,19 +956,29 @@ public partial class UserSettings : ObservableObject
         CustomAccentColorHex = "#00B7C3";
         LastUpdateNotificationUnixSeconds = 0;
         ShowUpdateNotifications = true;
-        LegacyTaskbarWidthEnabled = false;
-        LibraryTrackIconSize = 80.0;
-        LibraryGridItemSize = 180.0;
+        ResetLibraryAppearance();
         LibrarySortProperty = "Artist";
         LibrarySortAscending = true;
         LibrarySearchText = string.Empty;
         LibrarySelectedTab = 0;
         LibraryLyricsFilterEnabled = false;
         LibraryPlaylistVisible = true;
-        LibraryItemCornerRadius = 12.0;
         TurntableModeEnabled = true;
         DeveloperModeEnabled = false;
         VerboseLoggingEnabled = false;
+    }
+
+    public void ResetLibraryAppearance()
+    {
+        ApplyLibraryAppearance(LibraryAppearanceRules.DefaultProfile);
+    }
+
+    public void ApplyLibraryAppearance(LibraryAppearanceProfile profile)
+    {
+        LibraryAppearanceProfile normalized = LibraryAppearanceRules.Normalize(profile);
+        LibraryGridItemSize = normalized.GridItemSize;
+        LibraryTrackIconSize = normalized.TrackIconSize;
+        LibraryItemCornerRadius = normalized.CornerRadius;
     }
 
     /// <summary>
@@ -1057,9 +1108,10 @@ public partial class UserSettings : ObservableObject
     private void NormalizePresentationSettings()
     {
         AcrylicBlurOpacity = SystemPresentationPolicy.ClampAcrylicBlurOpacity(AcrylicBlurOpacity);
-        LibraryGridItemSize = LibraryPresentationPolicy.ClampGridItemSize(LibraryGridItemSize);
-        LibraryTrackIconSize = LibraryPresentationPolicy.ClampTrackIconSize(LibraryTrackIconSize);
-        LibraryItemCornerRadius = LibraryPresentationPolicy.ClampCornerRadius(LibraryItemCornerRadius);
+        ApplyLibraryAppearance(new LibraryAppearanceProfile(
+            LibraryGridItemSize,
+            LibraryTrackIconSize,
+            LibraryItemCornerRadius));
         TaskbarWidgetCornerRadius = TaskbarWidgetPresentationPolicy.ClampCornerRadius(TaskbarWidgetCornerRadius);
         TaskbarVisualizerBarCount = TaskbarVisualizerPresentationPolicy.ClampBarCount(TaskbarVisualizerBarCount);
         TaskbarVisualizerAudioSensitivity =
@@ -1201,22 +1253,27 @@ public partial class UserSettings : ObservableObject
     partial void OnLibraryGridItemSizeChanged(double oldValue, double newValue)
     {
         if (_initializing) return;
-        double clamped = LibraryPresentationPolicy.ClampGridItemSize(newValue);
+        double clamped = LibraryAppearanceRules.NormalizeGridItemSize(newValue);
         if (!clamped.Equals(newValue)) LibraryGridItemSize = clamped;
+        OnPropertyChanged(nameof(LibraryGridItemCornerRadius));
     }
 
     partial void OnLibraryTrackIconSizeChanged(double oldValue, double newValue)
     {
         if (_initializing) return;
-        double clamped = LibraryPresentationPolicy.ClampTrackIconSize(newValue);
+        double clamped = LibraryAppearanceRules.NormalizeTrackIconSize(newValue);
         if (!clamped.Equals(newValue)) LibraryTrackIconSize = clamped;
+        OnPropertyChanged(nameof(LibraryQueueItemCornerRadius));
+        OnPropertyChanged(nameof(LibraryGridItemCornerRadius));
     }
 
     partial void OnLibraryItemCornerRadiusChanged(double oldValue, double newValue)
     {
         if (_initializing) return;
-        double clamped = LibraryPresentationPolicy.ClampCornerRadius(newValue);
+        double clamped = LibraryAppearanceRules.NormalizeCornerRadius(newValue);
         if (!clamped.Equals(newValue)) LibraryItemCornerRadius = clamped;
+        OnPropertyChanged(nameof(LibraryQueueItemCornerRadius));
+        OnPropertyChanged(nameof(LibraryGridItemCornerRadius));
     }
 
 

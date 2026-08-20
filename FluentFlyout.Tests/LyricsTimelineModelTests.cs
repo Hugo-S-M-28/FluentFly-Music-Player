@@ -1,4 +1,4 @@
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Models;
 using Xunit;
 
@@ -45,5 +45,30 @@ public class LyricsTimelineModelTests
             TimeSpan.FromSeconds(5));
 
         Assert.Same(second, result);
+    }
+
+    [Fact]
+    public void ResolveActiveLineIndex_ReturnsAccurateIndex()
+    {
+        var first = new LyricLine { Time = TimeSpan.FromSeconds(2), Text = "First" };
+        var second = new LyricLine { Time = TimeSpan.FromSeconds(7), Text = "Second" };
+        var third = new LyricLine { Time = TimeSpan.FromSeconds(12), Text = "Third" };
+        LyricLine[] lines = [first, second, third];
+
+        Assert.Equal(-1, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(0)));
+        Assert.Equal(-1, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(1.99)));
+        Assert.Equal(0, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(2.0)));
+        Assert.Equal(0, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(6.99)));
+        Assert.Equal(1, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(7.0)));
+        Assert.Equal(1, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(11.99)));
+        Assert.Equal(2, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(12.0)));
+        Assert.Equal(2, LyricsTimelineModel.ResolveActiveLineIndex(lines, TimeSpan.FromSeconds(100.0)));
+    }
+
+    [Fact]
+    public void ResolveActiveLineIndex_EmptyCollection_ReturnsNegativeOne()
+    {
+        Assert.Equal(-1, LyricsTimelineModel.ResolveActiveLineIndex([], TimeSpan.FromSeconds(5)));
+        Assert.Equal(-1, LyricsTimelineModel.ResolveActiveLineIndex(null!, TimeSpan.FromSeconds(5)));
     }
 }

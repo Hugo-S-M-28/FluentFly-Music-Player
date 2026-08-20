@@ -3,7 +3,7 @@ using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using Xunit;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
 using CommunityToolkit.Mvvm.Messaging;
@@ -120,7 +120,8 @@ public class MainWindowViewModelBindingStateTests
             new MockAppShellService(),
             new MockPlaybackSourceResolver(),
             new StrongReferenceMessenger(),
-            new MainWindowModel());
+            new MainWindowModel(),
+            new MediaArtworkService());
     }
 
     private class MockPlaybackService : IPlaybackService
@@ -144,6 +145,7 @@ public class MainWindowViewModelBindingStateTests
         public bool CanGoNext => false;
         public bool CanGoPrevious => false;
         public LyricLine? CurrentLyricLine => null;
+        public int CurrentLyricIndex => -1;
         public System.Collections.Generic.List<LyricLine> CurrentLyrics => null!;
         public void AddToQueue(TrackModel track) {}
         public void ClearQueuePreservingCurrent() {}
@@ -154,7 +156,6 @@ public class MainWindowViewModelBindingStateTests
         public void Play(TrackModel track) {}
         public void PlayAtIndex(int index) {}
         public void PlayQueue(System.Collections.Generic.IReadOnlyList<TrackModel> tracks, int startIndex) {}
-        public void PlaySingle(TrackModel track, System.Collections.Generic.IReadOnlyList<TrackModel> visibleTracks) {}
         public void RemoveFromQueue(TrackModel track) {}
         public void Undo() {}
         public void Play() {}

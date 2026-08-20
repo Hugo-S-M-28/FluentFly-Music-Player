@@ -2,8 +2,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading;
-using FluentFlyout.Classes;
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
 using NLog;
 
 namespace FluentFlyoutWPF.Services;

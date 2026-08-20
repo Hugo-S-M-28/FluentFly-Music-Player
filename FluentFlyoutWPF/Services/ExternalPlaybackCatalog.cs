@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Runtime.InteropServices;
-using FluentFlyoutWPF.Classes;
-using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyout.Classes.Utils;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models.PagesModels;
 using Windows.Media.Control;
 using WindowsMediaController;
@@ -15,11 +15,15 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly ExternalMediaService _mediaService;
+    private readonly IMediaArtworkService _artworkService;
     private bool _isActive;
 
-    public ExternalPlaybackCatalog(ExternalMediaService mediaService)
+    public ExternalPlaybackCatalog(
+        ExternalMediaService mediaService,
+        IMediaArtworkService artworkService)
     {
         _mediaService = mediaService;
+        _artworkService = artworkService;
     }
 
     public event EventHandler? SessionsChanged;
@@ -119,7 +123,10 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                 GlobalSystemMediaTransportControlsSessionTimelineProperties timeline =
                     session.ControlSession.GetTimelineProperties();
                 GlobalSystemMediaTransportControlsSessionPlaybackControls controls = playback.Controls;
-                var artwork = await BitmapHelper.GetThumbnailAsync(media?.Thumbnail);
+                var artwork = (await _artworkService.LoadThumbnailAsync(
+                    media?.Thumbnail,
+                    MediaArtworkSize.AlbumCard,
+                    cancellationToken).ConfigureAwait(true)).Image;
                 if (cancellationToken.IsCancellationRequested)
                     return result;
 
@@ -295,9 +302,14 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
             return "Spotify";
         }
 
+        if (value.Equals("wmplayer", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Windows Media Player Legacy";
+        }
+
         if (value.StartsWith("Microsoft.ZuneMusic", StringComparison.OrdinalIgnoreCase) ||
-            value.Equals("ZuneMusic", StringComparison.OrdinalIgnoreCase) ||
-            value.Equals("wmplayer", StringComparison.OrdinalIgnoreCase))
+            value.StartsWith("Microsoft.Windows.MediaPlayer", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("ZuneMusic", StringComparison.OrdinalIgnoreCase))
         {
             return "Windows Media Player";
         }

@@ -1,4 +1,4 @@
-using FluentFlyoutWPF.Classes.Coordinators;
+using FluentFlyoutWPF.Services.Coordinators;
 using Xunit;
 
 namespace FluentFlyout.Tests;

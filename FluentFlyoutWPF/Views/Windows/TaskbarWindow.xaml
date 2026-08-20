@@ -1,16 +1,17 @@
 <Window
     x:Name="TaskbarWindowRoot"
-    x:Class="FluentFlyout.Windows.TaskbarWindow"
+    x:Class="FluentFlyoutWPF.Views.Windows.TaskbarWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:controls="clr-namespace:FluentFlyout.Controls"
-    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Classes.Behaviors"
-    xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils"
+    xmlns:controls="clr-namespace:FluentFlyoutWPF.Views.Controls"
+    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
+    xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
+    xmlns:services="clr-namespace:FluentFlyoutWPF.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.WindowsViewsModels"
-    xmlns:local="clr-namespace:FluentFlyout.Windows"
+    xmlns:local="clr-namespace:FluentFlyoutWPF.Views.Windows"
     mc:Ignorable="d"
     Title="TaskbarWindow"
     Height="40"
@@ -20,6 +21,10 @@
     ShowInTaskbar="False"
     AllowsTransparency="True"
     Background="Transparent"
+    UseLayoutRounding="True"
+    SnapsToDevicePixels="True"
+    RenderOptions.BitmapScalingMode="LowQuality"
+    RenderOptions.ClearTypeHint="Enabled"
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="{Binding Settings.FontFamily}"
@@ -29,7 +34,7 @@
     d:Visibility="Visible"
     d:DataContext="{d:DesignInstance viewModels:TaskbarWindowViewModel}">
 
-    <Grid ClipToBounds="True">
+    <Grid ClipToBounds="False">
         <Canvas
             Name="WidgetCanvas"
             Background="Transparent">
@@ -48,7 +53,7 @@
                 <Image
                     x:Name="TaskbarBackgroundImage"
                     behaviors:RoundedClipBehavior.Radius="{Binding Settings.TaskbarWidgetCornerRadius}"
-                    Stretch="{x:Static utils:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
+                    Stretch="{x:Static services:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
                     IsHitTestVisible="False"
                     behaviors:MediaBackdropBehavior.Source="{Binding BackdropImage}"
                     behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"

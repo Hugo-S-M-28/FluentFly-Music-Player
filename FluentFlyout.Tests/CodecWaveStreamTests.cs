@@ -3,7 +3,7 @@
 
 using System;
 using System.IO;
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using Xunit;
 
 namespace FluentFlyout.Tests;

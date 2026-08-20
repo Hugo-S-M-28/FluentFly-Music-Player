@@ -1,4 +1,4 @@
-using FluentFlyout.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using System.Windows.Media;
 using Xunit;
 

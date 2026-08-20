@@ -1,8 +1,8 @@
 using System.Xml.Serialization;
 using System.Reflection;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyoutWPF.Classes.Messages;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.ViewModels;
 using Xunit;

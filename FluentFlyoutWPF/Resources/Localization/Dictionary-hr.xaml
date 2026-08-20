@@ -1,17 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="AboutContributorsDescription">Veliko hvala svim nevjerojatnim ljudima koji su pridonijeli razvoju i uspjehu FluentFlyout-a!</system:String>
-    <system:String x:Key="AboutContributorsTitle">❤️ Upoznajte naše suradnike</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesDescription">FluentFlyout je izgrađen pomoću sljedećih paketa otvorenog koda:</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesTitle">Licence otvorenog koda</system:String>
-    <system:String x:Key="AboutPremiumTitle">O Premium verziji</system:String>
-    <system:String x:Key="AboutTitle">O aplikaciji</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Podesite prozirnost za Acrylic skočne prozore (zadano: 175)</system:String>
-    <system:String x:Key="AcrylicBlurOpacityPerk">Prozirnost Acrylic zamućenja</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Prozirnost Acrylic zamućenja</system:String>
     <system:String x:Key="AcrylicWindowDescription">Primijeni efekt prozirnog acrylic zamućenja na skočni prozor (isključeno vraća na Mica efekt)</system:String>
     <system:String x:Key="AcrylicWindowTitle">Acrylic prozor</system:String>
     <system:String x:Key="AdvancedSettingsTitle">Napredne postavke</system:String>
-    <system:String x:Key="AllFuturePremiumFeatures">Sve buduće Premium značajke</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">Brža ili sporija animacija skočnog prozora (zadano: 1x)</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">Skala trajanja animacije</system:String>
     <system:String x:Key="AnimationEasingStyleDescription">(zadano: Quadratic)</system:String>
@@ -19,9 +11,8 @@
     <system:String x:Key="AnimationSettingsDescription">Prilagodite animacije po želji</system:String>
     <system:String x:Key="AnimationSettingsTitle">Postavke animacije</system:String>
     <system:String x:Key="AnimationSpeedOff">Isključeno</system:String>
-    <system:String x:Key="AppLanguageDescription">Ako vaš jezik nije na popisu ili je nepotpun, zadani jezik bit će engleski.
+    <system:String x:Key="AppLanguageDescription">Ako vaš jezik nije na popisu ili je nepotpun, zadani jezik bit će engleski.</system:String>
 
-Možete pomoći u prevođenju na:</system:String>
     <system:String x:Key="AppLanguageTitle">Jezik aplikacije</system:String>
     <system:String x:Key="AppThemeDark"> Tamno</system:String>
     <system:String x:Key="AppThemeDefault"> Windows zadano</system:String>
@@ -32,20 +23,14 @@ Možete pomoći u prevođenju na:</system:String>
     <system:String x:Key="BackgroundBlurOption2" xml:space="preserve"> Stil 1 (Sjaj omota)</system:String>
     <system:String x:Key="BackgroundBlurOption3" xml:space="preserve"> Stil 2 (Uzlazni sjaj)</system:String>
     <system:String x:Key="BackgroundBlurOption4" xml:space="preserve"> Stil 3 (Zamućenje)</system:String>
-    <system:String x:Key="BackgroundBlurTitle">Zamućenje pozadine</system:String>
     <system:String x:Key="BackupRestoreCardTitle">Izrada sigurnosne kopije i vraćanje postavki</system:String>
     <system:String x:Key="BackupRestoreSectionTitle">Sigurnosna kopija i vraćanje</system:String>
-    <system:String x:Key="BuyMeCoffeeLink">Plati mi kavu</system:String>
     <system:String x:Key="CenterTitleArtistDescription">Poravnaj tekst na sredinu umjesto lijevo</system:String>
     <system:String x:Key="CenterTitleArtistTitle">Centriraj naslov i izvođača</system:String>
-    <system:String x:Key="CheckingForUpdates">Provjera ažuriranja...</system:String>
-    <system:String x:Key="CloseButton">Zatvori</system:String>
-    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Tanji i manje ometajući izgled
+    <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Tanji i manje ometajući izgled</system:String>
 
-Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="CompactLayoutTitle">Kompaktni izgled</system:String>
     <system:String x:Key="DefaultLockLayoutPosition">Zadano (Ciljni zaslon skočnog prozora)</system:String>
-    <system:String x:Key="DevelopersTitle">Programeri</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">Sprječava DirectX igre u isključivom načinu cijelog zaslona da se minimiziraju kada se skočni prozor pojavi</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">Onemogući skočne prozore kada je otkriven DirectX program preko cijelog zaslona</system:String>
     <system:String x:Key="Disabled">Onemogućeno</system:String>
@@ -67,11 +52,20 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="Edit_Cancel">Odustani</system:String>
     <system:String x:Key="Edit_ChangeArtOverlay">Promijeni</system:String>
     <system:String x:Key="Edit_ChangeArtTooltip">Klikni za promjenu omota</system:String>
+    <system:String x:Key="Edit_CopyArt">Copy cover</system:String>
+    <system:String x:Key="Edit_CopyArtTooltip">Copy cover to clipboard</system:String>
+    <system:String x:Key="Edit_CopyArtSuccess">Cover copied to clipboard.</system:String>
+    <system:String x:Key="Edit_SaveArt">Save cover...</system:String>
+    <system:String x:Key="Edit_SaveArtTooltip">Save cover as image file</system:String>
+    <system:String x:Key="Edit_SaveArtTitle">Save album cover</system:String>
+    <system:String x:Key="Edit_SaveArtFilter">PNG Image (*.png)|*.png|JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg|All Files (*.*)|*.*</system:String>
+    <system:String x:Key="Edit_SaveArtSuccess">Cover saved successfully.</system:String>
+    <system:String x:Key="Edit_SaveArtError">Could not save cover image.</system:String>
+    <system:String x:Key="Edit_NoArtError">No cover art available.</system:String>
     <system:String x:Key="Edit_CollaboratorsLabel">Suradnici</system:String>
     <system:String x:Key="Edit_CollaboratorsPlaceholder">Gostujući izvođači (odvojeni sa ;)</system:String>
     <system:String x:Key="Edit_FileInfoSection">Informacije o audio datoteci</system:String>
     <system:String x:Key="Edit_GenreLabel">Žanr</system:String>
-    <system:String x:Key="Edit_HeaderSummary">Uredi metapodatke</system:String>
     <system:String x:Key="Edit_InfoNote">Promjene će biti trajno spremljene u izvornu audio datoteku.</system:String>
     <system:String x:Key="Edit_LoadLrc">Učitaj datoteku</system:String>
     <system:String x:Key="Edit_LrcFilter">LRC datoteke (*.lrc)|*.lrc|Tekstualne datoteke (*.txt)|*.txt|Sve datoteke|*.*</system:String>
@@ -79,7 +73,6 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="Edit_LyricsFormatInfo">LRC format</system:String>
     <system:String x:Key="Edit_LyricsFormatMsg">Unesite stihove u formatu [mm:ss.xx]Tekst za automatsku sinkronizaciju.</system:String>
     <system:String x:Key="Edit_LyricsPlaceholder">[00:00.00] Stihovi ovdje...</system:String>
-    <system:String x:Key="Edit_Ok">U redu</system:String>
     <system:String x:Key="Edit_OpenLocation">Otvori lokaciju</system:String>
     <system:String x:Key="Edit_Save">Spremi promjene</system:String>
     <system:String x:Key="Edit_SaveErrorMsg">Nije moguće spremiti promjene. Provjerite da datoteku ne koristi drugi proces.</system:String>
@@ -88,7 +81,6 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="Edit_ShiftLyricsTip">Pomaknite sve vremenske oznake naprijed ili natrag</system:String>
     <system:String x:Key="Edit_ShiftLyricsTitle">Sinkroniziraj tekst pjesme</system:String>
     <system:String x:Key="Edit_SyncCurrentTime">Sinkroniziraj trenutno vrijeme</system:String>
-    <system:String x:Key="Edit_SyncLyricsTip">Umeće trenutno vrijeme playera na poziciju kursora.</system:String>
     <system:String x:Key="Edit_TabLyrics">Stihovi (.lrc)</system:String>
     <system:String x:Key="Edit_TabMetadata">Metapodaci</system:String>
     <system:String x:Key="Edit_TitleLabel">Naslov pjesme</system:String>
@@ -104,12 +96,19 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="EnableNextUpDescription">Prikazuje što je sljedeće na redu kada pjesma/video završi</system:String>
     <system:String x:Key="EnableNextUpTitle">Omogući "Sljedeće" skočni prozor</system:String>
     <system:String x:Key="Enabled">Omogućeno</system:String>
-    <system:String x:Key="EnjoyingAppText" xml:space="preserve">Uživaš u aplikaciji? Daj nam zvjezdicu na GitHubu ili ostavi recenziju u Microsoft Storeu!</system:String>
     <system:String x:Key="Eq_Enable">Omogući Equalizer</system:String>
     <system:String x:Key="Eq_Presets">Predlošci</system:String>
-    <system:String x:Key="Eq_Title">Ekvilajzer</system:String>
+    <system:String x:Key="AudioEffects_Title">Postavke zvuka</system:String>
+    <system:String x:Key="AudioEffects_TabEqualizer">Ekvilajzer</system:String>
+    <system:String x:Key="AudioEffects_TabSpeed">Brzina</system:String>
+    <system:String x:Key="AudioEffects_TabPitch">Ton</system:String>
+    <system:String x:Key="Speed_Normal">Normalno (1.0x)</system:String>
+    <system:String x:Key="Speed_SliderLabel">Brzina reprodukcije</system:String>
+    <system:String x:Key="Pitch_Original">Izvorno (0 st)</system:String>
+    <system:String x:Key="Pitch_Deeper">Dublje</system:String>
+    <system:String x:Key="Pitch_Sharper">Više</system:String>
+    <system:String x:Key="Pitch_SliderLabel">Podešavanje tona (polutonovi)</system:String>
     <system:String x:Key="Error_FailedSetStartup">Postavljanje pri pokretanju sustava nije uspjelo</system:String>
-    <system:String x:Key="Error_RestoreSettings">Vraćanje postavki nije uspjelo</system:String>
     <system:String x:Key="ExportFailed">Izvoz nije uspio</system:String>
     <system:String x:Key="ExportSettings">Izvezi postavke</system:String>
     <system:String x:Key="ExportSuccessful">Izvoz uspješan</system:String>
@@ -120,22 +119,16 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="FlyoutPositionTitle">Pozicija skočnog prozora</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(zadano: 3000 ms)</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">Trajanje prikaza skočnog prozora</system:String>
-    <system:String x:Key="General_Loading">Učitavanje...</system:String>
     <system:String x:Key="General_NewLabel">NOVO</system:String>
     <system:String x:Key="General_Ok">U redu</system:String>
     <system:String x:Key="General_Open">Otvori</system:String>
     <system:String x:Key="General_Yes">Da</system:String>
     <system:String x:Key="General_UnexpectedError">Došlo je do neočekivane pogreške: {0}</system:String>
-    <system:String x:Key="GitHubRepoLink">GitHub repozitorij</system:String>
     <system:String x:Key="HideTrayIconDescription">Uđite u postavke tako što ćete pokrenuti program dva puta</system:String>
-    <system:String x:Key="HideTrayIconPerk">Sakrij ikonu u sistemskoj traci</system:String>
     <system:String x:Key="HideTrayIconTitle">Potpuno sakrij ikonu u sistemskoj traci</system:String>
-    <system:String x:Key="HomeDashboardTitle">Nadzorna ploča</system:String>
     <system:String x:Key="HomeTitle">Početna</system:String>
-    <system:String x:Key="HomeUpdateDescription">Saznajte što je novo</system:String>
     <system:String x:Key="Home_LyricsNotAvailable">Stihovi nisu dostupni</system:String>
     <system:String x:Key="Home_Repeat">Ponovi</system:String>
-    <system:String x:Key="Home_SelectSongToSeeLyrics">Odaberite pjesmu za prikaz stihova</system:String>
     <system:String x:Key="Home_Shuffle">Nasumično</system:String>
     <system:String x:Key="Home_SyncButton">Sink</system:String>
     <system:String x:Key="Home_Title">Glazbeni player</system:String>
@@ -143,22 +136,15 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="ImportSettings">Uvezi postavke</system:String>
     <system:String x:Key="ImportSettingsWarning">Ovo će zamijeniti tvoje trenutne postavke. Nastaviti?</system:String>
     <system:String x:Key="ImportSuccessful">Uvoz uspješan</system:String>
-    <system:String x:Key="InternalMusicPlayerSectionTitle">Interni glazbeni player</system:String>
-    <system:String x:Key="InternalPlayerEnabledDescription">Koristi FluentFlyout kao samostalni lokalni glazbeni player</system:String>
-    <system:String x:Key="InternalPlayerEnabledTitle">Omogući interni glazbeni player</system:String>
     <system:String x:Key="PlaybackSourceModeTitle">Fuente de Reproduccion</system:String>
 <system:String x:Key="PlaybackSourceModeDescription">Elige si FluentFlyout funciona como reproductor interno o como controlador multimedia de aplicaciones externas.</system:String>
 <system:String x:Key="PlaybackSourceModeInternal">Reproductor interno</system:String>
 <system:String x:Key="PlaybackSourceModeExternal">Control externo</system:String>
 <system:String x:Key="PlaybackSourceModeInternalDescription">Activa la biblioteca local, Home y la reproduccion integrada de FluentFlyout.</system:String>
 <system:String x:Key="PlaybackSourceModeExternalDescription">Usa el flyout y los controles para Spotify, YouTube, Chrome y otras aplicaciones externas compatibles.</system:String>
-<system:String x:Key="LastChecked">Zadnja provjera: {0}</system:String>
     <system:String x:Key="LaunchOnStartupDescription">Pokreni minimizirano u sistemskoj traci prilikom prijave u Windows</system:String>
     <system:String x:Key="LaunchOnStartupTitle">Pokreni pri podizanju sustava</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">Koristi stari sustav širine taskbara za widgete</system:String>
-    <system:String x:Key="LegacyTaskbarWidthTitle">Stari sustav širine taskbara</system:String>
     <system:String x:Key="Lib_Albums">Albumi</system:String>
-    <system:String x:Key="Lib_AppearanceTitle">Izgled knjižnice</system:String>
     <system:String x:Key="Lib_Artists">Izvođači</system:String>
     <system:String x:Key="Lib_ContextMenu_AddToQueue">Dodaj u red čekanja</system:String>
     <system:String x:Key="Lib_ContextMenu_Edit">Uredi informacije</system:String>
@@ -167,24 +153,16 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="Lib_CornerRadiusDescription">Podesite radijus kuta za omote i kartice</system:String>
     <system:String x:Key="Lib_CornerRadiusTitle">Radijus kuta</system:String>
     <system:String x:Key="Lib_Folders">Mape</system:String>
-    <system:String x:Key="Lib_GridSizeDescription">Veličina mreže (Albumi)</system:String>
-    <system:String x:Key="Lib_GridSizeTitle">Veličina mreže</system:String>
-    <system:String x:Key="Lib_IconSizeDescription">Veličina ikone (Popis)</system:String>
-    <system:String x:Key="Lib_IconSizeTitle">Veličina ikone</system:String>
     <system:String x:Key="Lib_LyricsBadge">Stihovi</system:String>
     <system:String x:Key="Lib_LyricsFilterTooltip">Prikaži samo pjesme sa stihovima</system:String>
     <system:String x:Key="Lib_PlayAll">Reproduciraj sve</system:String>
     <system:String x:Key="Lib_PreviewDescription">Ovako će izgledati vaša biblioteka</system:String>
-    <system:String x:Key="Lib_PreviewTitle">Pregled</system:String>
     <system:String x:Key="Lib_ResetAppearance">Resetiraj izgled</system:String>
-    <system:String x:Key="Lib_ResetLayoutTooltip">Resetiraj dizajn</system:String>
     <system:String x:Key="Lib_SearchPlaceholder">Pretraži svoju kolekciju...</system:String>
-    <system:String x:Key="Lib_SelectFolderDescription">Odaberite mapu za dodavanje u glazbenu knjižnicu</system:String>
     <system:String x:Key="Lib_Shuffle">Nasumično reproduciraj</system:String>
     <system:String x:Key="Lib_SizeLarge">Veliko</system:String>
     <system:String x:Key="Lib_SizeSmall">Malo</system:String>
     <system:String x:Key="Lib_Songs">Pjesme</system:String>
-    <system:String x:Key="Lib_SongsCountFormat">{0} pjesama</system:String>
     <system:String x:Key="Lib_SortBy">Sortiraj prema:</system:String>
     <system:String x:Key="Lib_SortDirection">Promijeni smjer (↑/↓)</system:String>
     <system:String x:Key="Lib_Sort_Album">Album</system:String>
@@ -211,7 +189,6 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="LockKeysStayDurationDescription">(zadano: 2000 ms)</system:String>
     <system:String x:Key="LockKeysStayDurationTitle">Trajanje prikaza tipki za zaključavanje</system:String>
     <system:String x:Key="LockWindow_CapsLock">Caps Lock</system:String>
-    <system:String x:Key="LockWindow_Insert">Insert</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Insert pritisnut</system:String>
     <system:String x:Key="LockWindow_LockOff">Isključeno</system:String>
     <system:String x:Key="LockWindow_LockOn">Uključeno</system:String>
@@ -231,8 +208,6 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="NextUpStayDurationDescription">(zadano: 2000 ms)</system:String>
     <system:String x:Key="NextUpStayDurationTitle">Trajanje prikaza "Sljedeće"</system:String>
     <system:String x:Key="NextUpWindow_UpNextText">Sljedeće:</system:String>
-    <system:String x:Key="NextUpWindow_SongTitlePlaceholder">Naslov pjesme</system:String>
-    <system:String x:Key="NextUpWindow_ArtistNamePlaceholder">Ime izvođača</system:String>
     <system:String x:Key="PauseOtherMediaDescription">Kada reproducirate ili fokusirate novi medij, ostale aktivne sesije automatski će se pauzirati</system:String>
     <system:String x:Key="PauseOtherMediaTitle">Automatski pauziraj druge medije</system:String>
     <system:String x:Key="Player_NoTrack">Nijedna pjesma se ne reproducira</system:String>
@@ -258,18 +233,10 @@ Skriva ponavljanje, nasumično i informacije o playeru</system:String>
     <system:String x:Key="PositionTopCenter" xml:space="preserve"> Gore sredina</system:String>
     <system:String x:Key="PositionTopLeft" xml:space="preserve"> Gore lijevo</system:String>
     <system:String x:Key="PositionTopRight" xml:space="preserve"> Gore desno</system:String>
-    <system:String x:Key="PremiumFeatureDescription" xml:space="preserve">Vaš doprinos mi pomaže u održavanju FluentFlyout-a. Odmah trajno otključava sve Premium značajke prilagodbe.
 
 
 
-Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplatno putem ručnog instalacijskog programa na GitHub-u.</system:String>
-    <system:String x:Key="PremiumFeatureTitle">Premium značajka</system:String>
-    <system:String x:Key="PremiumGitHubMessage">Premium značajke su otključane za GitHub/Self-compiled verzije</system:String>
-    <system:String x:Key="PremiumLockedMessage">Ova značajka je dio Premium paketa</system:String>
     <system:String x:Key="PremiumPurchaseCancelled">Kupnja otkazana.</system:String>
-    <system:String x:Key="PremiumPurchaseFailed">Kupnja nije uspjela. Molimo pokušajte ponovno.</system:String>
-    <system:String x:Key="PremiumPurchaseSuccess">Premium uspješno otključan!</system:String>
-    <system:String x:Key="PremiumUnlockedMessage">Premium značajke otključane. Hvala na podršci!</system:String>
     <system:String x:Key="RepeatButtonDescription">Prebacivanje između Ponovi sve ili Ponovi jednu pjesmu, povećava širinu skočnog prozora</system:String>
     <system:String x:Key="RepeatButtonTitle">Gumb za ponavljanje*</system:String>
     <system:String x:Key="SelectedMonitorTitle">Ciljni zaslon skočnog prozora</system:String>
@@ -281,12 +248,9 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="ShowUpdateNotificationsTitle">Prikaži obavijesti o novim ažuriranjima</system:String>
     <system:String x:Key="ShuffleButtonDescription">Povećava širinu skočnog prozora</system:String>
     <system:String x:Key="ShuffleButtonTitle">Gumb za nasumičnu reprodukciju*</system:String>
-    <system:String x:Key="SponsorMeLink">Sponzoriraj me</system:String>
     <system:String x:Key="StartupAppsHyperlinkText">Startup aplikacije</system:String>
     <system:String x:Key="StartupAppsSettingsInfo">Ako ova postavka ne radi kako je očekivano, provjerite</system:String>
     <system:String x:Key="SystemConfigure">Konfiguriraj</system:String>
-    <system:String x:Key="SystemMediaControlEnabledDescription">Prikaz i kontrola medija iz drugih aplikacija (Spotify, YouTube, Chrome, itd.)</system:String>
-    <system:String x:Key="SystemMediaControlEnabledTitle">Kontroliraj vanjske aplikacije</system:String>
     <system:String x:Key="SystemSettingsTitle">Sustav</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">Koliko glasno zvuk treba biti da stupci dosegnu maksimalnu visinu</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">Prag vršne razine zvuka</system:String>
@@ -327,7 +291,6 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Odaberite gdje će se prikazivati gumbi za medijsku kontrolu</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">Pozicija medijskih kontrola</system:String>
     <system:String x:Key="TaskbarWidgetControlsTitle">Medijske kontrole widgeta</system:String>
-    <system:String x:Key="TaskbarWidgetCustomizationPerk">Taskbar Widget &amp; Vizualizator</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">Widget programske trake</system:String>
     <system:String x:Key="TaskbarWidgetDescription">Kompaktni widget integriran izravno u Windows taskbar za trenutačni pristup vašim medijima.</system:String>
     <system:String x:Key="TaskbarWidgetEnabledDescription">Prikaži kompaktni medijski widget u taskbaru</system:String>
@@ -344,10 +307,7 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">Ciljni zaslon widgeta</system:String>
     <system:String x:Key="TaskbarWidgetVisualIssuesWarning">Konfigurirajte donje opcije ako imate vizualnih problema.</system:String>
     <system:String x:Key="TextBlockText1">Omogući medijski skočni prozor</system:String>
-    <system:String x:Key="TextBlockText2">Odaberite između modernih stilova zamućenja pozadine</system:String>
     <system:String x:Key="TextBlockText3">Prikazuje skočni prozor pri pritisku na medijsku tipku</system:String>
-    <system:String x:Key="TitleText">FluentFlyout Postavke</system:String>
-    <system:String x:Key="TranslatorsTitle">Prevoditelji</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorDescription">Odaberite što se događa pri lijevom kliku na ikonu u sistemskoj traci</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorTitle">Ponašanje lijevog klika na ikonu sistemske trake</system:String>
     <system:String x:Key="TrayIconLeftClickOption1"> Otvori postavke</system:String>
@@ -358,12 +318,8 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="TrayIcon_ViewLogsOption">Vidi zapisnike</system:String>
     <system:String x:Key="TurntableModeDescription">Prikažite rotirajuću gramofonsku ploču s omotom u početnoj kartici</system:String>
     <system:String x:Key="TurntableModeTitle">Način gramofona</system:String>
-    <system:String x:Key="TurntableModeTooltip">Uključi/isključi način gramofona</system:String>
-    <system:String x:Key="UnlockFullExperienceText">Otključajte potpuno FluentFlyout iskustvo:</system:String>
     <system:String x:Key="UnlockPremiumButton">Otključaj Premium</system:String>
     <system:String x:Key="UnsupportedControlsWarning">*Neki preglednici/playeri ne podržavaju kontrole ponavljanja, nasumične reprodukcije i trake napretka.</system:String>
-    <system:String x:Key="UpToDate">Ažurno</system:String>
-    <system:String x:Key="UpdateAvailable">Ažuriranje dostupno</system:String>
     <system:String x:Key="UpdateAvailableNotificationButton">Preuzmi ažuriranje</system:String>
     <system:String x:Key="UpdateAvailableNotificationMessage">Nova verzija ({0}) je dostupna za preuzimanje.</system:String>
     <system:String x:Key="UpdateAvailableNotificationTitle">Ažuriranje dostupno!</system:String>
@@ -371,6 +327,8 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="UpdateToastMessage">Trenutno koristite verziju {0}.</system:String>
     <system:String x:Key="UpdateToastTitle">FluentFlyout je ažuriran!</system:String>
     <system:String x:Key="UpdatesSectionTitle">Ažuriranja</system:String>
+    <system:String x:Key="CoverArtGlowDescription">Prikaži svijetli obrub u boji naglaska oko omota albuma</system:String>
+    <system:String x:Key="CoverArtGlowTitle">Sjaj omota albuma</system:String>
     <system:String x:Key="UseAlbumArtAccentColorDescription">Neki UI elementi koristit će boje omota albuma umjesto sistemske teme</system:String>
     <system:String x:Key="UseAlbumArtAccentColorTitle">Koristi omot albuma za istaknutu boju</system:String>
     <system:String x:Key="UseCustomAccentColorDescription">Koristi statičnu akcentnu boju kada se glazba ne reproducira ili kada je značajka isključena</system:String>
@@ -382,7 +340,6 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="ManageLibrary_AddFolder">Dodaj mapu</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFolder">Isključi mapu</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFile">Isključi datoteku</system:String>
-    <system:String x:Key="ManageLibrary_Close">Zatvori</system:String>
     <system:String x:Key="ManageLibrary_Title">Upravljaj bibliotekom</system:String>
     <system:String x:Key="ManageLibrary_TabFolders">Praćene mape</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Isključenja</system:String>
@@ -394,11 +351,6 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radijalni sjaj koji imitira pozadinsko svjetlo omota.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Blagi svjetlosni gradijent koji se diže odozdo.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Prepoznatljiva naslovnica s umjerenim zamućenjem preko cijele površine.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Akrilni prozor</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Postavlja nativnu prozirnost spremnika Flyouta. Ova postavka utječe samo na stvarne prozore poput plutajućeg reproduktora, Next Up i Lock Keys.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerk">Proziran spremnik Flyouta</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Kad je omogućeno, Windows primjenjuje Acrylic na stvarni spremnik flyouta i spaja njegovu prozirnost s odabranim vizualnim stilom pozadine. Neprozirnost određuje jačinu sloja Acrylic. Kad je onemogućeno, spremnik se vraća na Mica; HomePage, ExternalHomePage i TaskbarWindow zadržavaju i osvježavaju standardnu vizualnu pozadinu.</system:String>
-    <system:String x:Key="Lib_LoadingLibrary">Učitavanje biblioteke...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Odabrana boja</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Brze boje</system:String>
     <system:String x:Key="ColorPicker_Cancel">Odustani</system:String>
@@ -412,9 +364,6 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="Playlist_EmptyMessage">Popis za reprodukciju je prazan i ne može se spremiti.</system:String>
     <system:String x:Key="Settings_LoadConfigTitle">Učitaj konfiguraciju</system:String>
     <system:String x:Key="Settings_LoadConfigFilter">XML datoteke (*.xml)|*.xml|Sve datoteke (*.*)|*.*</system:String>
-    <system:String x:Key="TrackEdit_ErrorLoadFile">Odabranu datoteku nije moguće učitati.</system:String>
-    <system:String x:Key="TrackEdit_ErrorAnalyze">Nije moguće analizirati audiodatoteku.</system:String>
-    <system:String x:Key="TrackEdit_ErrorUnexpected">Došlo je do neočekivane pogreške</system:String>
     <system:String x:Key="Color_Red">Crvena</system:String>
     <system:String x:Key="Color_Orange">Narančasta</system:String>
     <system:String x:Key="Color_Yellow">Žuta</system:String>
@@ -439,19 +388,12 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="MillisecondsUnit">ms</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
     <system:String x:Key="App_ProductName">FluentFlyout</system:String>
-    <system:String x:Key="License_Processing">Obrada...</system:String>
-    <system:String x:Key="License_Success">Uspjeh</system:String>
-    <system:String x:Key="License_PurchaseFailed">Kupnja nije uspjela</system:String>
     <system:String x:Key="License_Error">Pogreška</system:String>
     <system:String x:Key="Queue_ChangesSaved">Red čekanja je ažuriran</system:String>
     <system:String x:Key="Queue_PlaylistLoaded">Popis za reprodukciju je učitan</system:String>
     <system:String x:Key="Queue_Cleared">Red čekanja je očišćen</system:String>
     <system:String x:Key="Queue_TrackRemoved">Pjesma je uklonjena iz reda čekanja</system:String>
     <system:String x:Key="Queue_TracksRemoved">Pjesme su uklonjene iz reda čekanja</system:String>
-    <system:String x:Key="Track_UnknownAlbum">Nepoznat album</system:String>
-    <system:String x:Key="Track_UnknownArtist">Nepoznat izvođač</system:String>
-    <system:String x:Key="NowPlaying_NoTrack">Nijedna pjesma se ne reproducira</system:String>
-    <system:String x:Key="NowPlaying_SelectTrack">Odaberite pjesmu iz biblioteke</system:String>
     <system:String x:Key="Playlist_SummarySingleFormat">{0} pjesma - {1}</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} pjesama - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0} h {1} min</system:String>
@@ -507,4 +449,12 @@ Napomena: Kao projekt otvorenog koda, ove značajke također su dostupne besplat
     <system:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">Stvara simetrične fraktalne i kalejdoskopske uzorke na temelju omota glazbe.</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusDescription">Prilagodite zaobljenost kutova widgeta trake zadataka (0px do 20px)</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusTitle">Polumjer kuta widgeta</system:String>
+    <system:String x:Key="TargetFpsTitle">Ciljni broj sličica u sekundi (FPS)</system:String>
+    <system:String x:Key="TargetFpsDescription">Brzina osvježavanja za animacije i vizualizator (zadano: 60 FPS)</system:String>
+    <system:String x:Key="TargetFps_30">30 FPS</system:String>
+    <system:String x:Key="TargetFps_60">60 FPS (Standardno)</system:String>
+    <system:String x:Key="TargetFps_120">120 FPS</system:String>
+    <system:String x:Key="TargetFps_180">180 FPS</system:String>
+    <system:String x:Key="TargetFps_240">240 FPS</system:String>
+    <system:String x:Key="TargetFps_Unlimited">Bez ograničenja</system:String>
 </ResourceDictionary>

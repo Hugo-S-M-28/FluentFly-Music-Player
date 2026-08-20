@@ -1,5 +1,5 @@
 using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Pages;
+using FluentFlyoutWPF.Views.Pages;
 using FluentFlyoutWPF.Services;
 using Xunit;
 

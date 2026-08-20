@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Classes.Coordinators;
+using FluentFlyoutWPF.Services.Coordinators;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;

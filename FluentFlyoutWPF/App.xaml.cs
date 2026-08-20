@@ -1,9 +1,8 @@
-using FluentFlyout.Classes;
-using FluentFlyout.Windows;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Classes.Messages;
-using FluentFlyoutWPF.Classes.Utils;
-using FluentFlyoutWPF.Classes.Coordinators;
+using FluentFlyoutWPF.Models.Messages;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Services.Coordinators;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
@@ -12,8 +11,7 @@ using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.Diagnostics;
-using FluentFlyoutWPF.Windows;
-using FluentFlyoutWPF.Pages;
+using FluentFlyoutWPF.Views.Pages;
 using FluentFlyoutWPF.Views.Windows;
 using Microsoft.Toolkit.Uwp.Notifications;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +19,8 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Wpf.Ui.Controls;
 
@@ -35,8 +35,14 @@ public partial class App : Application
     private IMessenger? _messenger;
     private ISettingsService? _settingsService;
 
+    public IServiceProvider? Services => _services;
+    public ISettingsService? SettingsService => _settingsService;
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Ensure hardware acceleration
+        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.Default;
+
         DiagnosticSession.Initialize();
         AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -54,9 +60,12 @@ public partial class App : Application
         settingsService.Load();
         LocalizationManager.ApplyLocalization(settingsService.Current);
 
-        var sysInfoProvider = _services.GetRequiredService<SystemInfoProvider>();
-        sysInfoProvider.LogStartupInfo();
-        _services.GetRequiredService<FluentFlyoutWPF.Classes.Visualizer>();
+        Dispatcher.BeginInvoke(() =>
+        {
+            var sysInfoProvider = _services.GetRequiredService<SystemInfoProvider>();
+            sysInfoProvider.LogStartupInfo();
+        }, DispatcherPriority.Background);
+        _services.GetRequiredService<Visualizer>();
 
         base.OnStartup(e);
 
@@ -179,28 +188,32 @@ public partial class App : Application
         services.AddSingleton<IMonitorService, MonitorService>();
         services.AddSingleton<AudioDeviceMonitor>();
         services.AddSingleton<AppVolumeService>();
-        services.AddSingleton<EqualizerService>();
-        services.AddSingleton<LibraryManager>();
+        services.AddSingleton<AudioEffectsService>();
+        services.AddSingleton<LibraryService>();
+        services.AddSingleton<ILibraryService>(sp => sp.GetRequiredService<LibraryService>());
         services.AddSingleton<MusicPlayerService>();
         services.AddSingleton<Lazy<IPlaybackService>>(sp =>
             new Lazy<IPlaybackService>(sp.GetRequiredService<IPlaybackService>));
-        services.AddSingleton<ILibraryService, LibraryService>();
-        services.AddSingleton<IPlaybackService, PlaybackService>();
+        services.AddSingleton<IPlaybackService>(sp => sp.GetRequiredService<MusicPlayerService>());
         services.AddSingleton<IWindowManager, WindowManager>();
         services.AddSingleton<IAppNavigationService, AppNavigationService>();
         services.AddSingleton<IAppShellService, AppShellService>();
-        services.AddSingleton<FluentFlyoutWPF.Classes.ExternalMediaService>();
+        services.AddSingleton<ExternalMediaService>();
         services.AddSingleton<IExternalMediaService>(sp =>
-            sp.GetRequiredService<FluentFlyoutWPF.Classes.ExternalMediaService>());
+            sp.GetRequiredService<ExternalMediaService>());
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IPlaybackSourceResolver, PlaybackSourceResolverService>();
         services.AddSingleton<IExternalPlaybackCatalog, ExternalPlaybackCatalog>();
         services.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
         services.AddSingleton<IUiScheduler, UiScheduler>();
+        services.AddSingleton<IAsyncTaskRunner, AsyncTaskRunner>();
         services.AddSingleton<ILocalizationChangeService, LocalizationChangeService>();
-        services.AddSingleton(ArtworkCache.Shared);
-        services.AddSingleton<IArtworkCache>(sp => sp.GetRequiredService<ArtworkCache>());
-        services.AddSingleton<ILyricsContentService, LyricsContentService>();
+        services.AddSingleton<MediaArtworkService>();
+        services.AddSingleton<IMediaArtworkService>(sp =>
+            sp.GetRequiredService<MediaArtworkService>());
+        services.AddSingleton<IMediaArtworkAnalysisService>(sp =>
+            sp.GetRequiredService<MediaArtworkService>());
+        services.AddSingleton<ILyricsContentService, LyricsService>();
         services.AddSingleton<IFlyoutAnimationService, FlyoutAnimationService>();
         services.AddSingleton<IMessenger, WeakReferenceMessenger>();
         services.AddSingleton<IThemeService, ThemeManager>();
@@ -208,8 +221,13 @@ public partial class App : Application
         services.AddSingleton<SmtcService>();
         services.AddSingleton<HotKeyService>();
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(AudioSpectrumService.Shared);
-        services.AddSingleton<FluentFlyoutWPF.Classes.Visualizer>();
+        services.AddSingleton<AudioSpectrumService>();
+        services.AddSingleton<IAudioSpectrumSource>(sp =>
+            sp.GetRequiredService<AudioSpectrumService>());
+        services.AddSingleton<IAlchemyFrameScheduler, AlchemyFrameScheduler>();
+        services.AddSingleton<Visualizer>();
+        services.AddSingleton<IAudioVisualizerSource>(sp =>
+            sp.GetRequiredService<Visualizer>());
         services.AddSingleton<MainWindowModel>();
         services.AddSingleton<SettingsWindowModel>();
         services.AddSingleton<HomePageModel>();
@@ -222,15 +240,19 @@ public partial class App : Application
         services.AddSingleton<SystemPageModel>();
         services.AddSingleton<TaskbarVisualizerPageModel>();
         services.AddSingleton<TaskbarWidgetPageModel>();
+        services.AddSingleton<LyricsControlModel>();
         services.AddSingleton<PlaylistControlModel>();
         services.AddSingleton<NextUpWindowModel>();
         services.AddSingleton<EditTrackWindowModel>();
-        services.AddSingleton<EqualizerWindowModel>();
+        services.AddSingleton<AudioEffectsSettingsWindowModel>();
         services.AddSingleton<LockWindowModel>();
         services.AddSingleton<LogViewerWindowModel>();
         services.AddSingleton<ManageLibraryWindowModel>();
         services.AddSingleton<TaskbarWindowModel>();
         services.AddSingleton<ColorPickerControlModel>();
+        services.AddSingleton<LibraryAppearanceControlModel>();
+        services.AddSingleton<LibrarySongsControlModel>();
+        services.AddSingleton<LibraryCardsControlModel>();
         services.AddScoped<TaskbarVisualizerControlModel>();
         services.AddScoped<TaskbarWidgetControlModel>();
         services.AddSingleton<TaskbarIntegrationCoordinator>();
@@ -247,7 +269,7 @@ public partial class App : Application
         services.AddSingleton<MainWindowViewModel>();
         services.AddScoped<SettingsWindowViewModel>();
 
-        services.AddScoped<EqualizerWindowViewModel>();
+        services.AddScoped<AudioEffectsSettingsWindowViewModel>();
 
         services.AddScoped<ManageLibraryWindowViewModel>();
 
@@ -273,10 +295,14 @@ public partial class App : Application
 
         // ViewModels - ControlsViewsModels
         services.AddSingleton<PlaylistControlViewModel>();
+        services.AddSingleton<LyricsControlViewModel>();
 
         services.AddScoped<TaskbarVisualizerControlViewModel>();
 
         services.AddScoped<ColorPickerControlViewModel>();
+        services.AddScoped<LibraryAppearanceControlViewModel>();
+        services.AddScoped<LibrarySongsControlViewModel>();
+        services.AddScoped<LibraryCardsControlViewModel>();
 
         // Shared ViewModels
         services.AddSingleton<NowPlayingViewModel>();
@@ -294,7 +320,7 @@ public partial class App : Application
         });
         services.AddScoped<ManageLibraryWindow>();
         services.AddScoped<TaskbarWindow>();
-        services.AddScoped<EqualizerWindow>();
+        services.AddScoped<AudioEffectsSettingsWindow>();
         services.AddScoped<LockWindow>();
         services.AddScoped<NextUpWindow>();
         services.AddScoped<LogViewerWindow>();

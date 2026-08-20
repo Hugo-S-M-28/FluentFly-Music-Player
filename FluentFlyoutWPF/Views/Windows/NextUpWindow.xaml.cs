@@ -1,9 +1,9 @@
-using FluentFlyoutWPF.Classes;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using MicaWPF.Controls;
 using System.Windows;
 
-namespace FluentFlyoutWPF.Windows;
+namespace FluentFlyoutWPF.Views.Windows;
 
 /// <summary>
 /// Interaction logic for NextUpWindow.xaml

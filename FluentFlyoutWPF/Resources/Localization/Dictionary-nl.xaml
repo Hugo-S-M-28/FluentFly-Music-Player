@@ -1,17 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
-    <system:String x:Key="AboutContributorsDescription">Hartelijk dank aan alle geweldige mensen die hebben bijgedragen aan de ontwikkeling en het succes van FluentFlyout!</system:String>
-    <system:String x:Key="AboutContributorsTitle">❤ Onze bijdragers</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesDescription">FluentFlyout is gebouwd met de volgende open-sourcepakketten:</system:String>
-    <system:String x:Key="AboutOpenSourceLicensesTitle">Open-sourcelicenties</system:String>
-    <system:String x:Key="AboutPremiumTitle">Over Premium</system:String>
-    <system:String x:Key="AboutTitle">Over</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Adjust the see-through effect on Acrylic flyouts (default: 175)</system:String>
-    <system:String x:Key="AcrylicBlurOpacityPerk">Dekking van acrylvervaging</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Dekking van acrylvervaging</system:String>
     <system:String x:Key="AcrylicWindowDescription">Apply transparent acrylic blur effect to the flyout (off reverts to Mica)</system:String>
     <system:String x:Key="AcrylicWindowTitle">Acrylvenster</system:String>
     <system:String x:Key="AdvancedSettingsTitle">Geavanceerde instellingen</system:String>
-    <system:String x:Key="AllFuturePremiumFeatures">Alle toekomstige Premium-functies</system:String>
     <system:String x:Key="AnimationDurationScaleDescription">Snellere of langzamere flyout-animatiesnelheid (standaard: 1x)</system:String>
     <system:String x:Key="AnimationDurationScaleTitle">Schaal van animatieduur</system:String>
     <system:String x:Key="AnimationEasingStyleDescription">(standaard: Kwadratisch)</system:String>
@@ -19,11 +11,10 @@
     <system:String x:Key="AnimationSettingsDescription">Pas de animaties aan naar jouw smaak</system:String>
     <system:String x:Key="AnimationSettingsTitle">Animatie-instellingen</system:String>
     <system:String x:Key="AnimationSpeedOff">Uit</system:String>
-    <system:String x:Key="AppLanguageDescription">If your language is not listed or incomplete, it will default to English.
+    <system:String x:Key="AppLanguageDescription">If your language is not listed or incomplete, it will default to English.</system:String>
 
 
 
-You can help contribute translations on</system:String>
     <system:String x:Key="AppLanguageTitle">Taal van app</system:String>
     <system:String x:Key="AppThemeDark"> Dark</system:String>
     <system:String x:Key="AppThemeDefault"> Windows Default</system:String>
@@ -34,22 +25,16 @@ You can help contribute translations on</system:String>
     <system:String x:Key="BackgroundBlurOption2"> Style 1 (Cover Glow)</system:String>
     <system:String x:Key="BackgroundBlurOption3"> Style 2 (Rising Glow)</system:String>
     <system:String x:Key="BackgroundBlurOption4"> Style 3 (Blur)</system:String>
-    <system:String x:Key="BackgroundBlurTitle">Achtergrondvervaging</system:String>
     <system:String x:Key="BackupRestoreCardTitle">Maak een back-up van je instellingen en herstel ze</system:String>
     <system:String x:Key="BackupRestoreSectionTitle">Back-up en herstel</system:String>
-    <system:String x:Key="BuyMeCoffeeLink">Trakteer me op een koffie</system:String>
     <system:String x:Key="CenterTitleArtistDescription">Tekst in het midden uitlijnen in plaats van links</system:String>
     <system:String x:Key="CenterTitleArtistTitle">Titel en artiest centreren</system:String>
-    <system:String x:Key="CheckingForUpdates">Controleren...</system:String>
-    <system:String x:Key="CloseButton">Sluiten</system:String>
-    <system:String x:Key="CompactLayoutDescription">Slimmer and less intrusive layout
+    <system:String x:Key="CompactLayoutDescription">Slimmer and less intrusive layout</system:String>
 
 
 
-hides repeat, shuffle and player info</system:String>
     <system:String x:Key="CompactLayoutTitle">Compacte indeling</system:String>
     <system:String x:Key="DefaultLockLayoutPosition">Standaard (doelscherm van de flyout)</system:String>
-    <system:String x:Key="DevelopersTitle">Ontwikkelaars</system:String>
     <system:String x:Key="DisableOnFullscreenDescription">Voorkomt dat DirectX-games in exclusieve volledig-schermmodus worden geminimaliseerd wanneer een flyout verschijnt</system:String>
     <system:String x:Key="DisableOnFullscreenTitle">Flyouts uitschakelen wanneer een DirectX-programma op volledig scherm wordt gedetecteerd</system:String>
     <system:String x:Key="Disabled">Uitgeschakeld</system:String>
@@ -71,11 +56,20 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="Edit_Cancel">Annuleren</system:String>
     <system:String x:Key="Edit_ChangeArtOverlay">Wijzigen</system:String>
     <system:String x:Key="Edit_ChangeArtTooltip">Klik om albumhoes te wijzigen</system:String>
+    <system:String x:Key="Edit_CopyArt">Copy cover</system:String>
+    <system:String x:Key="Edit_CopyArtTooltip">Copy cover to clipboard</system:String>
+    <system:String x:Key="Edit_CopyArtSuccess">Cover copied to clipboard.</system:String>
+    <system:String x:Key="Edit_SaveArt">Save cover...</system:String>
+    <system:String x:Key="Edit_SaveArtTooltip">Save cover as image file</system:String>
+    <system:String x:Key="Edit_SaveArtTitle">Save album cover</system:String>
+    <system:String x:Key="Edit_SaveArtFilter">PNG Image (*.png)|*.png|JPEG Image (*.jpg;*.jpeg)|*.jpg;*.jpeg|All Files (*.*)|*.*</system:String>
+    <system:String x:Key="Edit_SaveArtSuccess">Cover saved successfully.</system:String>
+    <system:String x:Key="Edit_SaveArtError">Could not save cover image.</system:String>
+    <system:String x:Key="Edit_NoArtError">No cover art available.</system:String>
     <system:String x:Key="Edit_CollaboratorsLabel">Medewerkers</system:String>
     <system:String x:Key="Edit_CollaboratorsPlaceholder">Gastartiesten (gescheiden door ;)</system:String>
     <system:String x:Key="Edit_FileInfoSection">Informatie over muziekbestand</system:String>
     <system:String x:Key="Edit_GenreLabel">Genre</system:String>
-    <system:String x:Key="Edit_HeaderSummary">Metadata bewerken</system:String>
     <system:String x:Key="Edit_InfoNote">Wijzigingen worden permanent opgeslagen in het oorspronkelijke audiobestand.</system:String>
     <system:String x:Key="Edit_LoadLrc">Bestand laden</system:String>
     <system:String x:Key="Edit_LrcFilter">LRC-bestanden (*.lrc)|*.lrc|Tekstbestanden (*.txt)|*.txt|Alle bestanden|*.*</system:String>
@@ -83,7 +77,6 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="Edit_LyricsFormatInfo">LRC-indeling</system:String>
     <system:String x:Key="Edit_LyricsFormatMsg">Enter lyrics in [mm:ss.xx]Text format for automatic synchronization.</system:String>
     <system:String x:Key="Edit_LyricsPlaceholder">[00:00.00] Songtekst hier...</system:String>
-    <system:String x:Key="Edit_Ok">OK</system:String>
     <system:String x:Key="Edit_OpenLocation">Bestandslocatie openen</system:String>
     <system:String x:Key="Edit_Save">Wijzigingen opslaan</system:String>
     <system:String x:Key="Edit_SaveErrorMsg">Wijzigingen konden niet worden opgeslagen. Controleer of het bestand niet in gebruik is.</system:String>
@@ -92,7 +85,6 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="Edit_ShiftLyricsTip">Verschuif alle tijdstempels vooruit of achteruit</system:String>
     <system:String x:Key="Edit_ShiftLyricsTitle">Songtekst synchroniseren</system:String>
     <system:String x:Key="Edit_SyncCurrentTime">Huidige tijd synchroniseren</system:String>
-    <system:String x:Key="Edit_SyncLyricsTip">Voegt de huidige afspeeltijd van de speler in op de cursorpositie.</system:String>
     <system:String x:Key="Edit_TabLyrics">Songtekst (.lrc)</system:String>
     <system:String x:Key="Edit_TabMetadata">Metadata</system:String>
     <system:String x:Key="Edit_TitleLabel">Titel van nummer</system:String>
@@ -108,13 +100,19 @@ hides repeat, shuffle and player info</system:String>
     <system:String x:Key="EnableNextUpDescription">Toont wat er hierna komt wanneer een nummer/video eindigt</system:String>
     <system:String x:Key="EnableNextUpTitle">Volgende track-flyout inschakelen</system:String>
     <system:String x:Key="Enabled">Ingeschakeld</system:String>
-    <system:String x:Key="EnjoyingAppText">Vind je de app leuk? Geef ons een ster op GitHub,
-of laat een beoordeling achter in de Microsoft Store!</system:String>
     <system:String x:Key="Eq_Enable">Equalizer inschakelen</system:String>
     <system:String x:Key="Eq_Presets">Voorinstellingen</system:String>
-    <system:String x:Key="Eq_Title">Equalizer</system:String>
+    <system:String x:Key="AudioEffects_Title">Audio-instellingen</system:String>
+    <system:String x:Key="AudioEffects_TabEqualizer">Equalizer</system:String>
+    <system:String x:Key="AudioEffects_TabSpeed">Snelheid</system:String>
+    <system:String x:Key="AudioEffects_TabPitch">Toonhoogte</system:String>
+    <system:String x:Key="Speed_Normal">Normaal (1.0x)</system:String>
+    <system:String x:Key="Speed_SliderLabel">Afspeelsnelheid</system:String>
+    <system:String x:Key="Pitch_Original">Origineel (0 st)</system:String>
+    <system:String x:Key="Pitch_Deeper">Lager</system:String>
+    <system:String x:Key="Pitch_Sharper">Hoger</system:String>
+    <system:String x:Key="Pitch_SliderLabel">Toonhoogte aanpassen (halve tonen)</system:String>
     <system:String x:Key="Error_FailedSetStartup">Fout bij het instellen van automatisch opstarten</system:String>
-    <system:String x:Key="Error_RestoreSettings">Fout bij het herstellen van instellingen</system:String>
     <system:String x:Key="ExportFailed">Exporteren mislukt</system:String>
     <system:String x:Key="ExportSettings">Instellingen exporteren</system:String>
     <system:String x:Key="ExportSuccessful">Exporteren gelukt</system:String>
@@ -125,22 +123,16 @@ of laat een beoordeling achter in de Microsoft Store!</system:String>
     <system:String x:Key="FlyoutPositionTitle">Positie van flyout</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(standaard: 3000 ms)</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">Duur van de flyout</system:String>
-    <system:String x:Key="General_Loading">Laden...</system:String>
     <system:String x:Key="General_NewLabel">NIEUW</system:String>
     <system:String x:Key="General_Ok">OK</system:String>
     <system:String x:Key="General_Open">Openen</system:String>
     <system:String x:Key="General_Yes">Ja</system:String>
     <system:String x:Key="General_UnexpectedError">Er is een onverwachte fout opgetreden: {0}</system:String>
-    <system:String x:Key="GitHubRepoLink">GitHub-opslagplaats</system:String>
     <system:String x:Key="HideTrayIconDescription">Krijg toegang tot instellingen door het programma twee keer te starten</system:String>
-    <system:String x:Key="HideTrayIconPerk">Pictogram in systeemvak verbergen</system:String>
     <system:String x:Key="HideTrayIconTitle">Systeemvakpictogram volledig verbergen</system:String>
-    <system:String x:Key="HomeDashboardTitle">Dashboard</system:String>
     <system:String x:Key="HomeTitle">Start</system:String>
-    <system:String x:Key="HomeUpdateDescription">Ontdek wat er nieuw is</system:String>
     <system:String x:Key="Home_LyricsNotAvailable">Songtekst niet beschikbaar</system:String>
     <system:String x:Key="Home_Repeat">Herhalen</system:String>
-    <system:String x:Key="Home_SelectSongToSeeLyrics">Selecteer een nummer om de songtekst te bekijken</system:String>
     <system:String x:Key="Home_Shuffle">Willekeurig</system:String>
     <system:String x:Key="Home_SyncButton">Synchroniseren</system:String>
     <system:String x:Key="Home_Title">Muziekspeler</system:String>
@@ -148,22 +140,15 @@ of laat een beoordeling achter in de Microsoft Store!</system:String>
     <system:String x:Key="ImportSettings">Instellingen importeren</system:String>
     <system:String x:Key="ImportSettingsWarning">Hiermee worden je huidige instellingen vervangen. Doorgaan?</system:String>
     <system:String x:Key="ImportSuccessful">Importeren gelukt</system:String>
-    <system:String x:Key="InternalMusicPlayerSectionTitle">Interne muziekspeler</system:String>
-    <system:String x:Key="InternalPlayerEnabledDescription">FluentFlyout gebruiken als zelfstandige lokale muziekspeler</system:String>
-    <system:String x:Key="InternalPlayerEnabledTitle">Interne muziekspeler inschakelen</system:String>
     <system:String x:Key="PlaybackSourceModeTitle">Fuente de Reproduccion</system:String>
 <system:String x:Key="PlaybackSourceModeDescription">Elige si FluentFlyout funciona como reproductor interno o como controlador multimedia de aplicaciones externas.</system:String>
 <system:String x:Key="PlaybackSourceModeInternal">Reproductor interno</system:String>
 <system:String x:Key="PlaybackSourceModeExternal">Control externo</system:String>
 <system:String x:Key="PlaybackSourceModeInternalDescription">Activa la biblioteca local, Home y la reproduccion integrada de FluentFlyout.</system:String>
 <system:String x:Key="PlaybackSourceModeExternalDescription">Usa el flyout y los controles para Spotify, YouTube, Chrome y otras aplicaciones externas compatibles.</system:String>
-<system:String x:Key="LastChecked">Laatst gecontroleerd: {0}</system:String>
     <system:String x:Key="LaunchOnStartupDescription">Geminimaliseerd naar het systeemvak starten wanneer u zich aanmeldt bij Windows</system:String>
     <system:String x:Key="LaunchOnStartupTitle">Uitvoeren bij opstarten</system:String>
-    <system:String x:Key="LegacyTaskbarWidthDescription">Het oude systeem voor de breedte van de taakbalk gebruiken voor widgets</system:String>
-    <system:String x:Key="LegacyTaskbarWidthTitle">Oud systeem voor taakbalkbreedte</system:String>
     <system:String x:Key="Lib_Albums">Albums</system:String>
-    <system:String x:Key="Lib_AppearanceTitle">Uiterlijk van bibliotheek</system:String>
     <system:String x:Key="Lib_Artists">Artiesten</system:String>
     <system:String x:Key="Lib_ContextMenu_AddToQueue">Aan wachtrij toevoegen</system:String>
     <system:String x:Key="Lib_ContextMenu_Edit">Info bewerken</system:String>
@@ -172,24 +157,16 @@ of laat een beoordeling achter in de Microsoft Store!</system:String>
     <system:String x:Key="Lib_CornerRadiusDescription">Pas de hoekradius aan voor covers en kaarten</system:String>
     <system:String x:Key="Lib_CornerRadiusTitle">Hoekradius</system:String>
     <system:String x:Key="Lib_Folders">Mappen</system:String>
-    <system:String x:Key="Lib_GridSizeDescription">Grootte van raster (albums)</system:String>
-    <system:String x:Key="Lib_GridSizeTitle">Rastergrootte</system:String>
-    <system:String x:Key="Lib_IconSizeDescription">Pictogramgrootte (lijst)</system:String>
-    <system:String x:Key="Lib_IconSizeTitle">Pictogramgrootte</system:String>
     <system:String x:Key="Lib_LyricsBadge">SONGTEKST</system:String>
     <system:String x:Key="Lib_LyricsFilterTooltip">Alleen nummers met songtekst tonen</system:String>
     <system:String x:Key="Lib_PlayAll">Alles afspelen</system:String>
     <system:String x:Key="Lib_PreviewDescription">Dit is hoe je bibliotheek eruit zal zien</system:String>
-    <system:String x:Key="Lib_PreviewTitle">Voorbeeld</system:String>
     <system:String x:Key="Lib_ResetAppearance">Uiterlijk resetten</system:String>
-    <system:String x:Key="Lib_ResetLayoutTooltip">Ontwerp resetten</system:String>
     <system:String x:Key="Lib_SearchPlaceholder">Zoek in je collectie...</system:String>
-    <system:String x:Key="Lib_SelectFolderDescription">Selecteer een map om aan uw bibliotheek toe te voegen</system:String>
     <system:String x:Key="Lib_Shuffle">Willekeurig</system:String>
     <system:String x:Key="Lib_SizeLarge">Groot</system:String>
     <system:String x:Key="Lib_SizeSmall">Klein</system:String>
     <system:String x:Key="Lib_Songs">Nummers</system:String>
-    <system:String x:Key="Lib_SongsCountFormat">{0} nummers</system:String>
     <system:String x:Key="Lib_SortBy">Sorteren op:</system:String>
     <system:String x:Key="Lib_SortDirection">Sorteerrichting wijzigen (↑/↓)</system:String>
     <system:String x:Key="Lib_Sort_Album">Album</system:String>
@@ -216,7 +193,6 @@ of laat een beoordeling achter in de Microsoft Store!</system:String>
     <system:String x:Key="LockKeysStayDurationDescription">(standaard: 2000 ms)</system:String>
     <system:String x:Key="LockKeysStayDurationTitle">Duur van vergrendelingstoetsen</system:String>
     <system:String x:Key="LockWindow_CapsLock">Caps Lock</system:String>
-    <system:String x:Key="LockWindow_Insert">Insert</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Insert ingedrukt</system:String>
     <system:String x:Key="LockWindow_LockOff">uit</system:String>
     <system:String x:Key="LockWindow_LockOn">aan</system:String>
@@ -236,8 +212,6 @@ of laat een beoordeling achter in de Microsoft Store!</system:String>
     <system:String x:Key="NextUpStayDurationDescription">(standaard: 2000 ms)</system:String>
     <system:String x:Key="NextUpStayDurationTitle">Duur van Volgende</system:String>
     <system:String x:Key="NextUpWindow_UpNextText">Hierna:</system:String>
-    <system:String x:Key="NextUpWindow_SongTitlePlaceholder">Titel van nummer</system:String>
-    <system:String x:Key="NextUpWindow_ArtistNamePlaceholder">Naam van artiest</system:String>
     <system:String x:Key="PauseOtherMediaDescription">Wanneer nieuwe media worden afgespeeld of gefocust, worden andere actieve sessies automatisch gepauzeerd</system:String>
     <system:String x:Key="PauseOtherMediaTitle">Andere media automatisch pauzeren</system:String>
     <system:String x:Key="Player_NoTrack">Er wordt geen track afgespeeld</system:String>
@@ -263,7 +237,6 @@ of laat een beoordeling achter in de Microsoft Store!</system:String>
     <system:String x:Key="PositionTopCenter"> Top Center</system:String>
     <system:String x:Key="PositionTopLeft"> Top Left</system:String>
     <system:String x:Key="PositionTopRight"> Top Right</system:String>
-    <system:String x:Key="PremiumFeatureDescription">Your one-time contribution helps me keep FluentFlyout alive and updated. It instantly unlocks all premium customization features, forever.
 
 
 
@@ -271,14 +244,7 @@ of laat een beoordeling achter in de Microsoft Store!</system:String>
 
 
 
-Note: As an open-source project, these features are also available for free via the manual installer on GitHub. The only trade-off is that updates and installation must be done manually.</system:String>
-    <system:String x:Key="PremiumFeatureTitle">Premium-functie</system:String>
-    <system:String x:Key="PremiumGitHubMessage">Premium-functies zijn ontgrendeld voor GitHub-/zelfgebouwde versies</system:String>
-    <system:String x:Key="PremiumLockedMessage">Deze functie maakt deel uit van het Premium-pakket</system:String>
     <system:String x:Key="PremiumPurchaseCancelled">Aankoop geannuleerd.</system:String>
-    <system:String x:Key="PremiumPurchaseFailed">Aankoop mislukt. Probeer het opnieuw.</system:String>
-    <system:String x:Key="PremiumPurchaseSuccess">Premium succesvol ontgrendeld!</system:String>
-    <system:String x:Key="PremiumUnlockedMessage">Premium-functies ontgrendeld. Bedankt voor uw steun!</system:String>
     <system:String x:Key="RepeatButtonDescription">Kies tussen alles herhalen of één herhalen; verhoogt de breedte van de flyout</system:String>
     <system:String x:Key="RepeatButtonTitle">Herhaalknop*</system:String>
     <system:String x:Key="SelectedMonitorTitle">Doelmonitor van flyout</system:String>
@@ -290,12 +256,9 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="ShowUpdateNotificationsTitle">Meldingen voor nieuwe updates tonen</system:String>
     <system:String x:Key="ShuffleButtonDescription">Vergroot de breedte van de flyout</system:String>
     <system:String x:Key="ShuffleButtonTitle">Shuffle-knop*</system:String>
-    <system:String x:Key="SponsorMeLink">Sponsor me</system:String>
     <system:String x:Key="StartupAppsHyperlinkText">Opstart-apps</system:String>
     <system:String x:Key="StartupAppsSettingsInfo">Als deze instelling niet werkt zoals verwacht, controleer dan</system:String>
     <system:String x:Key="SystemConfigure">Configureren</system:String>
-    <system:String x:Key="SystemMediaControlEnabledDescription">Media van andere apps tonen en bedienen (Spotify, YouTube, Chrome, enz.)</system:String>
-    <system:String x:Key="SystemMediaControlEnabledTitle">Externe apps bedienen</system:String>
     <system:String x:Key="SystemSettingsTitle">Systeem</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelDescription">Hoe luid de audio moet zijn voordat de balken hun maximale hoogte bereiken</system:String>
     <system:String x:Key="TaskbarVisualizerAudioPeakLevelTitle">Piekdrempel voor audio</system:String>
@@ -336,7 +299,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TaskbarWidgetControlsPositionDescription">Kies waar de mediabedieningsknoppen worden weergegeven</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">Positie van mediabediening</system:String>
     <system:String x:Key="TaskbarWidgetControlsTitle">Mediabediening van de widget</system:String>
-    <system:String x:Key="TaskbarWidgetCustomizationPerk">Taakbalkwidget en visualizer</system:String>
     <system:String x:Key="TaskbarWidgetCustomizationTitle">Taakbalkwidget</system:String>
     <system:String x:Key="TaskbarWidgetDescription">Een compacte ingebouwde widget die in uw Windows-taakbalk leeft voor directe toegang tot uw media. Klik op de widget om de volledige Media Flyout uit te vouwen.</system:String>
     <system:String x:Key="TaskbarWidgetEnabledDescription">Toon een compacte mediawidget op de taakbalk</system:String>
@@ -353,10 +315,7 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">Doelscherm van de widget</system:String>
     <system:String x:Key="TaskbarWidgetVisualIssuesWarning">Stel de onderstaande opties in als u visuele problemen ondervindt.</system:String>
     <system:String x:Key="TextBlockText1">Media Flyout inschakelen</system:String>
-    <system:String x:Key="TextBlockText2">Kies uit een reeks moderne achtergrondvervagingsstijlen</system:String>
     <system:String x:Key="TextBlockText3">Toon een flyout wanneer u op een mediatoets drukt</system:String>
-    <system:String x:Key="TitleText">FluentFlyout Instellingen</system:String>
-    <system:String x:Key="TranslatorsTitle">Vertalers</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorDescription">Kies wat er gebeurt wanneer u met links op het systeemvakpictogram klikt</system:String>
     <system:String x:Key="TrayIconLeftClickBehaviorTitle">Gedrag bij linksklik op systeemvakpictogram</system:String>
     <system:String x:Key="TrayIconLeftClickOption1"> Open Settings</system:String>
@@ -367,12 +326,8 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="TrayIcon_ViewLogsOption">Logboeken bekijken</system:String>
     <system:String x:Key="TurntableModeDescription">Toon een draaiende vinylplaat met albumhoes op de startpagina</system:String>
     <system:String x:Key="TurntableModeTitle">Platenspelermodus</system:String>
-    <system:String x:Key="TurntableModeTooltip">Platenspelermodus wisselen</system:String>
-    <system:String x:Key="UnlockFullExperienceText">Ontgrendel de volledige FluentFlyout-ervaring:</system:String>
     <system:String x:Key="UnlockPremiumButton">Premium ontgrendelen</system:String>
     <system:String x:Key="UnsupportedControlsWarning">*Sommige browsers/spelers ondersteunen geen herhalen, shuffle en zoekbalkbediening.</system:String>
-    <system:String x:Key="UpToDate">Up-to-date</system:String>
-    <system:String x:Key="UpdateAvailable">Update beschikbaar</system:String>
     <system:String x:Key="UpdateAvailableNotificationButton">Update downloaden</system:String>
     <system:String x:Key="UpdateAvailableNotificationMessage">Er is een nieuwe versie ({0}) beschikbaar.</system:String>
     <system:String x:Key="UpdateAvailableNotificationTitle">Update beschikbaar!</system:String>
@@ -380,6 +335,8 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="UpdateToastMessage">Je gebruikt nu versie {0}.</system:String>
     <system:String x:Key="UpdateToastTitle">FluentFlyout is bijgewerkt!</system:String>
     <system:String x:Key="UpdatesSectionTitle">Updates</system:String>
+    <system:String x:Key="CoverArtGlowDescription">Toon een heldere rand in de accentkleur rond de albumhoes</system:String>
+    <system:String x:Key="CoverArtGlowTitle">Gloed rond albumhoes</system:String>
     <system:String x:Key="UseAlbumArtAccentColorDescription">Sommige UI-elementen gebruiken de albumhoeskleur in plaats van het systeemthema</system:String>
     <system:String x:Key="UseAlbumArtAccentColorTitle">Albumhoes als accentkleur gebruiken</system:String>
     <system:String x:Key="UseCustomAccentColorDescription">Gebruikt een statische accentkleur wanneer er geen muziek wordt afgespeeld of wanneer de functie is uitgeschakeld</system:String>
@@ -391,7 +348,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="ManageLibrary_AddFolder">Map toevoegen</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFolder">Map uitsluiten</system:String>
     <system:String x:Key="ManageLibrary_ExcludeFile">Bestand uitsluiten</system:String>
-    <system:String x:Key="ManageLibrary_Close">Sluiten</system:String>
     <system:String x:Key="ManageLibrary_Title">Bibliotheek beheren</system:String>
     <system:String x:Key="ManageLibrary_TabFolders">Bewaakte mappen</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Uitsluitingen</system:String>
@@ -403,11 +359,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="MediaFlyout_BackgroundBlurOption2Desc">Radiale gloed die het achterlicht van de albumhoes nabootst.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Zachte lichtverloop dat vanaf de onderkant opstijgt.</system:String>
     <system:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Herkenbare albumhoes met matige vervaging over het hele oppervlak.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowTitle">Acrylvenster</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicWindowDescription">Stelt de native transparantie van de flyout-container in. Deze instelling beïnvloedt alleen echte vensters, zoals de zwevende speler, Next Up en Lock Keys.</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerk">Doorschemerende flyout-container</system:String>
-    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Wanneer ingeschakeld past Windows Acrylic toe op de werkelijke flyoutcontainer en mengt de transparantie met de gekozen visuele achtergrondstijl. De dekking bepaalt de sterkte van de Acrylic-laag. Wanneer uitgeschakeld keert de container terug naar Mica; HomePage, ExternalHomePage en TaskbarWindow behouden en vernieuwen de standaard visuele achtergrond.</system:String>
-    <system:String x:Key="Lib_LoadingLibrary">Bibliotheek laden...</system:String>
     <system:String x:Key="ColorPicker_SelectedColor">Geselecteerde kleur</system:String>
     <system:String x:Key="ColorPicker_QuickColors">Snelle kleuren</system:String>
     <system:String x:Key="ColorPicker_Cancel">Annuleren</system:String>
@@ -421,9 +372,6 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="Playlist_EmptyMessage">De afspeellijst is leeg en kan niet worden opgeslagen.</system:String>
     <system:String x:Key="Settings_LoadConfigTitle">Configuratie laden</system:String>
     <system:String x:Key="Settings_LoadConfigFilter">XML-bestanden (*.xml)|*.xml|Alle bestanden (*.*)|*.*</system:String>
-    <system:String x:Key="TrackEdit_ErrorLoadFile">Het geselecteerde bestand kon niet worden geladen.</system:String>
-    <system:String x:Key="TrackEdit_ErrorAnalyze">Het audiobestand kon niet worden geanalyseerd.</system:String>
-    <system:String x:Key="TrackEdit_ErrorUnexpected">Er is een onverwachte fout opgetreden</system:String>
     <system:String x:Key="Color_Red">Rood</system:String>
     <system:String x:Key="Color_Orange">Oranje</system:String>
     <system:String x:Key="Color_Yellow">Geel</system:String>
@@ -448,19 +396,12 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="MillisecondsUnit">ms</system:String>
     <system:String x:Key="PixelsUnit">px</system:String>
     <system:String x:Key="App_ProductName">FluentFlyout</system:String>
-    <system:String x:Key="License_Processing">Bezig met verwerken...</system:String>
-    <system:String x:Key="License_Success">Succes</system:String>
-    <system:String x:Key="License_PurchaseFailed">Aankoop mislukt</system:String>
     <system:String x:Key="License_Error">Fout</system:String>
     <system:String x:Key="Queue_ChangesSaved">Wachtrij bijgewerkt</system:String>
     <system:String x:Key="Queue_PlaylistLoaded">Afspeellijst geladen</system:String>
     <system:String x:Key="Queue_Cleared">Wachtrij geleegd</system:String>
     <system:String x:Key="Queue_TrackRemoved">Nummer uit de wachtrij verwijderd</system:String>
     <system:String x:Key="Queue_TracksRemoved">Nummers uit de wachtrij verwijderd</system:String>
-    <system:String x:Key="Track_UnknownAlbum">Onbekend album</system:String>
-    <system:String x:Key="Track_UnknownArtist">Onbekende artiest</system:String>
-    <system:String x:Key="NowPlaying_NoTrack">Er wordt geen nummer afgespeeld</system:String>
-    <system:String x:Key="NowPlaying_SelectTrack">Selecteer een nummer uit de bibliotheek</system:String>
     <system:String x:Key="Playlist_SummarySingleFormat">{0} nummer - {1}</system:String>
     <system:String x:Key="Playlist_SummaryPluralFormat">{0} nummers - {1}</system:String>
     <system:String x:Key="Playlist_DurationHoursMinutesFormat">{0}u {1}m</system:String>
@@ -516,4 +457,12 @@ Note: As an open-source project, these features are also available for free via 
     <system:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">Genereert symmetrische fractaal- en caleidoscooppatronen op basis van de muziekhoes.</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusDescription">Pas aan hoe afgerond of recht de hoeken van de taakbalkwidget zijn (0px tot 20px)</system:String>
     <system:String x:Key="TaskbarWidgetCornerRadiusTitle">Hoekradius van widget</system:String>
+    <system:String x:Key="TargetFpsTitle">Doelframesnelheid (FPS)</system:String>
+    <system:String x:Key="TargetFpsDescription">Vernieuwingsfrequentie voor animaties en visualizer (standaard: 60 FPS)</system:String>
+    <system:String x:Key="TargetFps_30">30 FPS</system:String>
+    <system:String x:Key="TargetFps_60">60 FPS (Standaard)</system:String>
+    <system:String x:Key="TargetFps_120">120 FPS</system:String>
+    <system:String x:Key="TargetFps_180">180 FPS</system:String>
+    <system:String x:Key="TargetFps_240">240 FPS</system:String>
+    <system:String x:Key="TargetFps_Unlimited">Onbeperkt</system:String>
 </ResourceDictionary>

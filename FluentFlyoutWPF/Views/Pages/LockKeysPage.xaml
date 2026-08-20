@@ -1,4 +1,4 @@
-<Page x:Class="FluentFlyoutWPF.Pages.LockKeysPage"
+<Page x:Class="FluentFlyoutWPF.Views.Pages.LockKeysPage"
       x:Name="PageRoot"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -46,7 +46,7 @@
                                 Height="98"
                                 Margin="0,0,12,12">
                             <Border.Background>
-                                <ImageBrush ImageSource="/Resources/FluentFlyoutDemo5.1.png"
+                                <ImageBrush ImageSource="{StaticResource LockKeysDemoImage}"
                                             Stretch="UniformToFill"/>
                             </Border.Background>
                         </Border>

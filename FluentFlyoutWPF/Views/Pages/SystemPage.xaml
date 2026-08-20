@@ -1,13 +1,13 @@
-<Page x:Class="FluentFlyoutWPF.Pages.SystemPage"
+<Page x:Class="FluentFlyoutWPF.Views.Pages.SystemPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
-      xmlns:localControls="clr-namespace:FluentFlyoutWPF.Controls"
+      xmlns:localControls="clr-namespace:FluentFlyoutWPF.Views.Controls"
       xmlns:pageViewModels="clr-namespace:FluentFlyoutWPF.ViewModels.PagesViewsModels"
-      xmlns:utils="clr-namespace:FluentFlyoutWPF.Classes.Utils"
+      xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
       mc:Ignorable="d"
       d:DesignHeight="1600"
       d:DesignWidth="800"
@@ -18,7 +18,6 @@
       x:Name="PageRoot">
 
     <Page.Resources>
-        <!-- Custom Style for Backdrop Style Selection Cards -->
         <Style x:Key="BackdropStyleCardItem"
                TargetType="ListBoxItem">
             <Setter Property="Background"
@@ -44,7 +43,6 @@
                                 Cursor="Hand">
                             <Grid>
                                 <ContentPresenter/>
-                                <!-- Selection Badge/Border indicator -->
                                 <Border x:Name="SelectionBadge"
                                         Width="16"
                                         Height="16"
@@ -101,53 +99,52 @@
             <StackPanel DataContext="{Binding Settings}"
                         MaxWidth="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsivePageContentMaxWidthConverter}}"
                         Margin="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}">
+
+                <!-- Título Principal de la Página -->
                 <ui:TextBlock Text="{DynamicResource SystemSettingsTitle}"
                               FontTypography="Title"
                               Margin="0,0,0,20"/>
 
-
                 <StackPanel>
+                    <!-- Sección 1: Apariencia y Comportamiento del Sistema -->
                     <TextBlock Text="{DynamicResource AppearanceBehaviorSectionTitle}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Margin="0,0,0,6"/>
+
                     <ui:CardControl Icon="{ui:SymbolIcon ProjectionScreen24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
                             <StackPanel Orientation="Vertical">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{DynamicResource SelectedMonitorTitle}"
-                                               FontSize="14"
-                                               FontWeight="Regular"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <TextBlock Text="{DynamicResource SelectedMonitorTitle}"
+                                           FontSize="14"
+                                           FontWeight="Regular"
+                                           VerticalAlignment="Center"/>
                             </StackPanel>
                         </ui:CardControl.Header>
                         <ComboBox x:Name="FlyoutSelectedMonitorComboBox"
                                   ItemsSource="{Binding DataContext.Shell.MonitorOptions, RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
                                   DisplayMemberPath="DisplayName"
                                   SelectedIndex="{Binding FlyoutSelectedMonitor, Mode=TwoWay}"
-                                  Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}">
-                        </ComboBox>
+                                  Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}"/>
                     </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon PaintBucket24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
                             <StackPanel Orientation="Vertical">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{DynamicResource AcrylicBlurOpacityTitle}"
-                                               FontSize="14"
-                                               FontWeight="Regular"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <TextBlock Text="{DynamicResource AcrylicBlurOpacityTitle}"
+                                           FontSize="14"
+                                           FontWeight="Regular"
+                                           VerticalAlignment="Center"/>
                                 <TextBlock Text="{DynamicResource AcrylicBlurOpacityDescription}"
                                            FontSize="12"
                                            Opacity="0.5"/>
                             </StackPanel>
                         </ui:CardControl.Header>
                         <StackPanel Orientation="Horizontal">
-                             <Slider Minimum="{Binding DataContext.PageModel.MinimumAcrylicBlurOpacity, ElementName=PageRoot}"
-                                     Maximum="{Binding DataContext.PageModel.MaximumAcrylicBlurOpacity, ElementName=PageRoot}"
+                            <Slider Minimum="{Binding DataContext.PageModel.MinimumAcrylicBlurOpacity, ElementName=PageRoot}"
+                                    Maximum="{Binding DataContext.PageModel.MaximumAcrylicBlurOpacity, ElementName=PageRoot}"
                                     Value="{Binding AcrylicBlurOpacity, Mode=TwoWay}"
                                     TickFrequency="5"
                                     IsSnapToTickEnabled="True"
@@ -158,6 +155,44 @@
                                           Margin="12,0,0,0"/>
                         </StackPanel>
                     </ui:CardControl>
+
+                    <ui:CardControl Icon="{ui:SymbolIcon Color24}"
+                                    Margin="0,0,0,3">
+                        <ui:CardControl.Header>
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock Text="{DynamicResource AppThemeTitle}"
+                                           FontSize="14"
+                                           FontWeight="Regular"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <ComboBox x:Name="AppThemeComboBox"
+                                  SelectedIndex="{Binding AppTheme, Mode=TwoWay}"
+                                  IsReadOnly="False"
+                                  Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}">
+                            <ComboBoxItem Content="{DynamicResource AppThemeDefault}"/>
+                            <ComboBoxItem Content="{DynamicResource AppThemeLight}"/>
+                            <ComboBoxItem Content="{DynamicResource AppThemeDark}"/>
+                        </ComboBox>
+                    </ui:CardControl>
+
+                    <ui:CardControl Icon="{ui:SymbolIcon ColorBackground24}"
+                                    Margin="0,0,0,3">
+                        <ui:CardControl.Header>
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock Text="{DynamicResource CoverArtGlowTitle}"
+                                           FontSize="14"
+                                           FontWeight="Regular"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource CoverArtGlowDescription}"
+                                           FontSize="12"
+                                           Opacity="0.5"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <controls:ToggleSwitch IsChecked="{Binding CoverArtGlowEnabled, Mode=TwoWay}"/>
+                    </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon EyeDropper24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -180,6 +215,7 @@
                         </ui:CardControl.Header>
                         <controls:ToggleSwitch IsChecked="{Binding UseAlbumArtAsAccentColor, Mode=TwoWay}"/>
                     </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon PaintBrush24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -195,8 +231,9 @@
                         </ui:CardControl.Header>
                         <controls:ToggleSwitch IsChecked="{Binding UseCustomAccentColor, Mode=TwoWay}"/>
                     </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon Color24}"
-                                    Margin="0,0,0,12"
+                                    Margin="0,0,0,3"
                                     IsEnabled="{Binding UseCustomAccentColor}">
                         <ui:CardControl.Header>
                             <TextBlock Text="{DynamicResource CustomAccentColorHexTitle}"
@@ -206,7 +243,6 @@
                         </ui:CardControl.Header>
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <!-- Color swatch button that toggles the picker popup -->
                                 <Button x:Name="ColorPickerToggleButton"
                                         Width="36"
                                         Height="36"
@@ -277,7 +313,6 @@
                                 </ui:TextBox>
                             </StackPanel>
 
-                            <!-- Color Picker Popup -->
                             <Popup x:Name="ColorPickerPopup"
                                    DataContext="{Binding DataContext, ElementName=PageRoot}"
                                    IsOpen="{Binding DataContext.IsColorPickerOpen, ElementName=PageRoot, Mode=TwoWay}"
@@ -292,10 +327,9 @@
                                               MaxHeight="430"
                                               HorizontalScrollBarVisibility="Auto"
                                               VerticalScrollBarVisibility="Auto">
-                                    <localControls:ColorPickerControl
-                                        x:Name="EmbeddedColorPicker"
-                                        DataContext="{Binding DataContext.ColorPicker, ElementName=PageRoot}"
-                                        SelectedColorHex="{Binding DataContext.Settings.CustomAccentColorHex, ElementName=PageRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <localControls:ColorPickerControl x:Name="EmbeddedColorPicker"
+                                                                      DataContext="{Binding DataContext.ColorPicker, ElementName=PageRoot}"
+                                                                      SelectedColorHex="{Binding DataContext.Settings.CustomAccentColorHex, ElementName=PageRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                 </ScrollViewer>
                             </Popup>
 
@@ -306,7 +340,7 @@
                                        Visibility="{Binding HasCustomAccentColorHexError, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
                         </StackPanel>
                     </ui:CardControl>
-                    
+
                     <ui:CardControl Icon="{ui:SymbolIcon Globe24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -318,16 +352,17 @@
                                 <TextBlock VerticalAlignment="Center"
                                            FontSize="12"
                                            Opacity="0.5">
-                                <Run Text="{DynamicResource AppLanguageDescription}"/>
-                                <Hyperlink Command="{Binding DataContext.Shell.NavigateUrlCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                           CommandParameter="https://hosted.weblate.org/engage/fluentflyout/"
-                                           BaselineAlignment="Center"
-                                           TextDecorations="None"
-                                           Foreground="{DynamicResource AccentFillColorDefaultBrush}">
-                                    <Run Text="{DynamicResource AppLanguageDescriptionLink}"/> <ui:SymbolIcon VerticalAlignment="Center"
-                                                                                                              FontSize="14"
-                                                                                                              Symbol="Open16"/>
-                                </Hyperlink>
+                                    <Run Text="{DynamicResource AppLanguageDescription}"/>
+                                    <Hyperlink Command="{Binding DataContext.Shell.NavigateUrlCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="https://hosted.weblate.org/engage/fluentflyout/"
+                                               BaselineAlignment="Center"
+                                               TextDecorations="None"
+                                               Foreground="{DynamicResource AccentFillColorDefaultBrush}">
+                                        <Run Text="{DynamicResource AppLanguageDescriptionLink}"/>
+                                        <ui:SymbolIcon VerticalAlignment="Center"
+                                                       FontSize="14"
+                                                       Symbol="Open16"/>
+                                    </Hyperlink>
                                 </TextBlock>
                             </StackPanel>
                         </ui:CardControl.Header>
@@ -337,25 +372,7 @@
                                   DisplayMemberPath="DisplayName"
                                   Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}"/>
                     </ui:CardControl>
-                    <ui:CardControl Icon="{ui:SymbolIcon Color24}"
-                                    Margin="0,0,0,3">
-                        <ui:CardControl.Header>
-                            <StackPanel Orientation="Vertical">
-                                <TextBlock Text="{DynamicResource AppThemeTitle}"
-                                           FontSize="14"
-                                           FontWeight="Regular"
-                                           VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </ui:CardControl.Header>
-                        <ComboBox Name="AppThemeComboBox"
-                                  SelectedIndex="{Binding AppTheme, Mode=TwoWay}"
-                                  IsReadOnly="False"
-                                  Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}">
-                            <ComboBoxItem Content="{DynamicResource AppThemeDefault}"/>
-                            <ComboBoxItem Content="{DynamicResource AppThemeLight}"/>
-                            <ComboBoxItem Content="{DynamicResource AppThemeDark}"/>
-                        </ComboBox>
-                    </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon ShareScreenStart24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -370,23 +387,25 @@
                                 <TextBlock VerticalAlignment="Center"
                                            FontSize="12"
                                            Opacity="0.5">
-                                <Run Text="{DynamicResource StartupAppsSettingsInfo}"/>
-                                <Hyperlink x:Name="StartupHyperlink"
-                                           Command="{Binding DataContext.Shell.NavigateUrlCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                           CommandParameter="ms-settings:startupapps"
-                                           BaselineAlignment="Center"
-                                           TextDecorations="None"
-                                           Foreground="{DynamicResource AccentFillColorDefaultBrush}">
-                                    <Run Text="{DynamicResource StartupAppsHyperlinkText}"/> <ui:SymbolIcon VerticalAlignment="Center"
-                                                                                                            FontSize="14"
-                                                                                                            Symbol="Apps16"/>
-                                </Hyperlink>
+                                    <Run Text="{DynamicResource StartupAppsSettingsInfo}"/>
+                                    <Hyperlink x:Name="StartupHyperlink"
+                                               Command="{Binding DataContext.Shell.NavigateUrlCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="ms-settings:startupapps"
+                                               BaselineAlignment="Center"
+                                               TextDecorations="None"
+                                               Foreground="{DynamicResource AccentFillColorDefaultBrush}">
+                                        <Run Text="{DynamicResource StartupAppsHyperlinkText}"/>
+                                        <ui:SymbolIcon VerticalAlignment="Center"
+                                                       FontSize="14"
+                                                       Symbol="Apps16"/>
+                                    </Hyperlink>
                                 </TextBlock>
                             </StackPanel>
                         </ui:CardControl.Header>
                         <controls:ToggleSwitch x:Name="StartupSwitch"
                                                IsChecked="{Binding Startup, Mode=TwoWay}"/>
                     </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon ArrowMinimize24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -405,15 +424,14 @@
                     </ui:CardControl>
 
 
-
-                    <!-- internal player section -->
+                    <!-- Sección 2: Modo de Fuente de Reproducción -->
                     <TextBlock Text="{DynamicResource PlaybackSourceModeTitle}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Margin="0,12,0,6"/>
 
                     <ui:CardControl Icon="{ui:SymbolIcon PlayCircle24}"
-                                    Margin="0,0,0,12">
+                                    Margin="0,0,0,3">
                         <ui:CardControl.Header>
                             <StackPanel Orientation="Vertical">
                                 <TextBlock Text="{DynamicResource PlaybackSourceModeDescription}"
@@ -479,7 +497,8 @@
                         <controls:ToggleSwitch IsChecked="{Binding TurntableModeEnabled, Mode=TwoWay}"/>
                     </ui:CardControl>
 
-                    <!-- Desenfoque de Fondo (Presets) -->
+
+                    <!-- Sección 3: Estilo Visual del Fondo Animado -->
                     <StackPanel Margin="0,12,0,16">
                         <TextBlock Text="{DynamicResource MediaFlyout_BackgroundStyleTitle}"
                                    FontSize="16"
@@ -506,7 +525,6 @@
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
 
-                            <!-- Item 0: Ninguno -->
                             <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
                                 <Grid MinHeight="195">
                                     <Grid.RowDefinitions>
@@ -551,7 +569,6 @@
                                 </Grid>
                             </ListBoxItem>
 
-                            <!-- Item 1: Resplandor de Portada -->
                             <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
                                 <Grid MinHeight="195">
                                     <Grid.RowDefinitions>
@@ -609,7 +626,6 @@
                                 </Grid>
                             </ListBoxItem>
 
-                            <!-- Item 2: Resplandor Ascendente -->
                             <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
                                 <Grid MinHeight="195">
                                     <Grid.RowDefinitions>
@@ -664,7 +680,6 @@
                                 </Grid>
                             </ListBoxItem>
 
-                            <!-- Item 3: Desenfoque Suave -->
                             <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
                                 <Grid MinHeight="195">
                                     <Grid.RowDefinitions>
@@ -739,7 +754,6 @@
                                 </Grid>
                             </ListBoxItem>
 
-                            <!-- Item 4: Alquimia -->
                             <ListBoxItem Style="{StaticResource BackdropStyleCardItem}">
                                 <Grid MinHeight="195">
                                     <Grid.RowDefinitions>
@@ -837,179 +851,21 @@
                         </ListBox>
                     </StackPanel>
 
-                    <!-- library appearance section -->
-                    <StackPanel Orientation="Horizontal"
-                                Margin="0,12,0,6">
-                        <TextBlock Text="{DynamicResource LibraryAppearanceSectionTitle}"
-                                   FontSize="14"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center"/>
-                        <ui:Button Icon="{ui:SymbolIcon ArrowCounterclockwise20}"
-                                   Appearance="Transparent"
-                                   Margin="12,0,0,0"
-                                   Padding="4"
-                                   Content="{DynamicResource Lib_ResetAppearance}"
-                                   Command="{Binding DataContext.Shell.ResetLibraryLayoutCommand, RelativeSource={RelativeSource AncestorType=Page}}"/>
-                    </StackPanel>
 
-                    <!-- Live Preview Card -->
-                    <ui:Card Margin="0,0,0,12"
-                             Background="{DynamicResource ControlFillColorDefaultBrush}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                    <!-- Sección 4: Configuración de Apariencia de la Biblioteca -->
+                    <localControls:LibraryAppearanceControl Margin="0,12,0,12"
+                                                   GridItemSize="{Binding LibraryGridItemSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                   TrackIconSize="{Binding LibraryTrackIconSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                   CornerRadius="{Binding LibraryItemCornerRadius, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                   ResetCommand="{Binding DataContext.Shell.ResetLibraryLayoutCommand, ElementName=PageRoot}"/>
 
-                            <StackPanel Grid.Column="0"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="{DynamicResource Lib_PreviewTitle}"
-                                           FontWeight="SemiBold"
-                                           Margin="12,0,0,4"/>
-                                <TextBlock Text="{DynamicResource Lib_PreviewDescription}"
-                                           FontSize="12"
-                                           Opacity="0.5"
-                                           Margin="12,0,0,0"/>
-                            </StackPanel>
 
-                            <Border Grid.Column="1"
-                                    Width="80"
-                                    Height="80"
-                                    Margin="12"
-                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                    CornerRadius="{Binding LibraryItemCornerRadius, Converter={StaticResource DoubleToCornerRadiusConverter}}">
-                                <ui:SymbolIcon Symbol="MusicNote124"
-                                               FontSize="32"
-                                               Opacity="0.3"/>
-                            </Border>
-                        </Grid>
-                    </ui:Card>
-
-                    <ui:CardControl Icon="{ui:SymbolIcon Table24}"
-                                    Margin="0,0,0,3">
-                        <ui:CardControl.Header>
-                            <StackPanel Orientation="Vertical">
-                                <TextBlock Text="{DynamicResource LibraryGridSizeTitle}"
-                                           FontSize="14"
-                                           FontWeight="Regular"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Text="{DynamicResource LibraryGridSizeDescription}"
-                                           FontSize="12"
-                                           Opacity="0.5"/>
-                            </StackPanel>
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Vertical">
-                            <StackPanel Orientation="Horizontal"
-                                        HorizontalAlignment="Right">
-                                <TextBlock Text="{DynamicResource Lib_SizeSmall}"
-                                           FontSize="10"
-                                           Opacity="0.5"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,8,0"/>
-                                 <Slider Minimum="{Binding DataContext.PageModel.MinimumLibraryGridItemSize, ElementName=PageRoot}"
-                                         Maximum="{Binding DataContext.PageModel.MaximumLibraryGridItemSize, ElementName=PageRoot}"
-                                        Value="{Binding LibraryGridItemSize, Mode=TwoWay}"
-                                        TickFrequency="10"
-                                        IsSnapToTickEnabled="True"
-                                        Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}"
-                                        VerticalAlignment="Center"/>
-                                <TextBlock Text="{DynamicResource Lib_SizeLarge}"
-                                           FontSize="10"
-                                           Opacity="0.5"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0,0,0"/>
-                                <ui:TextBlock Text="{Binding LibraryGridItemSize}"
-                                              Width="30"
-                                              TextAlignment="Right"
-                                              VerticalAlignment="Center"
-                                              Margin="12,0,0,0"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </ui:CardControl>
-
-                    <ui:CardControl Icon="{ui:SymbolIcon MusicNote124}"
-                                    Margin="0,0,0,3">
-                        <ui:CardControl.Header>
-                            <StackPanel Orientation="Vertical">
-                                <TextBlock Text="{DynamicResource LibraryTrackIconSizeTitle}"
-                                           FontSize="14"
-                                           FontWeight="Regular"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Text="{DynamicResource LibraryTrackIconSizeDescription}"
-                                           FontSize="12"
-                                           Opacity="0.5"/>
-                            </StackPanel>
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{DynamicResource Lib_SizeSmall}"
-                                       FontSize="10"
-                                       Opacity="0.5"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,8,0"/>
-                             <Slider Minimum="{Binding DataContext.PageModel.MinimumLibraryTrackIconSize, ElementName=PageRoot}"
-                                     Maximum="{Binding DataContext.PageModel.MaximumLibraryTrackIconSize, ElementName=PageRoot}"
-                                    Value="{Binding LibraryTrackIconSize, Mode=TwoWay}"
-                                    TickFrequency="4"
-                                    IsSnapToTickEnabled="True"
-                                    Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}"
-                                    VerticalAlignment="Center"/>
-                            <TextBlock Text="{DynamicResource Lib_SizeLarge}"
-                                       FontSize="10"
-                                       Opacity="0.5"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0"/>
-                            <ui:TextBlock Text="{Binding LibraryTrackIconSize}"
-                                          Width="30"
-                                          TextAlignment="Right"
-                                          VerticalAlignment="Center"
-                                          Margin="12,0,0,0"/>
-                        </StackPanel>
-                    </ui:CardControl>
-
-                    <ui:CardControl Icon="{ui:SymbolIcon Shapes24}"
-                                    Margin="0,0,0,3">
-                        <ui:CardControl.Header>
-                            <StackPanel Orientation="Vertical">
-                                <TextBlock Text="{DynamicResource Lib_CornerRadiusTitle}"
-                                           FontSize="14"
-                                           FontWeight="Regular"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Text="{DynamicResource Lib_CornerRadiusDescription}"
-                                           FontSize="12"
-                                           Opacity="0.5"/>
-                            </StackPanel>
-                        </ui:CardControl.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Square24"
-                                           FontSize="12"
-                                           Opacity="0.5"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,8,0"/>
-                             <Slider Minimum="{Binding DataContext.PageModel.MinimumLibraryCornerRadius, ElementName=PageRoot}"
-                                     Maximum="{Binding DataContext.PageModel.MaximumLibraryCornerRadius, ElementName=PageRoot}"
-                                    Value="{Binding LibraryItemCornerRadius, Mode=TwoWay}"
-                                    TickFrequency="2"
-                                    IsSnapToTickEnabled="True"
-                                    Width="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveInlineControlWidthConverter}, ConverterParameter=wide}"
-                                    VerticalAlignment="Center"/>
-                            <ui:SymbolIcon Symbol="Circle24"
-                                           FontSize="12"
-                                           Opacity="0.5"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0,0,0"/>
-                            <ui:TextBlock Text="{Binding LibraryItemCornerRadius}"
-                                          Width="30"
-                                          TextAlignment="Right"
-                                          VerticalAlignment="Center"
-                                          Margin="12,0,0,0"/>
-                        </StackPanel>
-                    </ui:CardControl>
-
-                    <!-- tray icon section -->
+                    <!-- Sección 5: Icono en la Bandeja del Sistema -->
                     <TextBlock Text="{DynamicResource TrayIconSectionTitle}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Margin="0,12,0,6"/>
+
                     <ui:CardControl Icon="{ui:SymbolIcon CursorHover24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -1029,6 +885,7 @@
                             <ComboBoxItem Content="{DynamicResource TrayIconLeftClickOption2}"/>
                         </ComboBox>
                     </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon PaintBrush24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -1044,6 +901,7 @@
                         </ui:CardControl.Header>
                         <controls:ToggleSwitch IsChecked="{Binding NIconSymbol, Mode=TwoWay}"/>
                     </ui:CardControl>
+
                     <ui:CardControl Icon="{ui:SymbolIcon EyeOff24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -1063,11 +921,13 @@
                                                IsChecked="{Binding NIconHide, Mode=TwoWay}"/>
                     </ui:CardControl>
 
-                    <!-- back up & restore section -->
+
+                    <!-- Sección 6: Copia de Seguridad y Restauración -->
                     <TextBlock Text="{DynamicResource BackupRestoreSectionTitle}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Margin="0,12,0,6"/>
+
                     <ui:CardControl Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
                                     Margin="0,0,0,3">
                         <ui:CardControl.Header>
@@ -1092,11 +952,13 @@
                         </StackPanel>
                     </ui:CardControl>
 
-                    <!-- update section -->
+
+                    <!-- Sección 7: Actualizaciones -->
                     <TextBlock Text="{DynamicResource UpdatesSectionTitle}"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Margin="0,12,0,6"/>
+
                     <ui:CardControl Margin="0,0,0,36">
                         <ui:CardControl.Header>
                             <TextBlock Text="{DynamicResource ShowUpdateNotificationsTitle}"
@@ -1107,7 +969,8 @@
                         <controls:ToggleSwitch IsChecked="{Binding ShowUpdateNotifications, Mode=TwoWay}"/>
                     </ui:CardControl>
 
-                    <!-- advanced -->
+
+                    <!-- Sección 8: Ajustes Avanzados -->
                     <ui:CardAction Margin="0,0,0,76"
                                    IsChevronVisible="True"
                                    Command="{Binding DataContext.Shell.NavigateToAdvancedCommand, RelativeSource={RelativeSource AncestorType=Page}}">
@@ -1122,6 +985,7 @@
                             </StackPanel>
                         </StackPanel>
                     </ui:CardAction>
+
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

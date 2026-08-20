@@ -4,9 +4,9 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
-using FluentFlyoutWPF.Classes.Behaviors;
+using FluentFlyoutWPF.Behaviors;
 
-namespace FluentFlyout.Controls;
+namespace FluentFlyoutWPF.Views.Controls;
 
 /// <summary>
 /// Interaction logic for TaskbarWidgetControl.xaml
@@ -156,6 +156,8 @@ public partial class TaskbarWidgetControl : UserControl
             };
 
             // Apply animations to SongInfoStackPanel
+            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(opacityAnimation1);
+            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(translateAnimation1);
             SongInfoStackPanel.BeginAnimation(OpacityProperty, opacityAnimation1);
             TranslateTransform translateTransform1 = new();
             SongInfoStackPanel.RenderTransform = translateTransform1;
@@ -182,6 +184,8 @@ public partial class TaskbarWidgetControl : UserControl
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
             };
 
+            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(opacityAnimation2);
+            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(translateAnimation2);
             ControlsStackPanel.BeginAnimation(OpacityProperty, opacityAnimation2);
             TranslateTransform translateTransform2 = new();
             ControlsStackPanel.RenderTransform = translateTransform2;

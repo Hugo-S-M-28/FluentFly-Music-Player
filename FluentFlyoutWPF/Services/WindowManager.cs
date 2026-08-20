@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using FluentFlyout.Windows;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Diagnostics;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
-using FluentFlyoutWPF.Diagnostics;
-using FluentFlyoutWPF.Windows;
+using FluentFlyoutWPF.Views.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentFlyoutWPF.Services;
@@ -20,7 +20,7 @@ public sealed class WindowManager : IWindowManager, IDisposable
     private readonly PerformanceMeasurementSession _performanceSession;
     private readonly Dictionary<Window, IServiceScope> _windowScopes = [];
     private SettingsWindow? _settingsWindow;
-    private EqualizerWindow? _equalizerWindow;
+    private AudioEffectsSettingsWindow? _audioEffectsSettingsWindow;
     private TaskbarWindow? _taskbarWindow;
     private LockWindow? _lockWindow;
     private readonly Dictionary<string, EditTrackWindow> _editTrackWindows = [];
@@ -89,8 +89,8 @@ public sealed class WindowManager : IWindowManager, IDisposable
     {
         Application.Current.Dispatcher.Invoke(() =>
         {
-            _equalizerWindow ??= CreateSingletonWindow<EqualizerWindow>(() => _equalizerWindow = null);
-            ShowAndActivate(_equalizerWindow);
+            _audioEffectsSettingsWindow ??= CreateSingletonWindow<AudioEffectsSettingsWindow>(() => _audioEffectsSettingsWindow = null);
+            ShowAndActivate(_audioEffectsSettingsWindow);
         });
     }
 

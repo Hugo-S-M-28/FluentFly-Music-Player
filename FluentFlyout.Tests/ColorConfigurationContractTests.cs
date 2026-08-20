@@ -87,10 +87,10 @@ public class ColorConfigurationContractTests
                  {
                      "ViewModels/PagesViewsModels/HomePageViewModel.cs",
                      "ViewModels/NowPlayingViewModel.cs",
-                     "ViewModels/ControlsViewsModels/TaskbarWidgetControlViewModel.State.cs",
+                     "ViewModels/ControlsViewsModels/TaskbarWidgetControlViewModel.cs",
                      "ViewModels/WindowsViewsModels/NextUpWindowViewModel.cs",
-                     "Classes/Utils/MainWindowAccentColorApplier.cs",
-                     "Classes/Visualizer.cs"
+                     "Helpers/Utils/ThemeAndAccentHelper.cs",
+                     "Services/Audio/Visualizer.cs"
                  })
         {
             string source = File.ReadAllText(Path.Combine(
@@ -105,7 +105,7 @@ public class ColorConfigurationContractTests
         foreach (string relativePath in new[]
                  {
                      "ViewModels/PagesViewsModels/HomePageViewModel.cs",
-                     "ViewModels/ControlsViewsModels/TaskbarWidgetControlViewModel.State.cs"
+                     "ViewModels/ControlsViewsModels/TaskbarWidgetControlViewModel.cs"
                  })
         {
             string source = File.ReadAllText(Path.Combine(
@@ -159,13 +159,12 @@ public class ColorConfigurationContractTests
         string statePath = Path.Combine(
             projectDirectory,
             "Services",
-            "AccentColorState.cs");
+            "PlaybackAccentColorService.cs");
         Assert.True(File.Exists(statePath));
 
         string bitmapHelper = File.ReadAllText(Path.Combine(
             projectDirectory,
-            "Classes",
-            "Utils",
+            "Helpers", "Utils",
             "BitmapHelper.cs"));
         Assert.DoesNotContain("SavedDominantColors", bitmapHelper, StringComparison.Ordinal);
         Assert.DoesNotContain("SetHasAlbumArt", bitmapHelper, StringComparison.Ordinal);
@@ -267,13 +266,11 @@ public class ColorConfigurationContractTests
         string projectDirectory = FindProjectDirectory();
         string accentHelper = File.ReadAllText(Path.Combine(
             projectDirectory,
-            "Classes",
-            "Utils",
-            "AccentResourceHelper.cs"));
+            "Helpers", "Utils",
+            "ThemeAndAccentHelper.cs"));
         string themeManager = File.ReadAllText(Path.Combine(
             projectDirectory,
-            "Classes",
-            "ThemeManager.cs"));
+            "Services", "ThemeManager.cs"));
 
         Assert.Contains(
             "ApplyPaletteResources(Application.Current.Resources, palette)",

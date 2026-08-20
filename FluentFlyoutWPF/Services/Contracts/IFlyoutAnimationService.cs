@@ -1,4 +1,4 @@
-using FluentFlyoutWPF.Classes.Utils;
+using FluentFlyoutWPF.Helpers.Utils;
 using MicaWPF.Controls;
 
 namespace FluentFlyoutWPF.Contracts;
