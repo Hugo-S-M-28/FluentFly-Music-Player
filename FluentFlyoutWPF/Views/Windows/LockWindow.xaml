@@ -28,7 +28,7 @@
     FlowDirection="{Binding Settings.FlowDirection, Converter={StaticResource LayoutFlowDirectionConverter}}"
     Foreground="{Binding NotificationForeground}"
     d:DataContext="{d:DesignInstance viewModels:LockWindowViewModel, IsDesignTimeCreatable=False}">
-    
+
     <Grid Margin="14,8,14,7"
           RenderTransformOrigin="0.5,0.5">
         <Grid.ColumnDefinitions>

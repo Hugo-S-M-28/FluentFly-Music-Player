@@ -45,7 +45,7 @@ public partial class LockWindowViewModel : ObservableObject
     private bool useAnimation;
 
     [ObservableProperty]
-    private Brush notificationForeground = Brushes.White;
+    private Brush notificationForeground = ThemeResourceHelper.GetPrimaryTextBrush();
 
     public void UpdateState(string status, bool isOn)
     {

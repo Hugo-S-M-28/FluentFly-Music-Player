@@ -47,12 +47,12 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
     /// <param name="source">Input sample provider.</param>
     /// <param name="ceilingDb">Limiter ceiling in dBFS (default -0.1 dBFS for bit-perfect output with peak protection).</param>
     /// <param name="lookaheadMs">Lookahead delay in milliseconds (default 3.0 ms).</param>
-    /// <param name="releaseMs">Release time in milliseconds (default 80.0 ms).</param>
+    /// <param name="releaseMs">Release time in milliseconds (default 35.0 ms for transparent punch without ducking).</param>
     public TruePeakLimiterSampleProvider(
         ISampleProvider source,
         float ceilingDb = -0.1f,
         float lookaheadMs = 3.0f,
-        float releaseMs = 80.0f)
+        float releaseMs = 35.0f)
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
         _channels = Math.Max(1, source.WaveFormat.Channels);

@@ -53,13 +53,13 @@ public partial class NextUpWindowViewModel : ObservableObject
     private Visibility placeholderVisibility = Visibility.Visible;
 
     [ObservableProperty]
-    private Brush iconForeground = Brushes.Gray;
+    private Brush iconForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     [ObservableProperty]
-    private Brush headerForeground = Brushes.Gray;
+    private Brush headerForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     [ObservableProperty]
-    private Brush placeholderForeground = Brushes.Gray;
+    private Brush placeholderForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     public void Configure(NextUpPresentation presentation)
     {

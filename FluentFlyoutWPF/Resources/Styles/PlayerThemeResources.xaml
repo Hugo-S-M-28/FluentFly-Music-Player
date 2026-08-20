@@ -3,6 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
+    <!-- Fallback accent color (overwritten dynamically at runtime by ThemeAndAccentHelper) -->
+    <Color x:Key="SystemAccentColor">#FF0078D4</Color>
+
     <SolidColorBrush x:Key="PlayerTurntableBaseBrush"
             Color="#1C1C1C"/>
     <SolidColorBrush x:Key="PlayerTurntableGrooveBrush"

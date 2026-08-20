@@ -189,8 +189,10 @@
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}" Value="True">
-                                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                        <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}"
+                                                Value="True">
+                                            <Setter Property="HorizontalAlignment"
+                                                    Value="Stretch"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -207,12 +209,17 @@
                                        SizeChanged="SongTitle_SizeChanged">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Left"/>
-                                        <Setter Property="TextAlignment" Value="Left"/>
+                                        <Setter Property="HorizontalAlignment"
+                                                Value="Left"/>
+                                        <Setter Property="TextAlignment"
+                                                Value="Left"/>
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}" Value="True">
-                                                <Setter Property="HorizontalAlignment" Value="Center"/>
-                                                <Setter Property="TextAlignment" Value="Center"/>
+                                            <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}"
+                                                    Value="True">
+                                                <Setter Property="HorizontalAlignment"
+                                                        Value="Center"/>
+                                                <Setter Property="TextAlignment"
+                                                        Value="Center"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -228,12 +235,17 @@
                                        TextTrimming="CharacterEllipsis">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Left"/>
-                                        <Setter Property="TextAlignment" Value="Left"/>
+                                        <Setter Property="HorizontalAlignment"
+                                                Value="Left"/>
+                                        <Setter Property="TextAlignment"
+                                                Value="Left"/>
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}" Value="True">
-                                                <Setter Property="HorizontalAlignment" Value="Center"/>
-                                                <Setter Property="TextAlignment" Value="Center"/>
+                                            <DataTrigger Binding="{Binding LayoutState.CenterTitleArtist}"
+                                                    Value="True">
+                                                <Setter Property="HorizontalAlignment"
+                                                        Value="Center"/>
+                                                <Setter Property="TextAlignment"
+                                                        Value="Center"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

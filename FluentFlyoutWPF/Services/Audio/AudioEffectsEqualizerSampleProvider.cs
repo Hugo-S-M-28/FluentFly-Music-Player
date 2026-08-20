@@ -93,11 +93,6 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
         float targetPreamp = _targetPreampLinear;
         float preampStep = (targetPreamp - preamp) / samplesRead;
 
-        // Coefficient smoothing step factor
-        float smoothStepFactor = _smoothingSamplesRemaining > 0
-            ? 1.0f / Math.Max(1, _smoothingSamplesRemaining)
-            : 1.0f;
-
         int bandCount = Math.Min(DefaultBandCount, _currentCoeffs.Length);
 
         // Process audio sample by sample
@@ -110,18 +105,27 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
             // Apply coefficient smoothing sample-by-sample for channel 0 (once per frame)
             if (ch == 0 && _smoothingSamplesRemaining > 0)
             {
+                float step = 1.0f / _smoothingSamplesRemaining;
                 for (int b = 0; b < bandCount; b++)
                 {
                     ref var curr = ref _currentCoeffs[b];
                     ref readonly var tgt = ref _targetCoeffs[b];
 
-                    curr.B0 += (tgt.B0 - curr.B0) * smoothStepFactor;
-                    curr.B1 += (tgt.B1 - curr.B1) * smoothStepFactor;
-                    curr.B2 += (tgt.B2 - curr.B2) * smoothStepFactor;
-                    curr.A1 += (tgt.A1 - curr.A1) * smoothStepFactor;
-                    curr.A2 += (tgt.A2 - curr.A2) * smoothStepFactor;
+                    curr.B0 += (tgt.B0 - curr.B0) * step;
+                    curr.B1 += (tgt.B1 - curr.B1) * step;
+                    curr.B2 += (tgt.B2 - curr.B2) * step;
+                    curr.A1 += (tgt.A1 - curr.A1) * step;
+                    curr.A2 += (tgt.A2 - curr.A2) * step;
                 }
                 _smoothingSamplesRemaining--;
+
+                if (_smoothingSamplesRemaining == 0)
+                {
+                    for (int b = 0; b < bandCount; b++)
+                    {
+                        _currentCoeffs[b] = _targetCoeffs[b];
+                    }
+                }
             }
 
             // Cascade through all 10 bands using Direct Form II Transposed filtering
@@ -131,8 +135,8 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
                 sample = _states[b, ch].Transform(sample, in coeffs);
             }
 
-            // Studio-grade transparent soft limiter to catch any transient overshoot
-            buffer[n] = SoftLimit(sample);
+            // Full 32-bit float headroom passed to downstream TruePeakLimiter
+            buffer[n] = sample;
         }
 
         _currentPreampLinear = targetPreamp;
@@ -177,32 +181,6 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
         else
         {
             _smoothingSamplesRemaining = _smoothingTotalSamples;
-        }
-    }
-
-    /// <summary>
-    /// Transparent studio soft limiter:
-    /// - Range [-0.98, 0.98]: 100% linear, bit-perfect, zero distortion.
-    /// - Range > 0.98: Ultra-smooth continuous compression for extreme resonance overshoots.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float SoftLimit(float x)
-    {
-        const float Threshold = 0.98f;
-        const float Margin = 1.0f - Threshold; // 0.02f
-
-        if (x <= Threshold && x >= -Threshold)
-            return x;
-
-        if (x > Threshold)
-        {
-            float excess = x - Threshold;
-            return Math.Min(1.0f, Threshold + Margin * MathF.Tanh(excess / Margin));
-        }
-        else
-        {
-            float excess = -x - Threshold;
-            return Math.Max(-1.0f, -(Threshold + Margin * MathF.Tanh(excess / Margin)));
         }
     }
 }

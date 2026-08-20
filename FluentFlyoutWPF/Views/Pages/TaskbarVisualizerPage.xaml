@@ -9,7 +9,7 @@
       xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.PagesViewsModels"
       xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
       mc:Ignorable="d"
-      d:DesignHeight="1200"
+      d:DesignHeight="1600"
       d:DesignWidth="800"
       Title="TaskbarVisualizerPage"
       d:DataContext="{d:DesignInstance viewModels:TaskbarVisualizerPageViewModel, IsDesignTimeCreatable=False}"

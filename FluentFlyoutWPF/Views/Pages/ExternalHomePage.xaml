@@ -73,18 +73,18 @@
             <Storyboard x:Key="BouncingBarsStoryboard"
                         RepeatBehavior="Forever"
                         AutoReverse="True">
-                <DoubleAnimation Storyboard.TargetName="Bar1"
-                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                <DoubleAnimation Storyboard.TargetName="Bar1Scale"
+                                 Storyboard.TargetProperty="ScaleY"
                                  From="1.0"
                                  To="3.5"
                                  Duration="0:0:0.6"/>
-                <DoubleAnimation Storyboard.TargetName="Bar2"
-                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                <DoubleAnimation Storyboard.TargetName="Bar2Scale"
+                                 Storyboard.TargetProperty="ScaleY"
                                  From="1.0"
                                  To="2.5"
                                  Duration="0:0:0.45"/>
-                <DoubleAnimation Storyboard.TargetName="Bar3"
-                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                <DoubleAnimation Storyboard.TargetName="Bar3Scale"
+                                 Storyboard.TargetProperty="ScaleY"
                                  From="1.0"
                                  To="3.0"
                                  Duration="0:0:0.52"/>
@@ -450,7 +450,8 @@
                                                                        VerticalAlignment="Bottom"
                                                                        RenderTransformOrigin="0.5,1">
                                                                 <Rectangle.RenderTransform>
-                                                                    <ScaleTransform ScaleY="1"/>
+                                                                    <ScaleTransform x:Name="Bar1Scale"
+                                                                            ScaleY="1"/>
                                                                 </Rectangle.RenderTransform>
                                                             </Rectangle>
                                                             <Rectangle x:Name="Bar2"
@@ -461,7 +462,8 @@
                                                                        VerticalAlignment="Bottom"
                                                                        RenderTransformOrigin="0.5,1">
                                                                 <Rectangle.RenderTransform>
-                                                                    <ScaleTransform ScaleY="1"/>
+                                                                    <ScaleTransform x:Name="Bar2Scale"
+                                                                            ScaleY="1"/>
                                                                 </Rectangle.RenderTransform>
                                                             </Rectangle>
                                                             <Rectangle x:Name="Bar3"
@@ -472,7 +474,8 @@
                                                                        VerticalAlignment="Bottom"
                                                                        RenderTransformOrigin="0.5,1">
                                                                 <Rectangle.RenderTransform>
-                                                                    <ScaleTransform ScaleY="1"/>
+                                                                    <ScaleTransform x:Name="Bar3Scale"
+                                                                            ScaleY="1"/>
                                                                 </Rectangle.RenderTransform>
                                                             </Rectangle>
                                                         </StackPanel>
@@ -611,9 +614,9 @@
                                   HorizontalAlignment="{Binding Layout.DetailArtworkHorizontalAlignment}">
 
                                 <!-- Glow layer rendered below artwork -->
-                                 <Grid x:Name="ExternalCoverGlow"
-                                       IsHitTestVisible="False"
-                                       Visibility="{Binding Player.Settings.CoverArtGlowEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
+                                <Grid x:Name="ExternalCoverGlow"
+                                      IsHitTestVisible="False"
+                                      Visibility="{Binding Player.Settings.CoverArtGlowEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
                                     <Border x:Name="ExternalCoverGlowAmbient"
                                             Margin="1"
                                             BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
@@ -622,9 +625,12 @@
                                             Effect="{StaticResource CoverArtGlowAmbientEffect}">
                                         <Border.CornerRadius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                <Binding ElementName="DetailArtworkFrame" Path="ActualWidth"/>
+                                                <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
+                                                        ElementName="PageRoot"/>
+                                                <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
+                                                        ElementName="PageRoot"/>
+                                                <Binding ElementName="DetailArtworkFrame"
+                                                        Path="ActualWidth"/>
                                             </MultiBinding>
                                         </Border.CornerRadius>
                                     </Border>
@@ -635,9 +641,12 @@
                                             Effect="{StaticResource CoverArtGlowCoreEffect}">
                                         <Border.CornerRadius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                <Binding ElementName="DetailArtworkFrame" Path="ActualWidth"/>
+                                                <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
+                                                        ElementName="PageRoot"/>
+                                                <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
+                                                        ElementName="PageRoot"/>
+                                                <Binding ElementName="DetailArtworkFrame"
+                                                        Path="ActualWidth"/>
                                             </MultiBinding>
                                         </Border.CornerRadius>
                                     </Border>
@@ -650,9 +659,12 @@
                                         ClipToBounds="True">
                                     <Border.CornerRadius>
                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                            <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                            <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                            <Binding ElementName="DetailArtworkFrame" Path="ActualWidth"/>
+                                            <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
+                                                    ElementName="PageRoot"/>
+                                            <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
+                                                    ElementName="PageRoot"/>
+                                            <Binding ElementName="DetailArtworkFrame"
+                                                    Path="ActualWidth"/>
                                         </MultiBinding>
                                     </Border.CornerRadius>
                                     <Border.Effect>
@@ -668,9 +680,12 @@
                                     <Grid>
                                         <behaviors:RoundedClipBehavior.Radius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                <Binding ElementName="DetailArtworkHost" Path="ActualWidth"/>
+                                                <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
+                                                        ElementName="PageRoot"/>
+                                                <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
+                                                        ElementName="PageRoot"/>
+                                                <Binding ElementName="DetailArtworkHost"
+                                                        Path="ActualWidth"/>
                                             </MultiBinding>
                                         </behaviors:RoundedClipBehavior.Radius>
                                         <ui:SymbolIcon Symbol="MusicNote224"
@@ -681,9 +696,12 @@
                                                Stretch="UniformToFill">
                                             <behaviors:RoundedClipBehavior.Radius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                    <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                    <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                    <Binding ElementName="DetailArtworkFrame" Path="ActualWidth"/>
+                                                    <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
+                                                            ElementName="PageRoot"/>
+                                                    <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
+                                                            ElementName="PageRoot"/>
+                                                    <Binding ElementName="DetailArtworkFrame"
+                                                            Path="ActualWidth"/>
                                                 </MultiBinding>
                                             </behaviors:RoundedClipBehavior.Radius>
                                         </Image>

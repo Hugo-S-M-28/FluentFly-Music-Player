@@ -25,7 +25,7 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
     private LanguageOption? _selectedLanguage;
 
     [ObservableProperty]
-    private Brush accentSwatchBrush = Brushes.Gray;
+    private Brush accentSwatchBrush = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     public SystemPageViewModel(
         SettingsWindowViewModel shell,
@@ -66,7 +66,7 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
             Settings.CustomAccentColorHex,
             out SolidColorBrush? brush) && brush != null
             ? brush
-            : Brushes.Gray;
+            : ThemeResourceHelper.GetSecondaryTextSolidBrush();
     }
 
     public override void Dispose()

@@ -134,19 +134,27 @@
 
                     <DataGrid.ColumnHeaderStyle>
                         <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter Property="FontSize" Value="12"/>
-                            <Setter Property="Padding" Value="10,8"/>
-                            <Setter Property="BorderThickness" Value="0,0,1,1"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
+                            <Setter Property="Background"
+                                    Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}"/>
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                            <Setter Property="FontWeight"
+                                    Value="SemiBold"/>
+                            <Setter Property="FontSize"
+                                    Value="12"/>
+                            <Setter Property="Padding"
+                                    Value="10,8"/>
+                            <Setter Property="BorderThickness"
+                                    Value="0,0,1,1"/>
+                            <Setter Property="BorderBrush"
+                                    Value="{DynamicResource DividerStrokeColorDefaultBrush}"/>
                         </Style>
                     </DataGrid.ColumnHeaderStyle>
 
                     <DataGrid.Columns>
                         <!-- Time Column -->
-                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnTime}" Width="190">
+                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnTime}"
+                                Width="190">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss.fff zzz'}"
@@ -160,7 +168,8 @@
                         </DataGridTemplateColumn>
 
                         <!-- Level Column (Badges) -->
-                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnLevel}" Width="90">
+                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnLevel}"
+                                Width="90">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border x:Name="LevelBadge"
@@ -175,41 +184,95 @@
                                                    FontWeight="SemiBold"/>
                                     </Border>
                                     <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Level}" Value="Fatal">
-                                            <Setter TargetName="LevelBadge" Property="Background" Value="#3D1C1D"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderBrush" Value="#6B2425"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderThickness" Value="1"/>
-                                            <Setter TargetName="LevelText" Property="Foreground" Value="#FF6B6B"/>
+                                        <DataTrigger Binding="{Binding Level}"
+                                                Value="Fatal">
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="Background"
+                                                    Value="#3D1C1D"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderBrush"
+                                                    Value="#6B2425"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderThickness"
+                                                    Value="1"/>
+                                            <Setter TargetName="LevelText"
+                                                    Property="Foreground"
+                                                    Value="#FF6B6B"/>
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Level}" Value="Error">
-                                            <Setter TargetName="LevelBadge" Property="Background" Value="#3D1C1D"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderBrush" Value="#6B2425"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderThickness" Value="1"/>
-                                            <Setter TargetName="LevelText" Property="Foreground" Value="#FF6B6B"/>
+                                        <DataTrigger Binding="{Binding Level}"
+                                                Value="Error">
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="Background"
+                                                    Value="#3D1C1D"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderBrush"
+                                                    Value="#6B2425"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderThickness"
+                                                    Value="1"/>
+                                            <Setter TargetName="LevelText"
+                                                    Property="Foreground"
+                                                    Value="#FF6B6B"/>
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Level}" Value="Warn">
-                                            <Setter TargetName="LevelBadge" Property="Background" Value="#382B14"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderBrush" Value="#5C4515"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderThickness" Value="1"/>
-                                            <Setter TargetName="LevelText" Property="Foreground" Value="#FFB74D"/>
+                                        <DataTrigger Binding="{Binding Level}"
+                                                Value="Warn">
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="Background"
+                                                    Value="#382B14"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderBrush"
+                                                    Value="#5C4515"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderThickness"
+                                                    Value="1"/>
+                                            <Setter TargetName="LevelText"
+                                                    Property="Foreground"
+                                                    Value="#FFB74D"/>
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Level}" Value="Info">
-                                            <Setter TargetName="LevelBadge" Property="Background" Value="#122B1C"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderBrush" Value="#1E4D36"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderThickness" Value="1"/>
-                                            <Setter TargetName="LevelText" Property="Foreground" Value="#81C784"/>
+                                        <DataTrigger Binding="{Binding Level}"
+                                                Value="Info">
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="Background"
+                                                    Value="#122B1C"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderBrush"
+                                                    Value="#1E4D36"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderThickness"
+                                                    Value="1"/>
+                                            <Setter TargetName="LevelText"
+                                                    Property="Foreground"
+                                                    Value="#81C784"/>
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Level}" Value="Debug">
-                                            <Setter TargetName="LevelBadge" Property="Background" Value="#122538"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderBrush" Value="#1B3F5C"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderThickness" Value="1"/>
-                                            <Setter TargetName="LevelText" Property="Foreground" Value="#64B5F6"/>
+                                        <DataTrigger Binding="{Binding Level}"
+                                                Value="Debug">
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="Background"
+                                                    Value="#122538"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderBrush"
+                                                    Value="#1B3F5C"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderThickness"
+                                                    Value="1"/>
+                                            <Setter TargetName="LevelText"
+                                                    Property="Foreground"
+                                                    Value="#64B5F6"/>
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Level}" Value="Trace">
-                                            <Setter TargetName="LevelBadge" Property="Background" Value="#242424"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderBrush" Value="#383838"/>
-                                            <Setter TargetName="LevelBadge" Property="BorderThickness" Value="1"/>
-                                            <Setter TargetName="LevelText" Property="Foreground" Value="#9E9E9E"/>
+                                        <DataTrigger Binding="{Binding Level}"
+                                                Value="Trace">
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="Background"
+                                                    Value="#242424"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderBrush"
+                                                    Value="#383838"/>
+                                            <Setter TargetName="LevelBadge"
+                                                    Property="BorderThickness"
+                                                    Value="1"/>
+                                            <Setter TargetName="LevelText"
+                                                    Property="Foreground"
+                                                    Value="#9E9E9E"/>
                                         </DataTrigger>
                                     </DataTemplate.Triggers>
                                 </DataTemplate>
@@ -217,7 +280,8 @@
                         </DataGridTemplateColumn>
 
                         <!-- Logger Column -->
-                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnLogger}" Width="200">
+                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnLogger}"
+                                Width="200">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Logger}"
@@ -233,7 +297,8 @@
                         </DataGridTemplateColumn>
 
                         <!-- Message Column -->
-                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnMessage}" Width="*">
+                        <DataGridTemplateColumn Header="{DynamicResource LogViewer_ColumnMessage}"
+                                Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Message}"
@@ -265,9 +330,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="0,0,0,8">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="DocumentText24" Margin="0,0,8,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                    <Grid Grid.Row="0"
+                            Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="DocumentText24"
+                                    Margin="0,0,8,0"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                             <TextBlock Text="{DynamicResource LogViewer_DetailsTitle}"
                                        FontWeight="SemiBold"
                                        FontSize="13"

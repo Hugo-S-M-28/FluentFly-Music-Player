@@ -15,20 +15,21 @@
       d:DesignWidth="1200"
       Title="LibraryPage"
       d:DataContext="{d:DesignInstance pageViewModels:LibraryPageViewModel}"
-      d:Background="#202020"
       x:Name="PageRoot"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
       behaviors:DisableAncestorScrollBehavior.DisableVerticalAncestorScroll="True"
       behaviors:FrameworkElementCommandBehavior.LoadedCommand="{Binding InitializeViewCommand}"
       behaviors:FrameworkElementCommandBehavior.ActualWidthChangedCommand="{Binding UpdateLayoutCommand}"
-      ScrollViewer.VerticalScrollBarVisibility="Disabled">
+      ScrollViewer.VerticalScrollBarVisibility="Disabled"
+      d:Background="White">
 
     <Page.Background>
         <SolidColorBrush Color="Transparent"/>
     </Page.Background>
     <Page.Resources>
         <ResourceDictionary>
-            <utils:BindingProxy x:Key="PageViewModel" Data="{Binding}"/>
+            <utils:BindingProxy x:Key="PageViewModel"
+                    Data="{Binding}"/>
 
             <!-- Global Styles -->
             <Style TargetType="ContextMenu"
@@ -97,16 +98,25 @@
                     <ui:TextBox.Style>
                         <Style TargetType="ui:TextBox"
                                BasedOn="{StaticResource {x:Type ui:TextBox}}">
-                            <Setter Property="Grid.Row" Value="0"/>
-                            <Setter Property="Grid.Column" Value="1"/>
-                            <Setter Property="Grid.ColumnSpan" Value="1"/>
-                            <Setter Property="Margin" Value="24,0,0,0"/>
+                            <Setter Property="Grid.Row"
+                                    Value="0"/>
+                            <Setter Property="Grid.Column"
+                                    Value="1"/>
+                            <Setter Property="Grid.ColumnSpan"
+                                    Value="1"/>
+                            <Setter Property="Margin"
+                                    Value="24,0,0,0"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}" Value="True">
-                                    <Setter Property="Grid.Row" Value="1"/>
-                                    <Setter Property="Grid.Column" Value="0"/>
-                                    <Setter Property="Grid.ColumnSpan" Value="5"/>
-                                    <Setter Property="Margin" Value="0,12,0,0"/>
+                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                        Value="True">
+                                    <Setter Property="Grid.Row"
+                                            Value="1"/>
+                                    <Setter Property="Grid.Column"
+                                            Value="0"/>
+                                    <Setter Property="Grid.ColumnSpan"
+                                            Value="5"/>
+                                    <Setter Property="Margin"
+                                            Value="0,12,0,0"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -117,16 +127,25 @@
                            Orientation="Horizontal">
                     <WrapPanel.Style>
                         <Style TargetType="WrapPanel">
-                            <Setter Property="Grid.Row" Value="0"/>
-                            <Setter Property="Grid.Column" Value="2"/>
-                            <Setter Property="Grid.ColumnSpan" Value="1"/>
-                            <Setter Property="Margin" Value="0,0,12,0"/>
+                            <Setter Property="Grid.Row"
+                                    Value="0"/>
+                            <Setter Property="Grid.Column"
+                                    Value="2"/>
+                            <Setter Property="Grid.ColumnSpan"
+                                    Value="1"/>
+                            <Setter Property="Margin"
+                                    Value="0,0,12,0"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}" Value="True">
-                                    <Setter Property="Grid.Row" Value="2"/>
-                                    <Setter Property="Grid.Column" Value="0"/>
-                                    <Setter Property="Grid.ColumnSpan" Value="5"/>
-                                    <Setter Property="Margin" Value="0,10,0,0"/>
+                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                        Value="True">
+                                    <Setter Property="Grid.Row"
+                                            Value="2"/>
+                                    <Setter Property="Grid.Column"
+                                            Value="0"/>
+                                    <Setter Property="Grid.ColumnSpan"
+                                            Value="5"/>
+                                    <Setter Property="Margin"
+                                            Value="0,10,0,0"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -208,15 +227,23 @@
                     <ui:DropDownButton.Style>
                         <Style TargetType="ui:DropDownButton"
                                BasedOn="{StaticResource {x:Type ui:DropDownButton}}">
-                            <Setter Property="Grid.Row" Value="0"/>
-                            <Setter Property="Grid.Column" Value="3"/>
-                            <Setter Property="Grid.ColumnSpan" Value="1"/>
-                            <Setter Property="Margin" Value="0,0,8,0"/>
+                            <Setter Property="Grid.Row"
+                                    Value="0"/>
+                            <Setter Property="Grid.Column"
+                                    Value="3"/>
+                            <Setter Property="Grid.ColumnSpan"
+                                    Value="1"/>
+                            <Setter Property="Margin"
+                                    Value="0,0,8,0"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}" Value="True">
-                                    <Setter Property="Grid.Row" Value="3"/>
-                                    <Setter Property="Grid.Column" Value="0"/>
-                                    <Setter Property="Margin" Value="0,10,8,0"/>
+                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                        Value="True">
+                                    <Setter Property="Grid.Row"
+                                            Value="3"/>
+                                    <Setter Property="Grid.Column"
+                                            Value="0"/>
+                                    <Setter Property="Margin"
+                                            Value="0,10,8,0"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -250,16 +277,25 @@
                     <ui:Button.Style>
                         <Style TargetType="ui:Button"
                                BasedOn="{StaticResource {x:Type ui:Button}}">
-                            <Setter Property="Grid.Row" Value="0"/>
-                            <Setter Property="Grid.Column" Value="4"/>
-                            <Setter Property="Grid.ColumnSpan" Value="1"/>
-                            <Setter Property="Margin" Value="0"/>
+                            <Setter Property="Grid.Row"
+                                    Value="0"/>
+                            <Setter Property="Grid.Column"
+                                    Value="4"/>
+                            <Setter Property="Grid.ColumnSpan"
+                                    Value="1"/>
+                            <Setter Property="Margin"
+                                    Value="0"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}" Value="True">
-                                    <Setter Property="Grid.Row" Value="3"/>
-                                    <Setter Property="Grid.Column" Value="1"/>
-                                    <Setter Property="Grid.ColumnSpan" Value="4"/>
-                                    <Setter Property="Margin" Value="0,10,0,0"/>
+                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                        Value="True">
+                                    <Setter Property="Grid.Row"
+                                            Value="3"/>
+                                    <Setter Property="Grid.Column"
+                                            Value="1"/>
+                                    <Setter Property="Grid.ColumnSpan"
+                                            Value="4"/>
+                                    <Setter Property="Margin"
+                                            Value="0,10,0,0"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -308,18 +344,29 @@
                                Orientation="Horizontal">
                         <WrapPanel.Style>
                             <Style TargetType="WrapPanel">
-                                <Setter Property="Grid.Row" Value="0"/>
-                                <Setter Property="Grid.Column" Value="1"/>
-                                <Setter Property="Grid.ColumnSpan" Value="1"/>
-                                <Setter Property="HorizontalAlignment" Value="Right"/>
-                                <Setter Property="Margin" Value="0"/>
+                                <Setter Property="Grid.Row"
+                                        Value="0"/>
+                                <Setter Property="Grid.Column"
+                                        Value="1"/>
+                                <Setter Property="Grid.ColumnSpan"
+                                        Value="1"/>
+                                <Setter Property="HorizontalAlignment"
+                                        Value="Right"/>
+                                <Setter Property="Margin"
+                                        Value="0"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Layout.IsCompact}" Value="True">
-                                        <Setter Property="Grid.Row" Value="1"/>
-                                        <Setter Property="Grid.Column" Value="0"/>
-                                        <Setter Property="Grid.ColumnSpan" Value="2"/>
-                                        <Setter Property="HorizontalAlignment" Value="Left"/>
-                                        <Setter Property="Margin" Value="0,8,0,0"/>
+                                    <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                            Value="True">
+                                        <Setter Property="Grid.Row"
+                                                Value="1"/>
+                                        <Setter Property="Grid.Column"
+                                                Value="0"/>
+                                        <Setter Property="Grid.ColumnSpan"
+                                                Value="2"/>
+                                        <Setter Property="HorizontalAlignment"
+                                                Value="Left"/>
+                                        <Setter Property="Margin"
+                                                Value="0,8,0,0"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -359,11 +406,15 @@
                                    Appearance="Transparent"
                                    Margin="0,0,4,0">
                             <ui:Button.Style>
-                                <Style TargetType="ui:Button" BasedOn="{StaticResource IconButtonStyle}">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                <Style TargetType="ui:Button"
+                                        BasedOn="{StaticResource IconButtonStyle}">
+                                    <Setter Property="Foreground"
+                                            Value="{DynamicResource TextFillColorSecondaryBrush}"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsShuffleEnabled}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                        <DataTrigger Binding="{Binding IsShuffleEnabled}"
+                                                Value="True">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource AccentFillColorDefaultBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -380,11 +431,15 @@
                                    Padding="0"
                                    Margin="0,0,4,0">
                             <ui:Button.Style>
-                                <Style TargetType="ui:Button" BasedOn="{StaticResource IconButtonStyle}">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                <Style TargetType="ui:Button"
+                                        BasedOn="{StaticResource IconButtonStyle}">
+                                    <Setter Property="Foreground"
+                                            Value="{DynamicResource TextFillColorSecondaryBrush}"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsShuffleEnabled}" Value="False">
-                                            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                        <DataTrigger Binding="{Binding IsShuffleEnabled}"
+                                                Value="False">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource AccentFillColorDefaultBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

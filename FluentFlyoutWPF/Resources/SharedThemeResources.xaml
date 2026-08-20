@@ -11,4 +11,14 @@
         <mica:ControlsDictionary/>
         <ResourceDictionary Source="pack://application:,,,/FluentFlyout;component/Resources/Converters.xaml"/>
     </ResourceDictionary.MergedDictionaries>
+
+    <!-- Default Fallback Accent Resources (Resolves design-time XDG-0001 errors) -->
+    <Color x:Key="SystemAccentColor">#FF0078D4</Color>
+    <Color x:Key="SystemAccentColorPrimary">#FF0078D4</Color>
+    <Color x:Key="SystemAccentColorSecondary">#FF2B88D8</Color>
+    <Color x:Key="SystemAccentColorTertiary">#FF50E6FF</Color>
+
+    <SolidColorBrush x:Key="SystemAccentColorPrimaryBrush" Color="#FF0078D4"/>
+    <SolidColorBrush x:Key="SystemAccentColorSecondaryBrush" Color="#FF2B88D8"/>
+    <SolidColorBrush x:Key="SystemAccentColorTertiaryBrush" Color="#FF50E6FF"/>
 </ResourceDictionary>

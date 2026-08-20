@@ -31,13 +31,13 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     private readonly IDisposable _progressWork;
 
     [ObservableProperty]
-    private Brush titleForeground = Brushes.White;
+    private Brush titleForeground = ThemeResourceHelper.GetPrimaryTextSolidBrush();
 
     [ObservableProperty]
-    private Brush secondaryForeground = Brushes.Gray;
+    private Brush secondaryForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     [ObservableProperty]
-    private Brush controlsForeground = Brushes.White;
+    private Brush controlsForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     public TaskbarWidgetControlModel ControlModel { get; }
 

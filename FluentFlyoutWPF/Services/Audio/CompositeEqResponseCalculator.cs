@@ -82,7 +82,7 @@ public static class CompositeEqResponseCalculator
     /// Calculates the required Auto-Preamp attenuation in dB to prevent clipping on full-scale input.
     /// targetPreampDb = min(0, -maxGainDb - safetyMarginDb)
     /// </summary>
-    public static float CalculateAutoPreampDb(ReadOnlySpan<EqBandConfig> bands, float safetyMarginDb = 1.0f, float sampleRate = 48000.0f)
+    public static float CalculateAutoPreampDb(ReadOnlySpan<EqBandConfig> bands, float safetyMarginDb = 0.0f, float sampleRate = 48000.0f)
     {
         float maxGainDb = CalculateMaxGainDb(bands, sampleRate);
         if (maxGainDb <= 0.05f)

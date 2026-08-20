@@ -29,7 +29,8 @@
 
     <Page.Resources>
         <ResourceDictionary>
-            <utils:BindingProxy x:Key="PageProxy" Data="{Binding}"/>
+            <utils:BindingProxy x:Key="PageProxy"
+                    Data="{Binding}"/>
 
 
             <!-- The queue view is created only while the queue is visible. Its
@@ -182,9 +183,12 @@
                                                 Margin="0">
                                             <Border.CornerRadius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                    <Binding Path="DataContext.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                    <Binding Path="DataContext.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                    <Binding ElementName="NormalCoverHost" Path="ActualWidth"/>
+                                                    <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                            ElementName="PageRoot"/>
+                                                    <Binding Path="DataContext.Settings.LibraryTrackIconSize"
+                                                            ElementName="PageRoot"/>
+                                                    <Binding ElementName="NormalCoverHost"
+                                                            Path="ActualWidth"/>
                                                 </MultiBinding>
                                             </Border.CornerRadius>
                                             <Border.Width>
@@ -217,14 +221,18 @@
                                                       IsHitTestVisible="False">
                                                     <Grid.Style>
                                                         <Style TargetType="Grid">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Setter Property="Visibility"
+                                                                    Value="Collapsed"/>
                                                             <Style.Triggers>
                                                                 <MultiDataTrigger>
                                                                     <MultiDataTrigger.Conditions>
-                                                                        <Condition Binding="{Binding Settings.CoverArtGlowEnabled}" Value="True"/>
-                                                                        <Condition Binding="{Binding Settings.TurntableModeEnabled}" Value="False"/>
+                                                                        <Condition Binding="{Binding Settings.CoverArtGlowEnabled}"
+                                                                                Value="True"/>
+                                                                        <Condition Binding="{Binding Settings.TurntableModeEnabled}"
+                                                                                Value="False"/>
                                                                     </MultiDataTrigger.Conditions>
-                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                    <Setter Property="Visibility"
+                                                                            Value="Visible"/>
                                                                 </MultiDataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -237,9 +245,12 @@
                                                             Effect="{StaticResource CoverArtGlowAmbientEffect}">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost" Path="ActualWidth"/>
+                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding ElementName="NormalCoverHost"
+                                                                        Path="ActualWidth"/>
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
                                                     </Border>
@@ -250,9 +261,12 @@
                                                             Effect="{StaticResource CoverArtGlowCoreEffect}">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost" Path="ActualWidth"/>
+                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding ElementName="NormalCoverHost"
+                                                                        Path="ActualWidth"/>
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
                                                     </Border>
@@ -264,17 +278,23 @@
                                                       Visibility="{Binding Settings.TurntableModeEnabled, Converter={StaticResource BoolToCollapsedVisibleConverter}}">
                                                     <behaviors:RoundedClipBehavior.Radius>
                                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                            <Binding Path="DataContext.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                            <Binding Path="DataContext.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                            <Binding ElementName="NormalCoverHost" Path="ActualWidth"/>
+                                                            <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                    ElementName="PageRoot"/>
+                                                            <Binding Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                    ElementName="PageRoot"/>
+                                                            <Binding ElementName="NormalCoverHost"
+                                                                    Path="ActualWidth"/>
                                                         </MultiBinding>
                                                     </behaviors:RoundedClipBehavior.Radius>
                                                     <Border Background="{DynamicResource ControlFillColorDefaultBrush}">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost" Path="ActualWidth"/>
+                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding ElementName="NormalCoverHost"
+                                                                        Path="ActualWidth"/>
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
                                                     </Border>
@@ -288,9 +308,12 @@
                                                     <Border ClipToBounds="True">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost" Path="ActualWidth"/>
+                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                        ElementName="PageRoot"/>
+                                                                <Binding ElementName="NormalCoverHost"
+                                                                        Path="ActualWidth"/>
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
                                                         <Image x:Name="NormalCoverImage"
@@ -298,9 +321,12 @@
                                                                Stretch="UniformToFill">
                                                             <behaviors:RoundedClipBehavior.Radius>
                                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                    <Binding Path="DataContext.Settings.LibraryItemCornerRadius" ElementName="PageRoot"/>
-                                                                    <Binding Path="DataContext.Settings.LibraryTrackIconSize" ElementName="PageRoot"/>
-                                                                    <Binding ElementName="NormalCoverHost" Path="ActualWidth"/>
+                                                                    <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                            ElementName="PageRoot"/>
+                                                                    <Binding Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                            ElementName="PageRoot"/>
+                                                                    <Binding ElementName="NormalCoverHost"
+                                                                            Path="ActualWidth"/>
                                                                 </MultiBinding>
                                                             </behaviors:RoundedClipBehavior.Radius>
                                                         </Image>
@@ -321,14 +347,18 @@
                                                                      StrokeThickness="3">
                                                                 <Ellipse.Style>
                                                                     <Style TargetType="Ellipse">
-                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        <Setter Property="Visibility"
+                                                                                Value="Collapsed"/>
                                                                         <Style.Triggers>
                                                                             <MultiDataTrigger>
                                                                                 <MultiDataTrigger.Conditions>
-                                                                                    <Condition Binding="{Binding Settings.CoverArtGlowEnabled}" Value="True"/>
-                                                                                    <Condition Binding="{Binding Settings.TurntableModeEnabled}" Value="True"/>
+                                                                                    <Condition Binding="{Binding Settings.CoverArtGlowEnabled}"
+                                                                                            Value="True"/>
+                                                                                    <Condition Binding="{Binding Settings.TurntableModeEnabled}"
+                                                                                            Value="True"/>
                                                                                 </MultiDataTrigger.Conditions>
-                                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                                <Setter Property="Visibility"
+                                                                                        Value="Visible"/>
                                                                             </MultiDataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
@@ -482,7 +512,8 @@
                                 </Border>
                             </Grid>
                             <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                <DataTrigger Binding="{Binding IsPlaying}"
+                                        Value="True">
                                     <DataTrigger.EnterActions>
                                         <BeginStoryboard Name="TurntableAnim">
                                             <Storyboard>

@@ -1,10 +1,12 @@
+using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using FluentFlyoutWPF.Behaviors;
+using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
 namespace FluentFlyoutWPF.Views.Controls;
 
@@ -13,12 +15,18 @@ namespace FluentFlyoutWPF.Views.Controls;
 /// </summary>
 public partial class TaskbarWidgetControl : UserControl
 {
+    #region Dependency Properties
+
     public static readonly DependencyProperty BackdropImageProperty =
         DependencyProperty.Register(
             nameof(BackdropImage),
             typeof(ImageSource),
             typeof(TaskbarWidgetControl),
             new PropertyMetadata(null, OnBackdropImageChanged));
+
+    #endregion
+
+    #region Properties
 
     public ImageSource? BackdropImage
     {
@@ -28,16 +36,23 @@ public partial class TaskbarWidgetControl : UserControl
 
     public TaskbarWidgetControlViewModel ViewModel =>
         DataContext as TaskbarWidgetControlViewModel
-        ?? throw new InvalidOperationException("TaskbarWidgetControl requires an injected DataContext.");
+        ?? (DesignerProperties.GetIsInDesignMode(this)
+            ? null!
+            : throw new InvalidOperationException(
+                "TaskbarWidgetControl requires an injected DataContext."));
 
     private TaskbarWidgetControlViewModel? CurrentViewModel =>
         DataContext as TaskbarWidgetControlViewModel;
+
+    #endregion
+
+    #region Constructor
 
     public TaskbarWidgetControl()
     {
         InitializeComponent();
 
-        // for hover animation
+        // For hover animation.
         if (MainBorder.Background is not SolidColorBrush)
         {
             MainBorder.Background = new SolidColorBrush(Colors.Transparent);
@@ -46,13 +61,25 @@ public partial class TaskbarWidgetControl : UserControl
 
         Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
 
-        Loaded += OnControlLoaded;
-        DataContextChanged += OnControlDataContextChanged;
+        if (!DesignerProperties.GetIsInDesignMode(this))
+        {
+            Loaded += OnControlLoaded;
+            DataContextChanged += OnControlDataContextChanged;
+        }
     }
+
+    #endregion
+
+    #region Control Lifecycle
 
     private void OnControlLoaded(object sender, RoutedEventArgs e)
     {
-        _ = ViewModel;
+        if (DesignerProperties.GetIsInDesignMode(this) ||
+            CurrentViewModel == null)
+        {
+            return;
+        }
+
         ApplyViewModelPresentationState();
     }
 
@@ -76,7 +103,13 @@ public partial class TaskbarWidgetControl : UserControl
         viewModel.BackdropImage = BackdropImage;
     }
 
-    private static void OnBackdropImageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    #endregion
+
+    #region Dependency Property Callbacks
+
+    private static void OnBackdropImageChanged(
+        DependencyObject d,
+        DependencyPropertyChangedEventArgs e)
     {
         if (d is TaskbarWidgetControl control)
         {
@@ -87,9 +120,15 @@ public partial class TaskbarWidgetControl : UserControl
         }
     }
 
+    #endregion
+
+    #region Mouse Interaction
+
     private void Grid_MouseEnter(object sender, MouseEventArgs e)
     {
-        if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
+        if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text))
+            return;
+
         TaskbarHoverAnimator.Apply(
             MainBorder,
             TopBorder,
@@ -99,7 +138,9 @@ public partial class TaskbarWidgetControl : UserControl
 
     private void Grid_MouseLeave(object sender, MouseEventArgs e)
     {
-        if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
+        if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text))
+            return;
+
         TaskbarHoverAnimator.Apply(
             MainBorder,
             TopBorder,
@@ -107,22 +148,34 @@ public partial class TaskbarWidgetControl : UserControl
             animated: ViewModel.TaskbarWidgetAnimated);
     }
 
-    private void Grid_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void Grid_MouseLeftButtonUp(
+        object sender,
+        MouseButtonEventArgs e)
     {
-
         if (ViewModel.OpenFlyoutCommand.CanExecute(null))
         {
             ViewModel.OpenFlyoutCommand.Execute(null);
         }
     }
 
-    public (double logicalWidth, double logicalHeight) CalculateSize(double dpiScale)
+    #endregion
+
+    #region Layout
+
+    public (double logicalWidth, double logicalHeight) CalculateSize(
+        double dpiScale)
     {
         var size = ViewModel.CalculateWidgetSize();
+
         SongTitle.Width = size.AvailableTextWidth;
         SongArtist.Width = size.AvailableTextWidth;
+
         return (size.LogicalWidth, size.LogicalHeight);
     }
+
+    #endregion
+
+    #region Entrance Animation
 
     public void PlayEntranceAnimation(bool trackChanged)
     {
@@ -138,58 +191,13 @@ public partial class TaskbarWidgetControl : UserControl
         {
             int msDuration = ViewModel.AnimationDuration;
 
-            // opacity and left to right animation for SongInfoStackPanel
-            DoubleAnimation opacityAnimation1 = new()
-            {
-                From = 0.0,
-                To = 1.0,
-                Duration = TimeSpan.FromMilliseconds(msDuration),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-            };
+            AnimateSongInfo(msDuration);
 
-            DoubleAnimation translateAnimation1 = new()
-            {
-                From = -10,
-                To = 0,
-                Duration = TimeSpan.FromMilliseconds(msDuration),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-            };
-
-            // Apply animations to SongInfoStackPanel
-            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(opacityAnimation1);
-            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(translateAnimation1);
-            SongInfoStackPanel.BeginAnimation(OpacityProperty, opacityAnimation1);
-            TranslateTransform translateTransform1 = new();
-            SongInfoStackPanel.RenderTransform = translateTransform1;
-            translateTransform1.BeginAnimation(TranslateTransform.XProperty, translateAnimation1);
-
-            // don't play ControlsStackPanel animation if it's not enabled
+            // Don't play ControlsStackPanel animation if it's not enabled.
             if (!ViewModel.TaskbarWidgetControlsEnabled)
                 return;
 
-            // Separate animation instances for ControlsStackPanel
-            DoubleAnimation opacityAnimation2 = new()
-            {
-                From = 0.0,
-                To = 1.0,
-                Duration = TimeSpan.FromMilliseconds(msDuration),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-            };
-
-            DoubleAnimation translateAnimation2 = new()
-            {
-                From = -10,
-                To = 0,
-                Duration = TimeSpan.FromMilliseconds(msDuration),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-            };
-
-            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(opacityAnimation2);
-            FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(translateAnimation2);
-            ControlsStackPanel.BeginAnimation(OpacityProperty, opacityAnimation2);
-            TranslateTransform translateTransform2 = new();
-            ControlsStackPanel.RenderTransform = translateTransform2;
-            translateTransform2.BeginAnimation(TranslateTransform.XProperty, translateAnimation2);
+            AnimateControls(msDuration);
         }
         catch
         {
@@ -198,4 +206,95 @@ public partial class TaskbarWidgetControl : UserControl
         }
     }
 
+    private void AnimateSongInfo(int msDuration)
+    {
+        // Opacity animation for SongInfoStackPanel.
+        DoubleAnimation opacityAnimation = new()
+        {
+            From = 0.0,
+            To = 1.0,
+            Duration = TimeSpan.FromMilliseconds(msDuration),
+            EasingFunction = new QuadraticEase
+            {
+                EasingMode = EasingMode.EaseOut
+            }
+        };
+
+        // Left-to-right animation for SongInfoStackPanel.
+        DoubleAnimation translateAnimation = new()
+        {
+            From = -10,
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(msDuration),
+            EasingFunction = new QuadraticEase
+            {
+                EasingMode = EasingMode.EaseOut
+            }
+        };
+
+        FluentFlyoutWPF.Helpers.Utils.AnimationHelper
+            .ApplyDesiredFrameRate(opacityAnimation);
+
+        FluentFlyoutWPF.Helpers.Utils.AnimationHelper
+            .ApplyDesiredFrameRate(translateAnimation);
+
+        SongInfoStackPanel.BeginAnimation(
+            OpacityProperty,
+            opacityAnimation);
+
+        TranslateTransform translateTransform = new();
+
+        SongInfoStackPanel.RenderTransform = translateTransform;
+
+        translateTransform.BeginAnimation(
+            TranslateTransform.XProperty,
+            translateAnimation);
+    }
+
+    private void AnimateControls(int msDuration)
+    {
+        // Opacity animation for ControlsStackPanel.
+        DoubleAnimation opacityAnimation = new()
+        {
+            From = 0.0,
+            To = 1.0,
+            Duration = TimeSpan.FromMilliseconds(msDuration),
+            EasingFunction = new QuadraticEase
+            {
+                EasingMode = EasingMode.EaseOut
+            }
+        };
+
+        // Left-to-right animation for ControlsStackPanel.
+        DoubleAnimation translateAnimation = new()
+        {
+            From = -10,
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(msDuration),
+            EasingFunction = new QuadraticEase
+            {
+                EasingMode = EasingMode.EaseOut
+            }
+        };
+
+        FluentFlyoutWPF.Helpers.Utils.AnimationHelper
+            .ApplyDesiredFrameRate(opacityAnimation);
+
+        FluentFlyoutWPF.Helpers.Utils.AnimationHelper
+            .ApplyDesiredFrameRate(translateAnimation);
+
+        ControlsStackPanel.BeginAnimation(
+            OpacityProperty,
+            opacityAnimation);
+
+        TranslateTransform translateTransform = new();
+
+        ControlsStackPanel.RenderTransform = translateTransform;
+
+        translateTransform.BeginAnimation(
+            TranslateTransform.XProperty,
+            translateAnimation);
+    }
+
+    #endregion
 }

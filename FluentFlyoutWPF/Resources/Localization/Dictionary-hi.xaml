@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">एक्रिलिक फ्लाईआउट्स पर पारदर्शिता प्रभाव को समायोजित करें (डिफ़ॉल्ट: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">एक्रिलिक ब्लर अपारदर्शिता</system:String>
     <system:String x:Key="AcrylicWindowDescription">फ्लाईआउट पर पारदर्शी एक्रिलिक ब्लर प्रभाव लागू करें (बंद करने पर मीका पर वापस आ जाता है)</system:String>
@@ -99,6 +99,12 @@
 
     <system:String x:Key="Eq_Enable">इक्वेलाइज़र सक्षम करें</system:String>
     <system:String x:Key="Eq_Presets">प्रीसेट्स</system:String>
+    <system:String x:Key="Eq_Preamp">प्रीएम्प्लीफायर</system:String>
+    <system:String x:Key="Eq_Preamp_Manual">मैनुअल</system:String>
+    <system:String x:Key="Eq_Preamp_Auto">स्वचालित</system:String>
+    <system:String x:Key="Eq_Preamp_Reset">0.0 dB</system:String>
+    <system:String x:Key="Eq_ResetAll">रीसेट करें</system:String>
+    <system:String x:Key="AudioEffects_InternalPlaybackNotice">डीएसपी प्रभाव आंतरिक प्लेबैक पर लागू होते हैं।</system:String>
     <system:String x:Key="AudioEffects_Title">ऑडियो सेटिंग्स</system:String>
     <system:String x:Key="AudioEffects_TabEqualizer">इक्वेलाइज़र</system:String>
     <system:String x:Key="AudioEffects_TabSpeed">गति</system:String>

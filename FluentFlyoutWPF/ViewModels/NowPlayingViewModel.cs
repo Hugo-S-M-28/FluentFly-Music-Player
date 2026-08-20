@@ -653,7 +653,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     private bool canResumeLyricsSync;
 
     [ObservableProperty]
-    private System.Windows.Media.Brush pressedForeground = System.Windows.Media.Brushes.White;
+    private System.Windows.Media.Brush pressedForeground = ThemeResourceHelper.GetPrimaryTextSolidBrush();
 
     partial void OnVolumeChanged(double value)
     {

@@ -21,6 +21,7 @@
     FlowDirection="{Binding Settings.FlowDirection, Converter={StaticResource LayoutFlowDirectionConverter}}"
     HorizontalAlignment="Center"
     VerticalAlignment="Center">
+
     <Grid DataContext="{Binding ViewModel, ElementName=RootControl}"
           Visibility="{Binding Settings.TaskbarVisualizerEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
         <Grid Visibility="{Binding Settings.TaskbarVisualizerHasContent, Converter={StaticResource BoolToVisibleCollapsedConverter}}">

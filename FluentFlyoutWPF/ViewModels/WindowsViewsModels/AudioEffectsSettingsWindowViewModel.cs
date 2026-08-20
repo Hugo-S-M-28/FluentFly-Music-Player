@@ -238,6 +238,16 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
     }
 
     [RelayCommand]
+    private void ResetPreamp()
+    {
+        ManualPreampDb = 0.0;
+        if (PreampMode != PreampMode.Manual)
+        {
+            PreampMode = PreampMode.Manual;
+        }
+    }
+
+    [RelayCommand]
     private void ResetAll()
     {
         _audioEffectsService.ResetAll();

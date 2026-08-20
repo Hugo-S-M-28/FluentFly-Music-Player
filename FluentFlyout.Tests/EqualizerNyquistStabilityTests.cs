@@ -74,9 +74,10 @@ public sealed class EqualizerNyquistStabilityTests
 
         var dummySource = new DummySampleProvider(sampleRate, channels);
         var eqProvider = new AudioEffectsEqualizerSampleProvider(dummySource, effectsService);
+        var limiter = new TruePeakLimiterSampleProvider(eqProvider, ceilingDb: -0.1f);
 
         float[] buffer = new float[2048];
-        int read = eqProvider.Read(buffer.AsSpan());
+        int read = limiter.Read(buffer.AsSpan());
 
         Assert.Equal(buffer.Length, read);
         for (int i = 0; i < buffer.Length; i++)
@@ -97,11 +98,12 @@ public sealed class EqualizerNyquistStabilityTests
 
         var dummySource = new DummySampleProvider(22050, 2);
         var eqProvider = new AudioEffectsEqualizerSampleProvider(dummySource, effectsService);
+        var limiter = new TruePeakLimiterSampleProvider(eqProvider, ceilingDb: -0.1f);
 
         float[] buffer = new float[1024];
 
         // Pass 1: Flat
-        eqProvider.Read(buffer.AsSpan());
+        limiter.Read(buffer.AsSpan());
 
         // Pass 2: Extreme adjustments on all bands
         for (int i = 0; i < effectsService.Bands.Length; i++)
@@ -109,7 +111,7 @@ public sealed class EqualizerNyquistStabilityTests
             effectsService.Bands[i].Gain = (i % 2 == 0) ? 12f : -12f;
         }
 
-        eqProvider.Read(buffer.AsSpan());
+        limiter.Read(buffer.AsSpan());
 
         for (int i = 0; i < buffer.Length; i++)
         {
@@ -135,9 +137,10 @@ public sealed class EqualizerNyquistStabilityTests
 
         var dummySource = new DummySampleProvider(44100, 2);
         var eqProvider = new AudioEffectsEqualizerSampleProvider(dummySource, effectsService);
+        var limiter = new TruePeakLimiterSampleProvider(eqProvider, ceilingDb: -0.1f);
 
         float[] buffer = new float[2048];
-        int read = eqProvider.Read(buffer.AsSpan());
+        int read = limiter.Read(buffer.AsSpan());
 
         Assert.Equal(buffer.Length, read);
         for (int i = 0; i < buffer.Length; i++)

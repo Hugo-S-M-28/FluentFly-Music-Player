@@ -53,7 +53,7 @@
                                         Margin="-4,-4,0,0"
                                         Visibility="Collapsed">
                                     <ui:SymbolIcon Symbol="Checkmark12"
-                                                   Foreground="White"
+                                                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                                    FontSize="9"
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"/>
@@ -543,17 +543,17 @@
                                             Margin="0,6"
                                             MinHeight="75"
                                             ClipToBounds="True"
-                                            Background="#1A1A1E">
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                         <Grid>
                                             <Border Width="56"
                                                     Height="56"
                                                     CornerRadius="6"
-                                                    Background="#2D2D32"
+                                                    Background="{DynamicResource ControlFillColorTertiaryBrush}"
                                                     VerticalAlignment="Center"
                                                     HorizontalAlignment="Center">
                                                 <ui:SymbolIcon Symbol="Dismiss24"
                                                                FontSize="24"
-                                                               Foreground="#40FFFFFF"
+                                                               Foreground="{DynamicResource TextFillColorDisabledBrush}"
                                                                VerticalAlignment="Center"
                                                                HorizontalAlignment="Center"/>
                                             </Border>
@@ -587,7 +587,7 @@
                                             Margin="0,6"
                                             MinHeight="75"
                                             ClipToBounds="True"
-                                            Background="#1A1A1E">
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                         <Grid>
                                             <Ellipse Width="100"
                                                      Height="100"
@@ -597,8 +597,10 @@
                                                     <RadialGradientBrush Center="0.5,0.5"
                                                                          RadiusX="0.5"
                                                                          RadiusY="0.5">
-                                                        <GradientStop Color="#900078D7" Offset="0"/>
-                                                        <GradientStop Color="#000078D7" Offset="1"/>
+                                                        <GradientStop Color="#900078D7"
+                                                                Offset="0"/>
+                                                        <GradientStop Color="#000078D7"
+                                                                Offset="1"/>
                                                     </RadialGradientBrush>
                                                 </Ellipse.Fill>
                                             </Ellipse>
@@ -610,7 +612,7 @@
                                                     HorizontalAlignment="Center">
                                                 <ui:SymbolIcon Symbol="MusicNote124"
                                                                FontSize="16"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                                                VerticalAlignment="Center"
                                                                HorizontalAlignment="Center"/>
                                             </Border>
@@ -644,15 +646,17 @@
                                             Margin="0,6"
                                             MinHeight="75"
                                             ClipToBounds="True"
-                                            Background="#1A1A1E">
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                         <Grid>
                                             <Border VerticalAlignment="Bottom"
                                                     Height="50">
                                                 <Border.Background>
                                                     <LinearGradientBrush StartPoint="0.5,1"
                                                                          EndPoint="0.5,0">
-                                                        <GradientStop Color="#908E24AA" Offset="0"/>
-                                                        <GradientStop Color="#008E24AA" Offset="1"/>
+                                                        <GradientStop Color="#908E24AA"
+                                                                Offset="0"/>
+                                                        <GradientStop Color="#008E24AA"
+                                                                Offset="1"/>
                                                     </LinearGradientBrush>
                                                 </Border.Background>
                                             </Border>
@@ -664,7 +668,7 @@
                                                     HorizontalAlignment="Center">
                                                 <ui:SymbolIcon Symbol="MusicNote124"
                                                                FontSize="16"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                                                VerticalAlignment="Center"
                                                                HorizontalAlignment="Center"/>
                                             </Border>
@@ -698,12 +702,15 @@
                                             Margin="0,6"
                                             MinHeight="75"
                                             ClipToBounds="True"
-                                            Background="#1A1A1E">
+                                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
                                         <Grid>
                                             <Grid.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#FF0B1E28" Offset="0"/>
-                                                    <GradientStop Color="#FF24122C" Offset="1"/>
+                                                <LinearGradientBrush StartPoint="0,0"
+                                                        EndPoint="1,1">
+                                                    <GradientStop Color="#FF0B1E28"
+                                                            Offset="0"/>
+                                                    <GradientStop Color="#FF24122C"
+                                                            Offset="1"/>
                                                 </LinearGradientBrush>
                                             </Grid.Background>
                                             <Ellipse Width="150"
@@ -712,9 +719,13 @@
                                                      HorizontalAlignment="Left"
                                                      VerticalAlignment="Top">
                                                 <Ellipse.Fill>
-                                                    <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                                                        <GradientStop Color="#4000D2C4" Offset="0"/>
-                                                        <GradientStop Color="#0000D2C4" Offset="1"/>
+                                                    <RadialGradientBrush Center="0.5,0.5"
+                                                            RadiusX="0.5"
+                                                            RadiusY="0.5">
+                                                        <GradientStop Color="#4000D2C4"
+                                                                Offset="0"/>
+                                                        <GradientStop Color="#0000D2C4"
+                                                                Offset="1"/>
                                                     </RadialGradientBrush>
                                                 </Ellipse.Fill>
                                             </Ellipse>
@@ -724,9 +735,13 @@
                                                      HorizontalAlignment="Right"
                                                      VerticalAlignment="Bottom">
                                                 <Ellipse.Fill>
-                                                    <RadialGradientBrush Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                                                        <GradientStop Color="#40E040FB" Offset="0"/>
-                                                        <GradientStop Color="#00E040FB" Offset="1"/>
+                                                    <RadialGradientBrush Center="0.5,0.5"
+                                                            RadiusX="0.5"
+                                                            RadiusY="0.5">
+                                                        <GradientStop Color="#40E040FB"
+                                                                Offset="0"/>
+                                                        <GradientStop Color="#00E040FB"
+                                                                Offset="1"/>
                                                     </RadialGradientBrush>
                                                 </Ellipse.Fill>
                                             </Ellipse>
@@ -738,7 +753,7 @@
                                                     HorizontalAlignment="Center">
                                                 <ui:SymbolIcon Symbol="MusicNote124"
                                                                FontSize="16"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                                                VerticalAlignment="Center"
                                                                HorizontalAlignment="Center"/>
                                             </Border>
@@ -775,65 +790,116 @@
                                             Background="#090611">
                                         <Grid>
                                             <Grid.Background>
-                                                <RadialGradientBrush Center="0.5,0.5" RadiusX="0.72" RadiusY="0.72">
-                                                    <GradientStop Color="#FF3C155F" Offset="0"/>
-                                                    <GradientStop Color="#FF160A2A" Offset="0.58"/>
-                                                    <GradientStop Color="#FF050308" Offset="1"/>
+                                                <RadialGradientBrush Center="0.5,0.5"
+                                                        RadiusX="0.72"
+                                                        RadiusY="0.72">
+                                                    <GradientStop Color="#FF3C155F"
+                                                            Offset="0"/>
+                                                    <GradientStop Color="#FF160A2A"
+                                                            Offset="0.58"/>
+                                                    <GradientStop Color="#FF050308"
+                                                            Offset="1"/>
                                                 </RadialGradientBrush>
                                             </Grid.Background>
                                             <Canvas Width="116"
                                                     Height="86"
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center">
-                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#B5F2B84B"/>
-                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#9B9B4DFF">
+                                                <Path Data="M58,43 L58,2 L88,13 Z"
+                                                        Fill="#B5F2B84B"/>
+                                                <Path Data="M58,43 L58,2 L88,13 Z"
+                                                        Fill="#9B9B4DFF">
                                                     <Path.RenderTransform>
-                                                        <RotateTransform Angle="60" CenterX="58" CenterY="43"/>
+                                                        <RotateTransform Angle="60"
+                                                                CenterX="58"
+                                                                CenterY="43"/>
                                                     </Path.RenderTransform>
                                                 </Path>
-                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#A9D56AF7">
+                                                <Path Data="M58,43 L58,2 L88,13 Z"
+                                                        Fill="#A9D56AF7">
                                                     <Path.RenderTransform>
-                                                        <RotateTransform Angle="120" CenterX="58" CenterY="43"/>
+                                                        <RotateTransform Angle="120"
+                                                                CenterX="58"
+                                                                CenterY="43"/>
                                                     </Path.RenderTransform>
                                                 </Path>
-                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#8FF2B84B">
+                                                <Path Data="M58,43 L58,2 L88,13 Z"
+                                                        Fill="#8FF2B84B">
                                                     <Path.RenderTransform>
-                                                        <RotateTransform Angle="180" CenterX="58" CenterY="43"/>
+                                                        <RotateTransform Angle="180"
+                                                                CenterX="58"
+                                                                CenterY="43"/>
                                                     </Path.RenderTransform>
                                                 </Path>
-                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#879B4DFF">
+                                                <Path Data="M58,43 L58,2 L88,13 Z"
+                                                        Fill="#879B4DFF">
                                                     <Path.RenderTransform>
-                                                        <RotateTransform Angle="240" CenterX="58" CenterY="43"/>
+                                                        <RotateTransform Angle="240"
+                                                                CenterX="58"
+                                                                CenterY="43"/>
                                                     </Path.RenderTransform>
                                                 </Path>
-                                                <Path Data="M58,43 L58,2 L88,13 Z" Fill="#8DD56AF7">
+                                                <Path Data="M58,43 L58,2 L88,13 Z"
+                                                        Fill="#8DD56AF7">
                                                     <Path.RenderTransform>
-                                                        <RotateTransform Angle="300" CenterX="58" CenterY="43"/>
+                                                        <RotateTransform Angle="300"
+                                                                CenterX="58"
+                                                                CenterY="43"/>
                                                     </Path.RenderTransform>
                                                 </Path>
 
-                                                <Border Width="106" Height="1" Background="#CCF7C65A" Canvas.Left="5" Canvas.Top="42"/>
-                                                <Border Width="106" Height="1" Background="#B8B56CFF" Canvas.Left="5" Canvas.Top="42" RenderTransformOrigin="0.5,0.5">
+                                                <Border Width="106"
+                                                        Height="1"
+                                                        Background="#CCF7C65A"
+                                                        Canvas.Left="5"
+                                                        Canvas.Top="42"/>
+                                                <Border Width="106"
+                                                        Height="1"
+                                                        Background="#B8B56CFF"
+                                                        Canvas.Left="5"
+                                                        Canvas.Top="42"
+                                                        RenderTransformOrigin="0.5,0.5">
                                                     <Border.RenderTransform>
                                                         <RotateTransform Angle="60"/>
                                                     </Border.RenderTransform>
                                                 </Border>
-                                                <Border Width="106" Height="1" Background="#A8E398FF" Canvas.Left="5" Canvas.Top="42" RenderTransformOrigin="0.5,0.5">
+                                                <Border Width="106"
+                                                        Height="1"
+                                                        Background="#A8E398FF"
+                                                        Canvas.Left="5"
+                                                        Canvas.Top="42"
+                                                        RenderTransformOrigin="0.5,0.5">
                                                     <Border.RenderTransform>
                                                         <RotateTransform Angle="120"/>
                                                     </Border.RenderTransform>
                                                 </Border>
 
-                                                <Path Data="M58,20 L82,43 L58,66 L34,43 Z" Stroke="#DDF7C65A" StrokeThickness="1" Fill="#321A0B35"/>
-                                                <Ellipse Width="12" Height="12" Canvas.Left="52" Canvas.Top="37" Fill="#FFF7D176"/>
-                                                <Ellipse Width="28" Height="28" Canvas.Left="44" Canvas.Top="29" Stroke="#88C986FF" StrokeThickness="1"/>
+                                                <Path Data="M58,20 L82,43 L58,66 L34,43 Z"
+                                                        Stroke="#DDF7C65A"
+                                                        StrokeThickness="1"
+                                                        Fill="#321A0B35"/>
+                                                <Ellipse Width="12"
+                                                        Height="12"
+                                                        Canvas.Left="52"
+                                                        Canvas.Top="37"
+                                                        Fill="#FFF7D176"/>
+                                                <Ellipse Width="28"
+                                                        Height="28"
+                                                        Canvas.Left="44"
+                                                        Canvas.Top="29"
+                                                        Stroke="#88C986FF"
+                                                        StrokeThickness="1"/>
                                             </Canvas>
 
                                             <Border>
                                                 <Border.Background>
-                                                    <RadialGradientBrush Center="0.5,0.5" RadiusX="0.72" RadiusY="0.72">
-                                                        <GradientStop Color="#00000000" Offset="0.38"/>
-                                                        <GradientStop Color="#A8000000" Offset="1"/>
+                                                    <RadialGradientBrush Center="0.5,0.5"
+                                                            RadiusX="0.72"
+                                                            RadiusY="0.72">
+                                                        <GradientStop Color="#00000000"
+                                                                Offset="0.38"/>
+                                                        <GradientStop Color="#A8000000"
+                                                                Offset="1"/>
                                                     </RadialGradientBrush>
                                                 </Border.Background>
                                             </Border>
@@ -854,10 +920,10 @@
 
                     <!-- Sección 4: Configuración de Apariencia de la Biblioteca -->
                     <localControls:LibraryAppearanceControl Margin="0,12,0,12"
-                                                   GridItemSize="{Binding LibraryGridItemSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
-                                                   TrackIconSize="{Binding LibraryTrackIconSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
-                                                   CornerRadius="{Binding LibraryItemCornerRadius, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
-                                                   ResetCommand="{Binding DataContext.Shell.ResetLibraryLayoutCommand, ElementName=PageRoot}"/>
+                                                            GridItemSize="{Binding LibraryGridItemSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                            TrackIconSize="{Binding LibraryTrackIconSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                            CornerRadius="{Binding LibraryItemCornerRadius, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                            ResetCommand="{Binding DataContext.Shell.ResetLibraryLayoutCommand, ElementName=PageRoot}"/>
 
 
                     <!-- Sección 5: Icono en la Bandeja del Sistema -->

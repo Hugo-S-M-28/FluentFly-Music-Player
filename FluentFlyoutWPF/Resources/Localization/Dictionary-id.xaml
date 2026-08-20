@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">Adjust the see-through effect on Acrylic flyouts (default: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Opasitas blur akrilik</system:String>
     <system:String x:Key="AcrylicWindowDescription">Apply transparent acrylic blur effect to the flyout (off reverts to Mica)</system:String>
@@ -102,6 +102,12 @@
     <system:String x:Key="Enabled">Aktif</system:String>
     <system:String x:Key="Eq_Enable">Aktifkan equalizer</system:String>
     <system:String x:Key="Eq_Presets">Preset</system:String>
+    <system:String x:Key="Eq_Preamp">Preamplifier</system:String>
+    <system:String x:Key="Eq_Preamp_Manual">Manual</system:String>
+    <system:String x:Key="Eq_Preamp_Auto">Otomatis</system:String>
+    <system:String x:Key="Eq_Preamp_Reset">0.0 dB</system:String>
+    <system:String x:Key="Eq_ResetAll">Atur Ulang</system:String>
+    <system:String x:Key="AudioEffects_InternalPlaybackNotice">Efek DSP berlaku untuk pemutaran internal.</system:String>
     <system:String x:Key="AudioEffects_Title">Pengaturan Audio</system:String>
     <system:String x:Key="AudioEffects_TabEqualizer">Equalizer</system:String>
     <system:String x:Key="AudioEffects_TabSpeed">Kecepatan</system:String>

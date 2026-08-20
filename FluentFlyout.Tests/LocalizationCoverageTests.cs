@@ -22,6 +22,8 @@ public class LocalizationCoverageTests
         "Edit_GenrePlaceholder",
         "Edit_ShiftLyrics_Backward",
         "Edit_ShiftLyrics_Forward",
+        "Eq_Preamp_Manual",
+        "Eq_Preamp_Reset",
         "General_No",
         "General_Separator",
         "License_Error",

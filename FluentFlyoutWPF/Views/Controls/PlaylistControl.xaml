@@ -17,6 +17,7 @@
     d:DesignWidth="340"
     d:DataContext="{d:DesignInstance viewModels:PlaylistControlViewModel, IsDesignTimeCreatable=False}"
     x:Name="RootControl">
+    
     <UserControl.Resources>
         <ResourceDictionary>
             <converters:IsCurrentTrackConverter x:Key="IsCurrentTrackConverter"/>
@@ -259,25 +260,34 @@
                                     Background="{DynamicResource ControlFillColorDefaultBrush}">
                                 <Border.CornerRadius>
                                     <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                        <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                        <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                        <Binding ElementName="QueueArtworkHost" Path="ActualWidth"/>
+                                        <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
+                                                RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                        <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
+                                                RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                        <Binding ElementName="QueueArtworkHost"
+                                                Path="ActualWidth"/>
                                     </MultiBinding>
                                 </Border.CornerRadius>
                                 <Border ClipToBounds="True">
                                     <Border.CornerRadius>
                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                            <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                            <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                            <Binding ElementName="QueueArtworkHost" Path="ActualWidth"/>
+                                            <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
+                                                    RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                            <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
+                                                    RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                            <Binding ElementName="QueueArtworkHost"
+                                                    Path="ActualWidth"/>
                                         </MultiBinding>
                                     </Border.CornerRadius>
                                     <Grid>
                                         <behaviors:RoundedClipBehavior.Radius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                <Binding ElementName="QueueArtworkHost" Path="ActualWidth"/>
+                                                <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
+                                                        RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                                <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
+                                                        RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                                <Binding ElementName="QueueArtworkHost"
+                                                        Path="ActualWidth"/>
                                             </MultiBinding>
                                         </behaviors:RoundedClipBehavior.Radius>
                                         <ui:SymbolIcon Symbol="MusicNote124"
@@ -294,9 +304,12 @@
                                                 Background="#88000000">
                                             <Border.CornerRadius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                    <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                    <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                    <Binding ElementName="QueueArtworkHost" Path="ActualWidth"/>
+                                                    <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
+                                                            RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                                    <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
+                                                            RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                                    <Binding ElementName="QueueArtworkHost"
+                                                            Path="ActualWidth"/>
                                                 </MultiBinding>
                                             </Border.CornerRadius>
                                             <Border.Visibility>
@@ -310,7 +323,8 @@
                                                   VerticalAlignment="Center">
                                                 <!-- Equalizer Bars (Visible when IsPlaying = True) -->
                                                 <Grid x:Name="EqGrid"
-                                                      Width="26" Height="20"
+                                                      Width="26"
+                                                        Height="20"
                                                       HorizontalAlignment="Center"
                                                       VerticalAlignment="Center"
                                                       Visibility="Collapsed">
@@ -318,35 +332,47 @@
                                                                 HorizontalAlignment="Center"
                                                                 VerticalAlignment="Bottom">
                                                         <Rectangle x:Name="EqBar1"
-                                                                   Width="4" Height="16"
-                                                                   Fill="White" Opacity="0.92"
-                                                                   RadiusX="2" RadiusY="2"
+                                                                   Width="4"
+                                                                Height="16"
+                                                                   Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                                                Opacity="0.92"
+                                                                   RadiusX="2"
+                                                                RadiusY="2"
                                                                    VerticalAlignment="Bottom"
                                                                    Margin="0,0,3,0">
                                                             <Rectangle.RenderTransformOrigin>0.5,1</Rectangle.RenderTransformOrigin>
                                                             <Rectangle.RenderTransform>
-                                                                <ScaleTransform ScaleY="0.4"/>
+                                                                <ScaleTransform x:Name="EqBar1Scale"
+                                                                        ScaleY="0.4"/>
                                                             </Rectangle.RenderTransform>
                                                         </Rectangle>
                                                         <Rectangle x:Name="EqBar2"
-                                                                   Width="4" Height="16"
-                                                                   Fill="White" Opacity="0.92"
-                                                                   RadiusX="2" RadiusY="2"
+                                                                   Width="4"
+                                                                Height="16"
+                                                                   Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                                                Opacity="0.92"
+                                                                   RadiusX="2"
+                                                                RadiusY="2"
                                                                    VerticalAlignment="Bottom"
                                                                    Margin="0,0,3,0">
                                                             <Rectangle.RenderTransformOrigin>0.5,1</Rectangle.RenderTransformOrigin>
                                                             <Rectangle.RenderTransform>
-                                                                <ScaleTransform ScaleY="1.0"/>
+                                                                <ScaleTransform x:Name="EqBar2Scale"
+                                                                        ScaleY="1.0"/>
                                                             </Rectangle.RenderTransform>
                                                         </Rectangle>
                                                         <Rectangle x:Name="EqBar3"
-                                                                   Width="4" Height="16"
-                                                                   Fill="White" Opacity="0.92"
-                                                                   RadiusX="2" RadiusY="2"
+                                                                   Width="4"
+                                                                Height="16"
+                                                                   Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                                                Opacity="0.92"
+                                                                   RadiusX="2"
+                                                                RadiusY="2"
                                                                    VerticalAlignment="Bottom">
                                                             <Rectangle.RenderTransformOrigin>0.5,1</Rectangle.RenderTransformOrigin>
                                                             <Rectangle.RenderTransform>
-                                                                <ScaleTransform ScaleY="0.7"/>
+                                                                <ScaleTransform x:Name="EqBar3Scale"
+                                                                        ScaleY="0.7"/>
                                                             </Rectangle.RenderTransform>
                                                         </Rectangle>
                                                     </StackPanel>
@@ -355,7 +381,7 @@
                                                 <!-- Play Icon (Visible when paused / stopped) -->
                                                 <ui:SymbolIcon x:Name="PlayIcon"
                                                                Symbol="Play24"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource AccentFillColorDefaultBrush}"
                                                                FontSize="22"
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center"
@@ -405,34 +431,48 @@
                                             </MultiBinding>
                                         </Condition.Binding>
                                     </Condition>
-                                    <Condition Binding="{Binding Path=Tag.IsPlaying, RelativeSource={RelativeSource AncestorType={x:Type ListViewItem}}}" Value="True"/>
+                                    <Condition Binding="{Binding Path=Tag.IsPlaying, RelativeSource={RelativeSource AncestorType={x:Type ListViewItem}}}"
+                                            Value="True"/>
                                 </MultiDataTrigger.Conditions>
-                                <Setter TargetName="EqGrid" Property="Visibility" Value="Visible"/>
-                                <Setter TargetName="PlayIcon" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="EqGrid"
+                                        Property="Visibility"
+                                        Value="Visible"/>
+                                <Setter TargetName="PlayIcon"
+                                        Property="Visibility"
+                                        Value="Collapsed"/>
                                 <MultiDataTrigger.EnterActions>
                                     <BeginStoryboard x:Name="StartEqAnim">
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="EqBar1"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                             From="0.20" To="1.0" AutoReverse="True"
-                                                             Duration="0:0:0.40" RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="EqBar1Scale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             From="0.20"
+                                                    To="1.0"
+                                                    AutoReverse="True"
+                                                             Duration="0:0:0.40"
+                                                    RepeatBehavior="Forever">
                                                 <DoubleAnimation.EasingFunction>
                                                     <SineEase EasingMode="EaseInOut"/>
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="EqBar2"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                             From="1.0" To="0.25" AutoReverse="True"
-                                                             Duration="0:0:0.55" RepeatBehavior="Forever"
+                                            <DoubleAnimation Storyboard.TargetName="EqBar2Scale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             From="1.0"
+                                                    To="0.25"
+                                                    AutoReverse="True"
+                                                             Duration="0:0:0.55"
+                                                    RepeatBehavior="Forever"
                                                              BeginTime="0:0:0.10">
                                                 <DoubleAnimation.EasingFunction>
                                                     <SineEase EasingMode="EaseInOut"/>
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="EqBar3"
-                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
-                                                             From="0.5" To="1.0" AutoReverse="True"
-                                                             Duration="0:0:0.47" RepeatBehavior="Forever"
+                                            <DoubleAnimation Storyboard.TargetName="EqBar3Scale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             From="0.5"
+                                                    To="1.0"
+                                                    AutoReverse="True"
+                                                             Duration="0:0:0.47"
+                                                    RepeatBehavior="Forever"
                                                              BeginTime="0:0:0.22">
                                                 <DoubleAnimation.EasingFunction>
                                                     <SineEase EasingMode="EaseInOut"/>

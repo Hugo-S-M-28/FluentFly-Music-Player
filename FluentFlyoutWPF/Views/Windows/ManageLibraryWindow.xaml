@@ -30,12 +30,18 @@
     <!-- =================================================================== -->
     <ui:FluentWindow.Resources>
 
-        <Style x:Key="TransparentIconButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="4"/>
-            <Setter Property="Cursor" Value="Hand"/>
+        <Style x:Key="TransparentIconButtonStyle"
+                TargetType="Button">
+            <Setter Property="Background"
+                    Value="Transparent"/>
+            <Setter Property="BorderBrush"
+                    Value="Transparent"/>
+            <Setter Property="BorderThickness"
+                    Value="0"/>
+            <Setter Property="Padding"
+                    Value="4"/>
+            <Setter Property="Cursor"
+                    Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -49,12 +55,14 @@
                                               VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger Property="IsMouseOver"
+                                    Value="True">
                                 <Setter TargetName="ButtonBorder"
                                         Property="Background"
                                         Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
+                            <Trigger Property="IsPressed"
+                                    Value="True">
                                 <Setter TargetName="ButtonBorder"
                                         Property="Background"
                                         Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
@@ -65,13 +73,20 @@
             </Setter>
         </Style>
 
-        <Style x:Key="AccentPrimaryButtonStyle" TargetType="ui:Button">
-            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
-            <Setter Property="Padding" Value="20,10"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
+        <Style x:Key="AccentPrimaryButtonStyle"
+                TargetType="ui:Button">
+            <Setter Property="Background"
+                    Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
+            <Setter Property="Foreground"
+                    Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+            <Setter Property="Padding"
+                    Value="20,10"/>
+            <Setter Property="FontWeight"
+                    Value="SemiBold"/>
+            <Setter Property="Cursor"
+                    Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ui:Button">
@@ -99,10 +114,14 @@
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="Icon" Value="{x:Null}">
-                                <Setter TargetName="IconPresenter" Property="Visibility" Value="Collapsed"/>
+                            <Trigger Property="Icon"
+                                    Value="{x:Null}">
+                                <Setter TargetName="IconPresenter"
+                                        Property="Visibility"
+                                        Value="Collapsed"/>
                             </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger Property="IsMouseOver"
+                                    Value="True">
                                 <Setter TargetName="ButtonBorder"
                                         Property="Background"
                                         Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
@@ -110,7 +129,8 @@
                                         Property="BorderBrush"
                                         Value="{DynamicResource AccentFillColorSecondaryBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
+                            <Trigger Property="IsPressed"
+                                    Value="True">
                                 <Setter TargetName="ButtonBorder"
                                         Property="Background"
                                         Value="{DynamicResource AccentFillColorTertiaryBrush}"/>
@@ -118,7 +138,8 @@
                                         Property="BorderBrush"
                                         Value="{DynamicResource AccentFillColorTertiaryBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
+                            <Trigger Property="IsEnabled"
+                                    Value="False">
                                 <Setter TargetName="ButtonBorder"
                                         Property="Background"
                                         Value="{DynamicResource AccentFillColorDisabledBrush}"/>
@@ -170,16 +191,19 @@
                             Padding="0"
                             VerticalAlignment="Center">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource TransparentIconButtonStyle}">
+                            <Style TargetType="Button"
+                                    BasedOn="{StaticResource TransparentIconButtonStyle}">
                                 <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
+                                    <Trigger Property="IsMouseOver"
+                                            Value="True">
                                         <Setter Property="Foreground"
                                                 Value="{DynamicResource SystemFillColorCriticalBrush}"/>
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <ui:SymbolIcon Symbol="Delete24" FontSize="16"/>
+                        <ui:SymbolIcon Symbol="Delete24"
+                                FontSize="16"/>
                     </Button>
                 </Grid>
             </Border>
@@ -223,16 +247,19 @@
                             Padding="0"
                             VerticalAlignment="Center">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource TransparentIconButtonStyle}">
+                            <Style TargetType="Button"
+                                    BasedOn="{StaticResource TransparentIconButtonStyle}">
                                 <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
+                                    <Trigger Property="IsMouseOver"
+                                            Value="True">
                                         <Setter Property="Foreground"
                                                 Value="{DynamicResource SystemFillColorCriticalBrush}"/>
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <ui:SymbolIcon Symbol="Delete24" FontSize="16"/>
+                        <ui:SymbolIcon Symbol="Delete24"
+                                FontSize="16"/>
                     </Button>
                 </Grid>
             </Border>

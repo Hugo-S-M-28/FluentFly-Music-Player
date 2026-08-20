@@ -31,9 +31,6 @@
                              Color="Transparent"/>
             <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush"
                              Color="Transparent"/>
-            <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FF1A1A1A"/>
-            <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FF5F5F5F"/>
-            <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#FF707070"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

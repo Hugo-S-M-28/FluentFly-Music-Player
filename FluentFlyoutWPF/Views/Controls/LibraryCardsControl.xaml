@@ -1,38 +1,46 @@
-<UserControl x:Class="FluentFlyoutWPF.Views.Controls.LibraryCardsControl"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             xmlns:models="clr-namespace:FluentFlyoutWPF.Models"
-             xmlns:helpers="clr-namespace:FluentFlyoutWPF.Helpers"
-             xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
-             xmlns:panels="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
-             xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
-             xmlns:controlsViewModels="clr-namespace:FluentFlyoutWPF.ViewModels.ControlsViewsModels"
-             mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance controlsViewModels:LibraryCardsControlViewModel}"
-             d:DesignHeight="600"
-             d:DesignWidth="800"
-             x:Name="Root">
+<UserControl
+    x:Class="FluentFlyoutWPF.Views.Controls.LibraryCardsControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:models="clr-namespace:FluentFlyoutWPF.Models"
+    xmlns:helpers="clr-namespace:FluentFlyoutWPF.Helpers"
+    xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
+    xmlns:panels="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
+    xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
+    xmlns:controlsViewModels="clr-namespace:FluentFlyoutWPF.ViewModels.ControlsViewsModels"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance controlsViewModels:LibraryCardsControlViewModel}"
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    x:Name="Root">
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <utils:BindingProxy x:Key="PageViewModel" Data="{Binding}"/>
+            <utils:BindingProxy x:Key="PageViewModel"
+                                Data="{Binding}"/>
 
             <!-- Global Styles -->
             <Style TargetType="ContextMenu"
                    BasedOn="{StaticResource {x:Type ContextMenu}}">
-                <Setter Property="Padding" Value="4"/>
-                <Setter Property="Background" Value="{DynamicResource MenuFlyoutPresenterBackground}"/>
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorDefaultBrush}"/>
-                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Padding"
+                        Value="4"/>
+                <Setter Property="Background"
+                        Value="{DynamicResource MenuFlyoutPresenterBackground}"/>
+                <Setter Property="Foreground"
+                        Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                <Setter Property="BorderBrush"
+                        Value="{DynamicResource SurfaceStrokeColorDefaultBrush}"/>
+                <Setter Property="BorderThickness"
+                        Value="1"/>
             </Style>
 
             <Style TargetType="MenuItem"
                    BasedOn="{StaticResource {x:Type MenuItem}}">
-                <Setter Property="Padding" Value="8,4"/>
+                <Setter Property="Padding"
+                        Value="8,4"/>
             </Style>
 
             <Style x:Key="AnimatedListViewStyle"
@@ -40,12 +48,6 @@
                    BasedOn="{StaticResource {x:Type ListView}}">
                 <Setter Property="Foreground"
                         Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-                <Setter Property="RenderTransform">
-                    <Setter.Value>
-                        <TranslateTransform X="0"
-                                            Y="0"/>
-                    </Setter.Value>
-                </Setter>
                 <Style.Triggers>
                     <Trigger Property="IsVisible"
                              Value="True">
@@ -55,11 +57,7 @@
                                     <DoubleAnimation Storyboard.TargetProperty="Opacity"
                                                      From="0"
                                                      To="1"
-                                                     Duration="0:0:0.25"/>
-                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-                                                     From="-30"
-                                                     To="0"
-                                                     Duration="0:0:0.4">
+                                                     Duration="0:0:0.25">
                                         <DoubleAnimation.EasingFunction>
                                             <CubicEase EasingMode="EaseOut"/>
                                         </DoubleAnimation.EasingFunction>
@@ -91,9 +89,9 @@
                    TargetType="Border"
                    BasedOn="{StaticResource PlayCountBadgeStyle}">
                 <Setter Property="Background"
-                        Value="#D9232323"/>
+                        Value="{DynamicResource ControlFillColorDefaultBrush}"/>
                 <Setter Property="BorderBrush"
-                        Value="#40FFFFFF"/>
+                        Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
                 <Setter Property="HorizontalAlignment"
                         Value="Right"/>
                 <Setter Property="VerticalAlignment"
@@ -128,11 +126,15 @@
                   VirtualizingPanel.CacheLengthUnit="Item"
                   Padding="0,0,0,20">
             <ListView.Style>
-                <Style TargetType="ListView" BasedOn="{StaticResource AnimatedListViewStyle}">
-                    <Setter Property="Visibility" Value="Collapsed"/>
+                <Style TargetType="ListView"
+                       BasedOn="{StaticResource AnimatedListViewStyle}">
+                    <Setter Property="Visibility"
+                            Value="Collapsed"/>
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding Settings.LibrarySelectedTab}" Value="1">
-                            <Setter Property="Visibility" Value="Visible"/>
+                        <DataTrigger Binding="{Binding Settings.LibrarySelectedTab}"
+                                     Value="1">
+                            <Setter Property="Visibility"
+                                    Value="Visible"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -166,11 +168,16 @@
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsHeader}"
                                      Value="True">
-                            <Setter Property="Padding" Value="0"/>
-                            <Setter Property="Margin" Value="0"/>
-                            <Setter Property="Focusable" Value="False"/>
-                            <Setter Property="IsHitTestVisible" Value="False"/>
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding"
+                                    Value="0"/>
+                            <Setter Property="Margin"
+                                    Value="0"/>
+                            <Setter Property="Focusable"
+                                    Value="False"/>
+                            <Setter Property="IsHitTestVisible"
+                                    Value="False"/>
+                            <Setter Property="HorizontalContentAlignment"
+                                    Value="Stretch"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -242,10 +249,10 @@
                                                    behaviors:AsyncArtworkBehavior.Loader="{Binding Data.ArtworkLoader, Source={StaticResource PageViewModel}}"/>
 
                                             <Border x:Name="Overlay"
-                                                    Background="#40000000"
+                                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
                                                     Opacity="0">
                                                 <ui:SymbolIcon Symbol="Play24"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource AccentFillColorDefaultBrush}"
                                                                FontSize="32"/>
                                             </Border>
 
@@ -254,11 +261,11 @@
                                                     ToolTip="{DynamicResource Lib_Sort_PlayCount}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <ui:SymbolIcon Symbol="Play24"
-                                                                   Foreground="White"
+                                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                                    FontSize="12"
                                                                    Margin="0,0,4,0"/>
                                                     <TextBlock Text="{Binding Album.PlayCount, StringFormat={}{0:N0}}"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                                FontSize="11"
                                                                FontWeight="SemiBold"/>
                                                 </StackPanel>
@@ -316,11 +323,15 @@
                   VirtualizingPanel.CacheLengthUnit="Item"
                   Padding="0,0,0,20">
             <ListView.Style>
-                <Style TargetType="ListView" BasedOn="{StaticResource AnimatedListViewStyle}">
-                    <Setter Property="Visibility" Value="Collapsed"/>
+                <Style TargetType="ListView"
+                       BasedOn="{StaticResource AnimatedListViewStyle}">
+                    <Setter Property="Visibility"
+                            Value="Collapsed"/>
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding Settings.LibrarySelectedTab}" Value="2">
-                            <Setter Property="Visibility" Value="Visible"/>
+                        <DataTrigger Binding="{Binding Settings.LibrarySelectedTab}"
+                                     Value="2">
+                            <Setter Property="Visibility"
+                                    Value="Visible"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -354,11 +365,16 @@
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsHeader}"
                                      Value="True">
-                            <Setter Property="Padding" Value="0"/>
-                            <Setter Property="Margin" Value="0"/>
-                            <Setter Property="Focusable" Value="False"/>
-                            <Setter Property="IsHitTestVisible" Value="False"/>
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding"
+                                    Value="0"/>
+                            <Setter Property="Margin"
+                                    Value="0"/>
+                            <Setter Property="Focusable"
+                                    Value="False"/>
+                            <Setter Property="IsHitTestVisible"
+                                    Value="False"/>
+                            <Setter Property="HorizontalContentAlignment"
+                                    Value="Stretch"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -434,11 +450,11 @@
                                                     ToolTip="{DynamicResource Lib_Sort_PlayCount}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <ui:SymbolIcon Symbol="Play24"
-                                                                   Foreground="White"
+                                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                                    FontSize="12"
                                                                    Margin="0,0,4,0"/>
                                                     <TextBlock Text="{Binding Artist.PlayCount, StringFormat={}{0:N0}}"
-                                                               Foreground="White"
+                                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                                FontSize="11"
                                                                FontWeight="SemiBold"/>
                                                 </StackPanel>
