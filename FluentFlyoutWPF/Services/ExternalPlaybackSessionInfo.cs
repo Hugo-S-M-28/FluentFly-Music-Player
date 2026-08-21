@@ -1,7 +1,9 @@
-using System.Windows.Media;
 using FluentFlyoutWPF.Models.PagesModels;
+using System.Windows.Media;
 
 namespace FluentFlyoutWPF.Services;
+
+#region External Playback Session Info
 
 public sealed record ExternalPlaybackSessionInfo(
     string SessionId,
@@ -16,3 +18,5 @@ public sealed record ExternalPlaybackSessionInfo(
     bool CanShuffle,
     bool CanRepeat,
     bool IsSelected);
+
+#endregion

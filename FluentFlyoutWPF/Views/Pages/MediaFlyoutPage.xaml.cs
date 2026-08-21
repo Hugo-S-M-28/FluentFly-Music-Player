@@ -1,13 +1,22 @@
-using System.Windows.Controls;
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
+using System.Windows.Controls;
 
 namespace FluentFlyoutWPF.Views.Pages;
 
+#region Media Flyout Page View
+
 public partial class MediaFlyoutPage : Page
 {
-    public MediaFlyoutPage(MediaFlyoutPageViewModel viewModel)
+    #region Constructor
+
+    public MediaFlyoutPage(
+        MediaFlyoutPageViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
     }
+
+    #endregion
 }
+
+#endregion

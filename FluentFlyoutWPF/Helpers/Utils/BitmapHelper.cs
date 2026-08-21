@@ -18,6 +18,8 @@ internal static class BitmapHelper
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
+    #region LRU Cache Implementation
+
     // LRU cache implementation for caching thumbnails and their dominant colors
     private sealed class LruCache<TKey, TValue> where TKey : notnull
     {
@@ -85,6 +87,10 @@ internal static class BitmapHelper
             }
         }
     }
+
+    #endregion
+
+    #region Cache State & Bitmap Hashing
 
     private const int _cacheEntryLimit = 5;
 
@@ -158,6 +164,10 @@ internal static class BitmapHelper
         _currentHashCode = hashCode;
         _currentHashCodeContext.Value = hashCode;
     }
+
+    #endregion
+
+    #region Dominant Color Extraction API
 
     /// <summary>
     /// Gets dominant colors from last cached Bitmap from GetThumbnail method.
@@ -267,6 +277,10 @@ internal static class BitmapHelper
             }
         }
     }
+
+    #endregion
+
+    #region Deterministic Color Sampling & K-Means Clustering
 
     private static double ToLinear(byte v)
         => Math.Pow(v / 255.0, 2.2);
@@ -440,6 +454,10 @@ internal static class BitmapHelper
         return [.. centroids.Select(c => Color.FromArgb(255, (byte)c[0], (byte)c[1], (byte)c[2]))];
     }
 
+    #endregion
+
+    #region Color Science & Accent Normalization
+
     private static Color NormalizeAccentColor(Color color, bool darkTheme)
     {
         double r = ToLinear(color.R);
@@ -491,6 +509,10 @@ internal static class BitmapHelper
         float min = MathF.Min(r, MathF.Min(g, b));
         return (max - min, (max + min) / 2f);
     }
+
+    #endregion
+
+    #region Image Quality & Uniformity Heuristics
 
     public static bool IsReliableAlbumArt(BitmapSource? image)
     {
@@ -548,4 +570,6 @@ internal static class BitmapHelper
         int threshold = 8;
         return (maxR - minR <= threshold) && (maxG - minG <= threshold) && (maxB - minB <= threshold);
     }
+
+    #endregion
 }

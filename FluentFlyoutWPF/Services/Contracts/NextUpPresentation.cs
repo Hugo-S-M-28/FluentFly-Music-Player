@@ -3,6 +3,8 @@ using System.Windows.Media.Imaging;
 
 namespace FluentFlyoutWPF.Contracts;
 
+#region Next Up Presentation Contracts
+
 public enum NextUpDisplayMode
 {
     UpNext,
@@ -16,3 +18,5 @@ public sealed record NextUpPresentation(
     NextUpDisplayMode DisplayMode,
     string HeaderText,
     SolidColorBrush? AccentBrush);
+
+#endregion

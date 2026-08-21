@@ -1,18 +1,22 @@
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.PagesModels;
-using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
+using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Media;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
+#region System Page ViewModel
+
 public sealed partial class SystemPageViewModel : SettingsPageViewModel
 {
+    #region Dependencies & Observables
+
     public SystemPageModel PageModel { get; }
     public ColorPickerControlViewModel ColorPicker { get; }
 
@@ -27,6 +31,10 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
     [ObservableProperty]
     private Brush accentSwatchBrush = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
+    #endregion
+
+    #region Constructor & Initialization
+
     public SystemPageViewModel(
         SettingsWindowViewModel shell,
         SystemPageModel pageModel,
@@ -38,11 +46,29 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
         RefreshAccentSwatch();
     }
 
+    #endregion
+
+    #region Color Picker & Accent Commands
+
     [RelayCommand]
     private void ToggleColorPicker()
     {
         IsColorPickerOpen = !IsColorPickerOpen;
     }
+
+    private void RefreshAccentSwatch()
+    {
+        AccentSwatchBrush =
+            AccentColorResolver.TryParseCustomAccent(
+                Settings.CustomAccentColorHex,
+                out SolidColorBrush? brush) && brush != null
+                ? brush
+                : ThemeResourceHelper.GetSecondaryTextSolidBrush();
+    }
+
+    #endregion
+
+    #region Playback Mode Selection Commands
 
     [RelayCommand]
     private void SelectInternalPlayback() =>
@@ -52,7 +78,13 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
     private void SelectExternalPlayback() =>
         Settings.PlaybackSourceMode = PlaybackSourceMode.ExternalMediaControl;
 
-    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    #endregion
+
+    #region Event Handlers & Disposal
+
+    private void OnSettingsPropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(UserSettings.CustomAccentColorHex))
         {
@@ -60,18 +92,13 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
         }
     }
 
-    private void RefreshAccentSwatch()
-    {
-        AccentSwatchBrush = AccentColorResolver.TryParseCustomAccent(
-            Settings.CustomAccentColorHex,
-            out SolidColorBrush? brush) && brush != null
-            ? brush
-            : ThemeResourceHelper.GetSecondaryTextSolidBrush();
-    }
-
     public override void Dispose()
     {
         Settings.PropertyChanged -= OnSettingsPropertyChanged;
         base.Dispose();
     }
+
+    #endregion
 }
+
+#endregion

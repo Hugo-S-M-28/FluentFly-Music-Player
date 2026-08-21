@@ -451,7 +451,7 @@
                                                                        RenderTransformOrigin="0.5,1">
                                                                 <Rectangle.RenderTransform>
                                                                     <ScaleTransform x:Name="Bar1Scale"
-                                                                            ScaleY="1"/>
+                                                                                    ScaleY="1"/>
                                                                 </Rectangle.RenderTransform>
                                                             </Rectangle>
                                                             <Rectangle x:Name="Bar2"
@@ -463,7 +463,7 @@
                                                                        RenderTransformOrigin="0.5,1">
                                                                 <Rectangle.RenderTransform>
                                                                     <ScaleTransform x:Name="Bar2Scale"
-                                                                            ScaleY="1"/>
+                                                                                    ScaleY="1"/>
                                                                 </Rectangle.RenderTransform>
                                                             </Rectangle>
                                                             <Rectangle x:Name="Bar3"
@@ -475,7 +475,7 @@
                                                                        RenderTransformOrigin="0.5,1">
                                                                 <Rectangle.RenderTransform>
                                                                     <ScaleTransform x:Name="Bar3Scale"
-                                                                            ScaleY="1"/>
+                                                                                    ScaleY="1"/>
                                                                 </Rectangle.RenderTransform>
                                                             </Rectangle>
                                                         </StackPanel>
@@ -626,11 +626,11 @@
                                         <Border.CornerRadius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                 <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
-                                                        ElementName="PageRoot"/>
+                                                         ElementName="PageRoot"/>
                                                 <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
-                                                        ElementName="PageRoot"/>
+                                                         ElementName="PageRoot"/>
                                                 <Binding ElementName="DetailArtworkFrame"
-                                                        Path="ActualWidth"/>
+                                                         Path="ActualWidth"/>
                                             </MultiBinding>
                                         </Border.CornerRadius>
                                     </Border>
@@ -642,11 +642,11 @@
                                         <Border.CornerRadius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                 <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
-                                                        ElementName="PageRoot"/>
+                                                         ElementName="PageRoot"/>
                                                 <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
-                                                        ElementName="PageRoot"/>
+                                                         ElementName="PageRoot"/>
                                                 <Binding ElementName="DetailArtworkFrame"
-                                                        Path="ActualWidth"/>
+                                                         Path="ActualWidth"/>
                                             </MultiBinding>
                                         </Border.CornerRadius>
                                     </Border>
@@ -660,11 +660,11 @@
                                     <Border.CornerRadius>
                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                             <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
-                                                    ElementName="PageRoot"/>
+                                                     ElementName="PageRoot"/>
                                             <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
-                                                    ElementName="PageRoot"/>
+                                                     ElementName="PageRoot"/>
                                             <Binding ElementName="DetailArtworkFrame"
-                                                    Path="ActualWidth"/>
+                                                     Path="ActualWidth"/>
                                         </MultiBinding>
                                     </Border.CornerRadius>
                                     <Border.Effect>
@@ -681,11 +681,11 @@
                                         <behaviors:RoundedClipBehavior.Radius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                 <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
-                                                        ElementName="PageRoot"/>
+                                                         ElementName="PageRoot"/>
                                                 <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
-                                                        ElementName="PageRoot"/>
+                                                         ElementName="PageRoot"/>
                                                 <Binding ElementName="DetailArtworkHost"
-                                                        Path="ActualWidth"/>
+                                                         Path="ActualWidth"/>
                                             </MultiBinding>
                                         </behaviors:RoundedClipBehavior.Radius>
                                         <ui:SymbolIcon Symbol="MusicNote224"
@@ -697,11 +697,11 @@
                                             <behaviors:RoundedClipBehavior.Radius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                     <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
-                                                            ElementName="PageRoot"/>
+                                                             ElementName="PageRoot"/>
                                                     <Binding Path="DataContext.Player.Settings.LibraryTrackIconSize"
-                                                            ElementName="PageRoot"/>
+                                                             ElementName="PageRoot"/>
                                                     <Binding ElementName="DetailArtworkFrame"
-                                                            Path="ActualWidth"/>
+                                                             Path="ActualWidth"/>
                                                 </MultiBinding>
                                             </behaviors:RoundedClipBehavior.Radius>
                                         </Image>

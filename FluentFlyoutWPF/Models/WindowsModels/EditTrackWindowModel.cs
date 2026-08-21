@@ -3,19 +3,41 @@ using System.Text.RegularExpressions;
 
 namespace FluentFlyoutWPF.Models.WindowsModels;
 
-public sealed record LyricsInsertionResult(string Lyrics, int CaretIndex);
+#region Lyrics Insertion Result
+
+public sealed record LyricsInsertionResult(
+    string Lyrics,
+    int CaretIndex);
+
+#endregion
+
+#region Edit Track Window Model
 
 public sealed record EditTrackWindowModel
 {
+    #region Constants & Regex
+
     private static readonly Regex TimestampRegex = new(
         @"\[(\d+):(\d+)([\.:])(\d+)\]",
         RegexOptions.Compiled);
 
-    public static string FormatHeaderTitle(string? title, string fallbackUntitled) =>
+    #endregion
+
+    #region Header Formatting
+
+    public static string FormatHeaderTitle(
+        string? title,
+        string fallbackUntitled) =>
         string.IsNullOrWhiteSpace(title) ? fallbackUntitled : title;
 
-    public static string FormatHeaderArtist(string? artist, string fallbackUnknownArtist) =>
+    public static string FormatHeaderArtist(
+        string? artist,
+        string fallbackUnknownArtist) =>
         string.IsNullOrWhiteSpace(artist) ? fallbackUnknownArtist : artist;
+
+    #endregion
+
+    #region Timestamp Operations
 
     public static bool ContainsTimestamp(string? lyrics) =>
         !string.IsNullOrWhiteSpace(lyrics) && TimestampRegex.IsMatch(lyrics);
@@ -29,13 +51,22 @@ public sealed record EditTrackWindowModel
         string currentLyrics = lyrics ?? string.Empty;
         int safeStart = Math.Clamp(selectionStart, 0, currentLyrics.Length);
         int safeLength = Math.Clamp(selectionLength, 0, currentLyrics.Length - safeStart);
+
         string timestamp =
             $"[{(int)position.TotalMinutes:D2}:{position.Seconds:D2}.{position.Milliseconds / 10:D2}] ";
+
         string updatedLyrics = currentLyrics
             .Remove(safeStart, safeLength)
             .Insert(safeStart, timestamp);
-        return new LyricsInsertionResult(updatedLyrics, safeStart + timestamp.Length);
+
+        return new LyricsInsertionResult(
+            updatedLyrics,
+            safeStart + timestamp.Length);
     }
+
+    #endregion
+
+    #region Synchronization & Timestamp Shifting
 
     public bool TrySynchronizeLyrics(
         string lyrics,
@@ -61,13 +92,19 @@ public sealed record EditTrackWindowModel
         return true;
     }
 
-    public string ShiftTimestamps(string lyrics, double offsetMs)
+    public string ShiftTimestamps(
+        string lyrics,
+        double offsetMs)
     {
-        if (string.IsNullOrWhiteSpace(lyrics)) return lyrics;
+        if (string.IsNullOrWhiteSpace(lyrics))
+        {
+            return lyrics;
+        }
 
         try
         {
-            return TimestampRegex.Replace(lyrics, match => {
+            return TimestampRegex.Replace(lyrics, match =>
+            {
                 try
                 {
                     int minutes = int.Parse(match.Groups[1].Value);
@@ -75,10 +112,18 @@ public sealed record EditTrackWindowModel
                     string separator = match.Groups[3].Value;
                     double millis = ParseFractionMilliseconds(match.Groups[4].Value);
 
-                    var time = TimeSpan.FromMinutes(minutes) + TimeSpan.FromSeconds(seconds) + TimeSpan.FromMilliseconds(millis);
-                    var shiftedTime = time.Add(TimeSpan.FromMilliseconds(offsetMs));
+                    var time =
+                        TimeSpan.FromMinutes(minutes) +
+                        TimeSpan.FromSeconds(seconds) +
+                        TimeSpan.FromMilliseconds(millis);
 
-                    if (shiftedTime < TimeSpan.Zero) shiftedTime = TimeSpan.Zero;
+                    var shiftedTime =
+                        time.Add(TimeSpan.FromMilliseconds(offsetMs));
+
+                    if (shiftedTime < TimeSpan.Zero)
+                    {
+                        shiftedTime = TimeSpan.Zero;
+                    }
 
                     return $"[{(int)shiftedTime.TotalMinutes:D2}:{shiftedTime.Seconds:D2}{separator}{shiftedTime.Milliseconds / 10:D2}]";
                 }
@@ -104,4 +149,8 @@ public sealed record EditTrackWindowModel
             _ => milliseconds
         };
     }
+
+    #endregion
 }
+
+#endregion

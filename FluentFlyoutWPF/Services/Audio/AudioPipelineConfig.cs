@@ -2,6 +2,8 @@ using System;
 
 namespace FluentFlyoutWPF.Services.Audio;
 
+#region Enums & Band Configuration Records
+
 /// <summary>
 /// Mode for preamp attenuation / gain compensation.
 /// </summary>
@@ -33,6 +35,10 @@ public readonly record struct EqBandConfig(
     /// </summary>
     public const float DefaultQ = 1.41421356f;
 }
+
+#endregion
+
+#region BiQuad Filter Mathematics & Coefficients
 
 /// <summary>
 /// Normalized BiQuad filter coefficients in Direct Form II Transposed:
@@ -111,6 +117,10 @@ public struct BiQuadCoefficients
     }
 }
 
+#endregion
+
+#region BiQuad Channel Transformation State
+
 /// <summary>
 /// Internal state for a single BiQuad filter channel (Direct Form II Transposed).
 /// </summary>
@@ -133,6 +143,10 @@ public struct BiQuadChannelState
         return y;
     }
 }
+
+#endregion
+
+#region Audio Pipeline Configuration Snapshot
 
 /// <summary>
 /// Immutable snapshot of the entire audio pipeline configuration.
@@ -162,3 +176,5 @@ public sealed record AudioPipelineConfig
         _ => 1.0f
     };
 }
+
+#endregion

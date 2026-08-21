@@ -1,13 +1,22 @@
-using System.Windows.Controls;
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
+using System.Windows.Controls;
 
 namespace FluentFlyoutWPF.Views.Pages;
 
+#region Lock Keys Page View
+
 public partial class LockKeysPage : Page
 {
-    public LockKeysPage(LockKeysPageViewModel viewModel)
+    #region Constructor
+
+    public LockKeysPage(
+        LockKeysPageViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
     }
+
+    #endregion
 }
+
+#endregion

@@ -5,6 +5,8 @@ namespace FluentFlyoutWPF.Behaviors;
 
 public static class FrameworkElementCommandBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty LoadedCommandProperty =
         DependencyProperty.RegisterAttached(
             "LoadedCommand",
@@ -41,6 +43,10 @@ public static class FrameworkElementCommandBehavior
     public static void SetActualWidthChangedCommand(DependencyObject obj, ICommand? value) => obj.SetValue(ActualWidthChangedCommandProperty, value);
     public static object? GetCommandParameter(DependencyObject obj) => obj.GetValue(CommandParameterProperty);
     public static void SetCommandParameter(DependencyObject obj, object? value) => obj.SetValue(CommandParameterProperty, value);
+
+    #endregion
+
+    #region FrameworkElement Lifecycle & Routed Event Attachment
 
     private static void OnLoadedCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -79,6 +85,10 @@ public static class FrameworkElementCommandBehavior
             }
         }
     }
+
+    #endregion
+
+    #region Routed Event Command Dispatching & Execution Engine
 
     private static void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -127,4 +137,6 @@ public static class FrameworkElementCommandBehavior
             command.Execute(parameter);
         }
     }
+
+    #endregion
 }

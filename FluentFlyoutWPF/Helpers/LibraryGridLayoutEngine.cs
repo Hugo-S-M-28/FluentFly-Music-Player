@@ -8,36 +8,80 @@ namespace FluentFlyoutWPF.Helpers;
 
 public sealed class LibraryGridLayoutEngine
 {
+    #region Header Inspection State
+
     private readonly Dictionary<Type, PropertyInfo?> _isHeaderPropertyCache = new();
 
-    public void ClearHeaderPropertyCache() => _isHeaderPropertyCache.Clear();
+    #endregion
 
-    public bool CheckIsHeader(object item, string propertyName)
+    #region Header Detection
+
+    public bool CheckIsHeader(
+        object? item,
+        string propertyName)
     {
-        if (item == null || string.IsNullOrEmpty(propertyName))
+        if (item == null ||
+            string.IsNullOrEmpty(propertyName))
         {
             return false;
         }
 
-        if (item is Models.PagesModels.LibraryItemEntry entry && propertyName == nameof(Models.PagesModels.LibraryItemEntry.IsHeader))
+        if (item is Models.PagesModels.LibraryItemEntry entry &&
+            propertyName ==
+                nameof(Models.PagesModels.LibraryItemEntry.IsHeader))
         {
             return entry.IsHeader;
         }
 
-        Type itemType = item.GetType();
-        if (!_isHeaderPropertyCache.TryGetValue(itemType, out PropertyInfo? prop))
+        PropertyInfo? property =
+            GetHeaderProperty(
+                item.GetType(),
+                propertyName);
+
+        if (property == null ||
+            !property.CanRead ||
+            property.PropertyType != typeof(bool))
         {
-            prop = itemType.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-            _isHeaderPropertyCache[itemType] = prop;
+            return false;
         }
 
-        if (prop != null && prop.CanRead && prop.PropertyType == typeof(bool))
-        {
-            return (bool)prop.GetValue(item)!;
-        }
-
-        return false;
+        return property.GetValue(item) is true;
     }
+
+    #endregion
+
+    #region Header Reflection Cache
+
+    private PropertyInfo? GetHeaderProperty(
+        Type itemType,
+        string propertyName)
+    {
+        if (_isHeaderPropertyCache.TryGetValue(
+                itemType,
+                out PropertyInfo? property))
+        {
+            return property;
+        }
+
+        property =
+            itemType.GetProperty(
+                propertyName,
+                BindingFlags.Public |
+                BindingFlags.Instance);
+
+        _isHeaderPropertyCache[itemType] = property;
+
+        return property;
+    }
+
+    public void ClearHeaderPropertyCache()
+    {
+        _isHeaderPropertyCache.Clear();
+    }
+
+    #endregion
+
+    #region Grid Layout Calculation
 
     public Size CalculateLayout(
         ItemsControl? itemsOwner,
@@ -49,55 +93,154 @@ public sealed class LibraryGridLayoutEngine
         string fullWidthMemberPath,
         List<Rect> itemBoundsOut)
     {
-        int itemCount = itemsOwner?.Items.Count ?? 0;
-        double width = double.IsFinite(availableWidth)
-            ? Math.Max(cellWidth, availableWidth)
-            : cellWidth;
+        int itemCount =
+            itemsOwner?.Items.Count ?? 0;
 
-        itemBoundsOut.Clear();
-        itemBoundsOut.Capacity = Math.Max(itemBoundsOut.Capacity, itemCount);
+        double width =
+            NormalizeAvailableWidth(
+                availableWidth,
+                cellWidth);
+
+        PrepareBoundsBuffer(
+            itemBoundsOut,
+            itemCount);
 
         double currentX = 0;
         double currentY = 0;
 
-        if (itemsOwner != null)
+        if (itemsOwner == null)
         {
-            for (int i = 0; i < itemCount; i++)
-            {
-                object item = itemsOwner.Items[i];
-                bool isHeader = CheckIsHeader(item, fullWidthMemberPath);
-
-                if (isHeader)
-                {
-                    if (currentX > 0)
-                    {
-                        currentY += cellHeight;
-                        currentX = 0;
-                    }
-
-                    itemBoundsOut.Add(new Rect(0, currentY, width, headerHeight));
-                    currentY += headerHeight;
-                    currentX = 0;
-                }
-                else
-                {
-                    if (currentX + cellWidth > width + 0.5 && currentX > 0)
-                    {
-                        currentY += cellHeight;
-                        currentX = 0;
-                    }
-
-                    itemBoundsOut.Add(new Rect(currentX, currentY, cellWidth, cellHeight));
-                    currentX += cellWidth;
-                }
-            }
-
-            if (currentX > 0)
-            {
-                currentY += cellHeight;
-            }
+            return new Size(width, currentY);
         }
 
-        return new Size(width, currentY);
+        for (int index = 0;
+             index < itemCount;
+             index++)
+        {
+            object item =
+                itemsOwner.Items[index];
+
+            bool isHeader =
+                CheckIsHeader(
+                    item,
+                    fullWidthMemberPath);
+
+            if (isHeader)
+            {
+                PlaceHeader(
+                    width,
+                    headerHeight,
+                    cellHeight,
+                    itemBoundsOut,
+                    ref currentX,
+                    ref currentY);
+
+                continue;
+            }
+
+            PlaceCard(
+                width,
+                cellWidth,
+                cellHeight,
+                itemBoundsOut,
+                ref currentX,
+                ref currentY);
+        }
+
+        if (currentX > 0)
+        {
+            currentY += cellHeight;
+        }
+
+        return new Size(
+            width,
+            currentY);
     }
+
+    #endregion
+
+    #region Header Placement
+
+    private static void PlaceHeader(
+        double width,
+        double headerHeight,
+        double cellHeight,
+        List<Rect> itemBounds,
+        ref double currentX,
+        ref double currentY)
+    {
+        if (currentX > 0)
+        {
+            currentY += cellHeight;
+            currentX = 0;
+        }
+
+        itemBounds.Add(
+            new Rect(
+                0,
+                currentY,
+                width,
+                headerHeight));
+
+        currentY += headerHeight;
+        currentX = 0;
+    }
+
+    #endregion
+
+    #region Card Placement
+
+    private static void PlaceCard(
+        double width,
+        double cellWidth,
+        double cellHeight,
+        List<Rect> itemBounds,
+        ref double currentX,
+        ref double currentY)
+    {
+        if (currentX + cellWidth > width + 0.5 &&
+            currentX > 0)
+        {
+            currentY += cellHeight;
+            currentX = 0;
+        }
+
+        itemBounds.Add(
+            new Rect(
+                currentX,
+                currentY,
+                cellWidth,
+                cellHeight));
+
+        currentX += cellWidth;
+    }
+
+    #endregion
+
+    #region Layout Input Normalization
+
+    private static double NormalizeAvailableWidth(
+        double availableWidth,
+        double cellWidth)
+    {
+        return double.IsFinite(availableWidth)
+            ? Math.Max(
+                cellWidth,
+                availableWidth)
+            : cellWidth;
+    }
+
+    private static void PrepareBoundsBuffer(
+        List<Rect> itemBounds,
+        int itemCount)
+    {
+        itemBounds.Clear();
+
+        itemBounds.Capacity =
+            Math.Max(
+                itemBounds.Capacity,
+                itemCount);
+    }
+
+    #endregion
 }

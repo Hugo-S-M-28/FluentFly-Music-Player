@@ -14,6 +14,8 @@ namespace FluentFlyoutWPF.Services.Audio;
 /// </summary>
 public class VorbisWaveStream : WaveStream
 {
+    #region Decoder Initialization & Stream Metadata
+
     private readonly VorbisReader _reader;
     private readonly WaveFormat _waveFormat;
     private readonly long _length;
@@ -35,6 +37,10 @@ public class VorbisWaveStream : WaveStream
     public override WaveFormat WaveFormat => _waveFormat;
 
     public override long Length => _length;
+
+    #endregion
+
+    #region WaveStream Timeline Position & Seeking Logic
 
     public override long Position
     {
@@ -66,6 +72,10 @@ public class VorbisWaveStream : WaveStream
         }
     }
 
+    #endregion
+
+    #region Sample Decoding & Float-to-Byte Marshalling
+
     public override int Read(byte[] buffer, int offset, int count)
     {
         return Read(buffer.AsSpan(offset, count));
@@ -88,14 +98,9 @@ public class VorbisWaveStream : WaveStream
         }
     }
 
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _reader.Dispose();
-        }
-        base.Dispose(disposing);
-    }
+    #endregion
+
+    #region Stream Length Calculation & Alignment Math
 
     private long CalculateAlignedLength()
     {
@@ -108,4 +113,19 @@ public class VorbisWaveStream : WaveStream
         int blockAlign = Math.Max(1, _waveFormat.BlockAlign);
         return value - (value % blockAlign);
     }
+
+    #endregion
+
+    #region Resource Disposal & Stream Teardown
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _reader.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
+    #endregion
 }

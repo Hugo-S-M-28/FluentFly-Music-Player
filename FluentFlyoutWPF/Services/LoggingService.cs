@@ -10,6 +10,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class LoggingService : IDisposable
 {
+    #region Logging Levels, Dependencies & Internal State
+
     private static readonly LogLevel[] AllLevels =
     [
         LogLevel.Trace,
@@ -25,6 +27,10 @@ public sealed class LoggingService : IDisposable
     private readonly MemoryLogService _memoryLogService;
     private UserSettings _currentSettings;
     private bool _disposed;
+
+    #endregion
+
+    #region Logging Engine Initialization & Settings Synchronization
 
     public LoggingService(
         ISettingsService settingsService,
@@ -84,6 +90,10 @@ public sealed class LoggingService : IDisposable
         }
     }
 
+    #endregion
+
+    #region Logging Level Application & NLog Configuration
+
     public void ApplyLoggingLevel(bool developerMode, bool verboseLogging)
     {
         var config = LogManager.Configuration;
@@ -116,6 +126,10 @@ public sealed class LoggingService : IDisposable
         LogManager.ReconfigExistingLoggers();
     }
 
+    #endregion
+
+    #region Resource Cleanup & Disposal
+
     public void Dispose()
     {
         if (_disposed)
@@ -128,4 +142,6 @@ public sealed class LoggingService : IDisposable
         UnsubscribeFromSettings(_currentSettings);
         GC.SuppressFinalize(this);
     }
+
+    #endregion
 }

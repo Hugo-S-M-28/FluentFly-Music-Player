@@ -1,13 +1,22 @@
-using System.Windows.Controls;
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
+using System.Windows.Controls;
 
 namespace FluentFlyoutWPF.Views.Pages;
 
+#region Taskbar Widget Page View
+
 public partial class TaskbarWidgetPage : Page
 {
-    public TaskbarWidgetPage(TaskbarWidgetPageViewModel viewModel)
+    #region Constructor
+
+    public TaskbarWidgetPage(
+        TaskbarWidgetPageViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
     }
+
+    #endregion
 }
+
+#endregion

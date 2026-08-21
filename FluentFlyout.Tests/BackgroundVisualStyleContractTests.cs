@@ -158,7 +158,6 @@ public class BackgroundVisualStyleContractTests
         XElement visualizer = Assert.Single(
             canvas.Elements(),
             element => HasName(element, "TaskbarVisualizer"));
-
         Assert.True(
             canvas.Elements().ToList().IndexOf(backgroundHost) <
             canvas.Elements().ToList().IndexOf(widget));
@@ -168,6 +167,46 @@ public class BackgroundVisualStyleContractTests
         Assert.Single(
             backgroundHost.Descendants(),
             element => HasName(element, "TaskbarBackgroundImage"));
+    }
+
+    [Fact]
+    public void TaskbarWidgetControl_DoesNotContainInternalProgressLine()
+    {
+        var widgetDoc = XDocument.Load(Path.Combine(
+            FindProjectDirectory(),
+            "Views",
+            "Controls",
+            "TaskbarWidgetControl.xaml"));
+        Assert.DoesNotContain(
+            widgetDoc.Descendants(),
+            element => HasName(element, "ProgressLine"));
+    }
+
+    [Fact]
+    public void TaskbarWindow_ContainsProgressLineInTaskbarBackgroundHost()
+    {
+        var document = XDocument.Load(Path.Combine(
+            FindProjectDirectory(),
+            "Views",
+            "Windows",
+            "TaskbarWindow.xaml"));
+
+        XElement backgroundHost = Assert.Single(
+            document.Descendants(),
+            element => HasName(element, "TaskbarBackgroundHost"));
+
+        XElement progressLine = Assert.Single(
+            backgroundHost.Descendants(),
+            element => HasName(element, "ProgressLine"));
+
+        Assert.Equal("Rectangle", progressLine.Name.LocalName);
+        AssertAttributeContains(progressLine, "Fill", "ProgressForeground");
+        AssertAttributeContains(progressLine, "Visibility", "ProgressVisibility");
+
+        XElement scaleTransform = Assert.Single(
+            progressLine.Descendants(),
+            element => element.Name.LocalName == "ScaleTransform");
+        AssertAttributeContains(scaleTransform, "ScaleX", "ProgressRatio");
     }
 
     [Fact]

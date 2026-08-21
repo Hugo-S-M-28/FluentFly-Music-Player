@@ -1,16 +1,24 @@
-using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Helpers;
+using System;
 using System.Threading;
 
 namespace FluentFlyoutWPF.Services;
 
+#region Localization Change Service
+
 public sealed class LocalizationChangeService : ILocalizationChangeService
 {
-    public IDisposable Subscribe(ILocalizationChangeListener listener)
+    #region Subscription Management
+
+    public IDisposable Subscribe(
+        ILocalizationChangeListener listener)
     {
         ArgumentNullException.ThrowIfNull(listener);
 
-        var weakListener = new WeakReference<ILocalizationChangeListener>(listener);
+        var weakListener =
+            new WeakReference<ILocalizationChangeListener>(listener);
+
         EventHandler? eventHandler = null;
         eventHandler = (_, _) =>
         {
@@ -27,17 +35,28 @@ public sealed class LocalizationChangeService : ILocalizationChangeService
         return new Subscription(eventHandler);
     }
 
-    private sealed class Subscription(EventHandler eventHandler) : IDisposable
+    #endregion
+
+    #region Subscription Token Implementation
+
+    private sealed class Subscription(
+        EventHandler eventHandler) : IDisposable
     {
         private EventHandler? _eventHandler = eventHandler;
 
         public void Dispose()
         {
-            EventHandler? handler = Interlocked.Exchange(ref _eventHandler, null);
+            EventHandler? handler =
+                Interlocked.Exchange(ref _eventHandler, null);
+
             if (handler != null)
             {
                 LocalizationManager.LocalizationChanged -= handler;
             }
         }
     }
+
+    #endregion
 }
+
+#endregion

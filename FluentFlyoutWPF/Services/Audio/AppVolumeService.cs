@@ -6,72 +6,110 @@ using NAudio.CoreAudioApi.Interfaces;
 
 namespace FluentFlyoutWPF.Services.Audio;
 
-public class AppVolumeService : IAudioSessionEventsHandler, IDisposable
+public sealed class AppVolumeService : IAudioSessionEventsHandler, IDisposable
 {
-    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    #region Dependencies & Service State
+
+    private static readonly NLog.Logger Logger =
+        NLog.LogManager.GetCurrentClassLogger();
+
     private readonly AudioDeviceMonitor _deviceMonitor;
 
     private MMDevice? _defaultDevice;
     private AudioSessionControl? _sessionControl;
+
     private bool _isDisposed;
     private float _requestedVolume = 1.0f;
 
     public event EventHandler<float>? VolumeChanged;
 
+    #endregion
+
+    #region Service Initialization
+
     public AppVolumeService(AudioDeviceMonitor deviceMonitor)
     {
         _deviceMonitor = deviceMonitor;
+
+        _deviceMonitor.DefaultDeviceChanged +=
+            OnDefaultDeviceChanged;
+
         InitializeDevice();
-        _deviceMonitor.DefaultDeviceChanged += OnDefaultDeviceChanged;
     }
 
-    private void OnDefaultDeviceChanged(object? sender, DefaultDeviceChangedEventArgs e) =>
+    #endregion
+
+    #region Audio Device Lifecycle
+
+    private void OnDefaultDeviceChanged(
+        object? sender,
+        DefaultDeviceChangedEventArgs e)
+    {
         InitializeDevice();
+    }
 
     private void InitializeDevice()
     {
+        if (_isDisposed)
+        {
+            return;
+        }
+
         try
         {
-            CleanupSession();
+            ReleaseAudioSession();
+            ReleaseDefaultDevice();
 
-            if (_defaultDevice != null)
+            _defaultDevice = GetDefaultRenderDevice();
+
+            if (_defaultDevice == null)
             {
-                _defaultDevice.Dispose();
-                _defaultDevice = null;
+                return;
             }
 
-            using (var enumerator = new MMDeviceEnumerator())
-            {
-                _defaultDevice = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-            }
-            
-            FindSession();
+            TryBindApplicationSession();
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Failed to initialize app volume monitoring");
+            Logger.Error(
+                ex,
+                "Failed to initialize app volume monitoring");
         }
     }
 
-    private void CleanupSession()
+    private static MMDevice? GetDefaultRenderDevice()
     {
-        if (_sessionControl != null)
-        {
-            try
-            {
-                _sessionControl.UnRegisterEventClient(this);
-                _sessionControl.Dispose();
-                _sessionControl = null;
-            }
-            catch { }
-        }
+        using var enumerator =
+            new MMDeviceEnumerator();
+
+        return enumerator.GetDefaultAudioEndpoint(
+            DataFlow.Render,
+            Role.Multimedia);
     }
 
-    private bool FindSession()
+    private void ReleaseDefaultDevice()
+    {
+        if (_defaultDevice == null)
+        {
+            return;
+        }
+
+        _defaultDevice.Dispose();
+        _defaultDevice = null;
+    }
+
+    #endregion
+
+    #region Audio Session Discovery
+
+    private bool TryBindApplicationSession()
     {
         try
         {
-            if (_defaultDevice == null) return false;
+            if (_defaultDevice == null)
+            {
+                return false;
+            }
 
             if (_sessionControl != null)
             {
@@ -79,80 +117,117 @@ public class AppVolumeService : IAudioSessionEventsHandler, IDisposable
                 return true;
             }
 
-            var sessionManager = _defaultDevice.AudioSessionManager;
+            var sessionManager =
+                _defaultDevice.AudioSessionManager;
+
             sessionManager.RefreshSessions();
 
-            int processId = Environment.ProcessId;
+            int currentProcessId =
+                Environment.ProcessId;
 
-            bool found = false;
-            for (int i = 0; i < sessionManager.Sessions.Count; i++)
+            for (int index = 0;
+                 index < sessionManager.Sessions.Count;
+                 index++)
             {
-                var session = sessionManager.Sessions[i];
-                if (!found && session.GetProcessID == (uint)processId)
-                {
-                    _sessionControl = session;
-                    _sessionControl.RegisterEventClient(this);
+                AudioSessionControl session =
+                    sessionManager.Sessions[index];
 
-                    try
-                    {
-                        // Explicitly set the session branding for the Volume Mixer
-                        _sessionControl.DisplayName = "FluentFlyout";
-                        _sessionControl.IconPath = Environment.ProcessPath ?? string.Empty;
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.Warn(ex, "Failed to set audio session branding");
-                    }
-
-                    Logger.Info($"AppVolumeService bound to session for PID: {processId}");
-                    ApplyRequestedVolume();
-                    found = true;
-                }
-                else
+                if (session.GetProcessID !=
+                    (uint)currentProcessId)
                 {
                     session.Dispose();
+                    continue;
                 }
+
+                BindAudioSession(
+                    session,
+                    currentProcessId);
+
+                return true;
             }
 
-            if (found) return true;
+            Logger.Info(
+                "AppVolumeService: Could not find audio session " +
+                "for current process.");
 
-            Logger.Info("AppVolumeService: Could not find audio session for current process.");
+            return false;
         }
         catch (Exception ex)
         {
-            Logger.Warn(ex, "Error searching for audio session");
+            Logger.Warn(
+                ex,
+                "Error searching for audio session");
+
+            return false;
         }
-        return false;
     }
 
-    public void OnVolumeChanged(float volume, bool isMuted)
+    private void BindAudioSession(
+        AudioSessionControl session,
+        int processId)
     {
-        VolumeChanged?.Invoke(this, volume);
+        _sessionControl = session;
+
+        _sessionControl.RegisterEventClient(this);
+
+        ConfigureSessionBranding();
+
+        Logger.Info(
+            $"AppVolumeService bound to session for PID: {processId}");
+
+        ApplyRequestedVolume();
     }
 
-    public void OnDisplayNameChanged(string displayName) { }
-    public void OnIconPathChanged(string iconPath) { }
-    public void OnChannelVolumeChanged(uint channelCount, IntPtr newVolumes, uint channelIndex) { }
-    public void OnGroupingParamChanged(ref Guid groupingId) { }
-    public void OnStateChanged(AudioSessionState state) { }
-    public void OnSessionDisconnected(AudioSessionDisconnectReason disconnectReason) { }
-
-    public void SetVolume(float volume)
+    private void ConfigureSessionBranding()
     {
-        _requestedVolume = Math.Clamp(volume, 0f, 1f);
+        if (_sessionControl == null)
+        {
+            return;
+        }
 
         try
         {
-            if (_sessionControl != null)
-            {
-                _sessionControl.SimpleAudioVolume.Volume = _requestedVolume;
-            }
+            _sessionControl.DisplayName =
+                "FluentFlyout";
+
+            _sessionControl.IconPath =
+                Environment.ProcessPath ??
+                string.Empty;
         }
         catch (Exception ex)
         {
-            Logger.Warn(ex, "Failed to set app volume");
+            Logger.Warn(
+                ex,
+                "Failed to set audio session branding");
         }
     }
+
+    private void ReleaseAudioSession()
+    {
+        if (_sessionControl == null)
+        {
+            return;
+        }
+
+        try
+        {
+            _sessionControl.UnRegisterEventClient(
+                this);
+        }
+        catch (Exception ex)
+        {
+            Logger.Debug(
+                ex,
+                "Failed to unregister audio session event client.");
+        }
+
+        _sessionControl.Dispose();
+        _sessionControl = null;
+    }
+
+    #endregion
+
+    #region Session Refresh
 
     public void RefreshSession()
     {
@@ -161,57 +236,137 @@ public class AppVolumeService : IAudioSessionEventsHandler, IDisposable
             return;
         }
 
-        _ = Task.Run(async () =>
+        _ = RefreshSessionAsync();
+    }
+
+    private async Task RefreshSessionAsync()
+    {
+        try
         {
-            try
+            if (TryBindApplicationSession())
             {
-                if (!FindSession())
-                {
-                    // The audio session can appear shortly after WaveOut starts.
-                    await Task.Delay(500).ConfigureAwait(false);
-                    if (!_isDisposed)
-                    {
-                        FindSession();
-                    }
-                }
+                return;
             }
-            catch (Exception ex)
+
+            // The audio session can appear shortly after
+            // WaveOut starts.
+            await Task.Delay(500)
+                .ConfigureAwait(false);
+
+            if (_isDisposed)
             {
-                Logger.Warn(ex, "Deferred audio-session refresh failed.");
+                return;
             }
-        });
+
+            TryBindApplicationSession();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(
+                ex,
+                "Deferred audio-session refresh failed.");
+        }
+    }
+
+    #endregion
+
+    #region Volume State
+
+    public void SetVolume(float volume)
+    {
+        _requestedVolume =
+            Math.Clamp(volume, 0f, 1f);
+
+        ApplyRequestedVolume();
     }
 
     private void ApplyRequestedVolume()
     {
+        if (_sessionControl == null)
+        {
+            return;
+        }
+
         try
         {
-            _sessionControl?.SimpleAudioVolume.Volume = _requestedVolume;
+            _sessionControl
+                .SimpleAudioVolume
+                .Volume = _requestedVolume;
         }
         catch (Exception ex)
         {
-            Logger.Warn(ex, "Failed to apply requested application volume.");
+            Logger.Warn(
+                ex,
+                "Failed to apply requested application volume.");
         }
     }
+
+    #endregion
+
+    #region WASAPI Session Events
+
+    public void OnVolumeChanged(
+        float volume,
+        bool isMuted)
+    {
+        VolumeChanged?.Invoke(
+            this,
+            volume);
+    }
+
+    public void OnDisplayNameChanged(
+        string displayName)
+    {
+    }
+
+    public void OnIconPathChanged(
+        string iconPath)
+    {
+    }
+
+    public void OnChannelVolumeChanged(
+        uint channelCount,
+        IntPtr newVolumes,
+        uint channelIndex)
+    {
+    }
+
+    public void OnGroupingParamChanged(
+        ref Guid groupingId)
+    {
+    }
+
+    public void OnStateChanged(
+        AudioSessionState state)
+    {
+    }
+
+    public void OnSessionDisconnected(
+        AudioSessionDisconnectReason disconnectReason)
+    {
+    }
+
+    #endregion
+
+    #region Service Disposal
 
     public void Dispose()
     {
-        if (_isDisposed) return;
+        if (_isDisposed)
+        {
+            return;
+        }
+
         _isDisposed = true;
-        _deviceMonitor.DefaultDeviceChanged -= OnDefaultDeviceChanged;
 
-        if (_sessionControl != null)
-        {
-            _sessionControl.UnRegisterEventClient(this);
-            _sessionControl.Dispose();
-        }
+        _deviceMonitor.DefaultDeviceChanged -=
+            OnDefaultDeviceChanged;
 
-        if (_defaultDevice != null)
-        {
-            _defaultDevice.Dispose();
-            _defaultDevice = null;
-        }
+        ReleaseAudioSession();
+        ReleaseDefaultDevice();
 
         GC.SuppressFinalize(this);
     }
+
+    #endregion
 }

@@ -16,6 +16,8 @@ namespace FluentFlyoutWPF.Services.Coordinators;
 
 public sealed class NextUpCoordinator : IDisposable
 {
+    #region Coordinator Dependencies, State & Initialization Lifecycle
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
     private readonly IWindowManager _windowManager;
@@ -50,6 +52,10 @@ public sealed class NextUpCoordinator : IDisposable
         _animationService = animationService;
     }
 
+    #endregion
+
+    #region Media Flyout Visibility Guard & Dismissal Interface
+
     public void AttachMediaFlyoutVisibility(Func<bool> isMediaFlyoutVisible)
     {
         _isMediaFlyoutVisible = isMediaFlyoutVisible;
@@ -72,6 +78,10 @@ public sealed class NextUpCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region Internal Track Preview & Upcoming Trigger
+
     public void ShowInternalPreview(TrackModel upcomingTrack)
     {
         if (!CanShow())
@@ -88,6 +98,10 @@ public sealed class NextUpCoordinator : IDisposable
             ShowOrUpdate(key, upcomingTrack.Title, upcomingTrack.Artist, thumbnail, NextUpDisplayMode.UpNext, autoClose: true);
         });
     }
+
+    #endregion
+
+    #region External SMTC Session Now Playing Trigger
 
     public void ShowExternalNowPlaying(
         string sessionId,
@@ -148,6 +162,10 @@ public sealed class NextUpCoordinator : IDisposable
             ClearPending();
         }
     }
+
+    #endregion
+
+    #region Window Presentation, Update & Visual Animation Engine
 
     private bool CanShow()
     {
@@ -231,6 +249,10 @@ public sealed class NextUpCoordinator : IDisposable
         return window;
     }
 
+    #endregion
+
+    #region Auto-Close Timer Loop & Dismissal Safeguards
+
     private async Task AutoCloseAsync(CancellationToken token)
     {
         if (!await WaitForDelayAsync(
@@ -310,6 +332,10 @@ public sealed class NextUpCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region State Deduplication, Pending Session Cache & Key Math
+
     private void ClearPending()
     {
         _pendingKey = string.Empty;
@@ -319,6 +345,10 @@ public sealed class NextUpCoordinator : IDisposable
     private static string BuildKey(string source, string sessionId, string title, string artist, string uniqueId = "")
         => string.Join("|", source, sessionId, title, artist, uniqueId);
 
+    #endregion
+
+    #region Resource Cleanup & Cancellation Disposal
+
     public void Dispose()
     {
         _closeCts?.Cancel();
@@ -326,4 +356,5 @@ public sealed class NextUpCoordinator : IDisposable
         CloseIfOpen(ignoreSafeguard: true);
         ClearPending();
     }
+    #endregion
 }

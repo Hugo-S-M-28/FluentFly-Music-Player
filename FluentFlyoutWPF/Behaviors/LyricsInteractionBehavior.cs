@@ -15,6 +15,8 @@ namespace FluentFlyoutWPF.Behaviors;
 
 public static class LyricsInteractionBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty IsEnabledProperty =
         DependencyProperty.RegisterAttached(
             "IsEnabled",
@@ -51,6 +53,10 @@ public static class LyricsInteractionBehavior
 
     public static double GetScrollOffset(DependencyObject obj) => (double)obj.GetValue(ScrollOffsetProperty);
     public static void SetScrollOffset(DependencyObject obj, double value) => obj.SetValue(ScrollOffsetProperty, value);
+
+    #endregion
+
+    #region Behavior Attachment & Event Routing
 
     private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -168,8 +174,14 @@ public static class LyricsInteractionBehavior
         }
     }
 
+    #endregion
+
+    #region Nested LyricsState Class
+
     private sealed class LyricsState : IDisposable
     {
+        #region State Fields & Constructor
+
         private readonly ListBox _listBox;
         private readonly DispatcherTimer _resumeTimer;
         private NowPlayingViewModel? _viewModel;
@@ -189,6 +201,10 @@ public static class LyricsInteractionBehavior
             EnsureScrollViewer();
             UpdateViewModel(listBox.DataContext as NowPlayingViewModel);
         }
+
+        #endregion
+
+        #region Auto-Scroll Control (Pause / Resume / Reset)
 
         public void EnsureScrollViewer()
         {
@@ -232,6 +248,10 @@ public static class LyricsInteractionBehavior
             if (_viewModel != null) _viewModel.CanResumeLyricsSync = false;
             ScrollViewer?.ScrollToTop();
         }
+
+        #endregion
+
+        #region Smooth Scrolling Animation Engine
 
         public void OnActiveIndexChanged(int newIndex)
         {
@@ -308,6 +328,10 @@ public static class LyricsInteractionBehavior
             }
         }
 
+        #endregion
+
+        #region ViewModel Synchronization & Property Events
+
         public void UpdateViewModel(NowPlayingViewModel? newViewModel)
         {
             if (_viewModel != null)
@@ -346,6 +370,10 @@ public static class LyricsInteractionBehavior
             }
         }
 
+        #endregion
+
+        #region Visual Tree Helpers & Disposal
+
         private static T? FindVisualChild<T>(DependencyObject obj) where T : DependencyObject
         {
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(obj); i++)
@@ -368,5 +396,9 @@ public static class LyricsInteractionBehavior
                 _viewModel = null;
             }
         }
+
+        #endregion
     }
+
+    #endregion
 }

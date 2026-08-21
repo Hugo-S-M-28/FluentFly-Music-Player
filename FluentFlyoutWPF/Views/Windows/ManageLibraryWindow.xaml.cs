@@ -1,13 +1,22 @@
-using System.Windows;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using Wpf.Ui.Controls;
 
 namespace FluentFlyoutWPF.Views.Windows;
 
-public partial class ManageLibraryWindow : Wpf.Ui.Controls.FluentWindow
+#region Manage Library Window View
+
+public partial class ManageLibraryWindow : FluentWindow
 {
-    public ManageLibraryWindow(ManageLibraryWindowViewModel viewModel)
+    #region Constructor & Window Initialization
+
+    public ManageLibraryWindow(
+        ManageLibraryWindowViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
     }
+
+    #endregion
 }
+
+#endregion

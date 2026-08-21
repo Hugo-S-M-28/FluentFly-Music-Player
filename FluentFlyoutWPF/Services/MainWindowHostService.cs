@@ -46,6 +46,8 @@ namespace FluentFlyoutWPF.Services
 {
     public sealed class MainWindowHost : IMainWindowHost
     {
+        #region Host Window Service Dependencies & Initialization Lifecycle
+
         private readonly MainWindow _window;
         private readonly MainWindowAccentColorApplier _accentColorApplier;
         private readonly IFlyoutAnimationService _animationService;
@@ -90,6 +92,10 @@ namespace FluentFlyoutWPF.Services
             _window.nIcon.LeftClick += _trayLeftClickHandler;
         }
 
+        #endregion
+
+        #region Window State & Topmost Operations
+
         public event EventHandler? Loaded;
         public event EventHandler? PointerEntered;
         public event EventHandler? Closed;
@@ -103,6 +109,11 @@ namespace FluentFlyoutWPF.Services
         public void SetVisible() => _window.Visibility = Visibility.Visible;
         public void EnableBackdrop() => _window.EnableBackdrop();
         public void EnsureTopmost() => WindowHelper.SetTopmost(_window);
+
+        #endregion
+
+        #region Animation Suspension & Execution
+
         public void OpenAnimated() => SuspendSizeAnimation(_animationService.GetDuration(), () => _animationService.Open(_window));
         public void CloseAnimated() => SuspendSizeAnimation(_animationService.GetDuration(), () => _animationService.Close(_window));
 
@@ -139,6 +150,11 @@ namespace FluentFlyoutWPF.Services
                 _suspendTimer.Start();
             }
         }
+
+        #endregion
+
+        #region Accent, Hooks & Tray Relays
+
         public void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers) =>
             _accentColorApplier.ApplyAccentColor(brush, notifyOthers);
         public void InitializePlatformHooks() => _systemHookService.Initialize(_window);
@@ -147,6 +163,11 @@ namespace FluentFlyoutWPF.Services
                 _window.nIcon,
                 maxAttempts,
                 delayMs);
+
+        #endregion
+
+        #region Dispatcher Execution & Resource Disposal
+
         public void Invoke(Action action) => _window.Dispatcher.Invoke(action);
         public void InvokeAsync(Action action) => _ = _window.Dispatcher.InvokeAsync(action);
         public void InvokeAsync(Func<Task> action) => _ = _window.Dispatcher.InvokeAsync(action);
@@ -164,5 +185,7 @@ namespace FluentFlyoutWPF.Services
             _window.Closed -= _closedHandler;
             _window.nIcon.LeftClick -= _trayLeftClickHandler;
         }
+
+        #endregion
     }
 }

@@ -8,6 +8,8 @@ using Wpf.Ui.Appearance;
 
 namespace FluentFlyoutWPF.Helpers.Utils;
 
+#region Theme Resource Lookups & Contrast Calculations
+
 public static class ThemeResourceHelper
 {
     public static bool IsDarkTheme()
@@ -30,6 +32,9 @@ public static class ThemeResourceHelper
 
     public static SolidColorBrush GetControlStrokeSolidBrush()
         => GetSolidColorBrush("ControlStrongStrokeColorDefaultBrush", SystemColors.ActiveBorderBrush);
+
+    public static SolidColorBrush GetAccentDefaultSolidBrush()
+        => GetSolidColorBrush("AccentFillColorDefaultBrush", SystemColors.HighlightBrush);
 
     public static readonly SolidColorBrush DarkContrastBrush = CreateFrozenBrush(Color.FromRgb(18, 18, 18));
     public static readonly SolidColorBrush LightContrastBrush = CreateFrozenBrush(Colors.White);
@@ -63,6 +68,10 @@ public static class ThemeResourceHelper
         return new SolidColorBrush(Colors.Gray);
     }
 }
+
+#endregion
+
+#region Accent Palette Resolution & Color Adaptation
 
 public static class AccentColorResolver
 {
@@ -350,6 +359,10 @@ public static class AccentColorResolver
     }
 }
 
+#endregion
+
+#region Application Accent Resource Synchronization
+
 internal static class AccentResourceHelper
 {
     public static void RefreshAccentResources(UserSettings settings)
@@ -424,6 +437,10 @@ internal static class AccentResourceHelper
     }
 }
 
+#endregion
+
+#region Fallback Resource Bootstrapping
+
 internal static class ThemeResourceBootstrapper
 {
     private static readonly (string Key, Color Fallback)[] RequiredBrushes =
@@ -481,6 +498,10 @@ internal static class ThemeResourceBootstrapper
         return false;
     }
 }
+
+#endregion
+
+#region MainWindow Accent Dynamic Styler
 
 public class MainWindowAccentColorApplier
 {
@@ -594,6 +615,10 @@ public class MainWindowAccentColorApplier
     }
 }
 
+#endregion
+
+#region Public Facade API
+
 public static class ThemeAndAccentHelper
 {
     public static bool IsDarkTheme() => ThemeResourceHelper.IsDarkTheme();
@@ -601,3 +626,5 @@ public static class ThemeAndAccentHelper
     public static SolidColorBrush GetSecondaryTextSolidBrush() => ThemeResourceHelper.GetSecondaryTextSolidBrush();
     public static void RefreshAccentResources(UserSettings settings) => AccentResourceHelper.RefreshAccentResources(settings);
 }
+
+#endregion

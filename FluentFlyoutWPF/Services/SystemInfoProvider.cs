@@ -12,6 +12,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class SystemInfoProvider
 {
+    #region System Information Provider State & Initialization Lifecycle
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly ISettingsService _settingsService;
     private readonly IMonitorService _monitorService;
@@ -23,6 +25,10 @@ public sealed class SystemInfoProvider
         _settingsService = settingsService;
         _monitorService = monitorService;
     }
+
+    #endregion
+
+    #region Diagnostic Snapshot & Report Generation
 
     public void LogStartupInfo()
     {
@@ -55,6 +61,10 @@ public sealed class SystemInfoProvider
 
         return builder.ToString();
     }
+
+    #endregion
+
+    #region Section Builders (App, Runtime, System, Process, Monitors, Audio)
 
     private void AppendApplicationInfo(StringBuilder builder)
     {
@@ -199,6 +209,10 @@ public sealed class SystemInfoProvider
         builder.AppendLine();
     }
 
+    #endregion
+
+    #region Formatting & Logging Helpers
+
     private static void AppendBytes(StringBuilder builder, string label, long bytes)
     {
         builder.AppendLine(
@@ -214,4 +228,6 @@ public sealed class SystemInfoProvider
         Logger.Warn(exception, "Failed to collect {DiagnosticSection}", section);
         builder.AppendLine($"  Status: Unavailable ({exception.GetType().Name}: {exception.Message})");
     }
+
+    #endregion
 }

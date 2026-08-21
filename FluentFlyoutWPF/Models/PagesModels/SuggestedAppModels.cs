@@ -1,4 +1,8 @@
+using System;
+
 namespace FluentFlyoutWPF.Models.PagesModels;
+
+#region External Playback State
 
 public sealed record ExternalPlaybackState(
     bool HasMedia,
@@ -7,6 +11,10 @@ public sealed record ExternalPlaybackState(
     bool CanPrevious,
     TimeSpan Position,
     TimeSpan Duration);
+
+#endregion
+
+#region Suggested App Definition
 
 public enum SuggestedAppIconKind
 {
@@ -20,3 +28,5 @@ public sealed record SuggestedAppModel(
     string Name,
     string ActionUrl,
     SuggestedAppIconKind IconKind);
+
+#endregion

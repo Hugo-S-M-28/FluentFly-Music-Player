@@ -13,6 +13,8 @@ namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 public partial class NextUpWindowViewModel : ObservableObject
 {
+    #region View Model Dependencies & Visual Foregrounds
+
     private readonly ISettingsService _settingsService;
 
     public NextUpWindowViewModel(
@@ -61,6 +63,10 @@ public partial class NextUpWindowViewModel : ObservableObject
     [ObservableProperty]
     private Brush placeholderForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
+    #endregion
+
+    #region Notification Presentation Configuration & Thumbnail Sync
+
     public void Configure(NextUpPresentation presentation)
     {
         Title = presentation.Title;
@@ -78,6 +84,10 @@ public partial class NextUpWindowViewModel : ObservableObject
         Thumbnail = thumbnail;
         PlaceholderVisibility = thumbnail == null ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    #endregion
+
+    #region Dynamic Layout Width Calculation & Accent Colors
 
     private void CalculateWindowWidth(string upNextText, string title, string artist)
     {
@@ -102,4 +112,5 @@ public partial class NextUpWindowViewModel : ObservableObject
         HeaderForeground = foreground;
         PlaceholderForeground = foreground;
     }
+    #endregion
 }

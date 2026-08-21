@@ -1,18 +1,31 @@
+using System;
 using System.IO;
-using Windows.Storage;
 
-namespace FluentFlyoutWPF.Helpers.Utils
+namespace FluentFlyoutWPF.Helpers.Utils;
+
+#region File System Helper
+
+internal static class FileSystemHelper
 {
-    internal class FileSystemHelper
+    #region Application Path Resolution
+
+    public static string GetLogsPath()
     {
-        public static string GetLogsPath()
+        string path =
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "FluentFlyout",
+                "logs");
+
+        if (!Directory.Exists(path))
         {
-            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FluentFlyout", "logs");
-            if (!Directory.Exists(path))
-            {
-                Directory.CreateDirectory(path);
-            }
-            return path;
+            Directory.CreateDirectory(path);
         }
+
+        return path;
     }
+
+    #endregion
 }
+
+#endregion

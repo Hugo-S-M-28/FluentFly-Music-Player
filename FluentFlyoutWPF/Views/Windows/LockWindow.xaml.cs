@@ -1,19 +1,31 @@
 using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using MicaWPF.Controls;
+using System;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 
 namespace FluentFlyoutWPF.Views.Windows;
+
+#region Lock Window View
 
 /// <summary>
 /// Interaction logic for LockWindow.xaml
 /// </summary>
 public partial class LockWindow : MicaWindow
 {
+    #region View Model Accessor
+
     public LockWindowViewModel ViewModel { get; }
 
-    public LockWindow(LockWindowViewModel viewModel)
+    #endregion
+
+    #region Constructor & Window Chrome Setup
+
+    public LockWindow(
+        LockWindowViewModel viewModel)
     {
         ViewModel = viewModel;
         DataContext = ViewModel;
@@ -27,7 +39,12 @@ public partial class LockWindow : MicaWindow
         Left = SystemParameters.WorkArea.Width / 2 - Width / 2;
     }
 
-    public void ApplyVisualState(int animationDuration)
+    #endregion
+
+    #region Visual State & Shackle Animations
+
+    public void ApplyVisualState(
+        int animationDuration)
     {
         Dispatcher.Invoke(() =>
         {
@@ -42,7 +59,7 @@ public partial class LockWindow : MicaWindow
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
                 };
-                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(opacityAnim);
+                AnimationHelper.ApplyDesiredFrameRate(opacityAnim);
                 LockIndicatorRectangle.BeginAnimation(OpacityProperty, opacityAnim);
 
                 // animate indicator width
@@ -52,7 +69,7 @@ public partial class LockWindow : MicaWindow
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
                 };
-                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(widthAnim);
+                AnimationHelper.ApplyDesiredFrameRate(widthAnim);
                 LockIndicatorRectangle.BeginAnimation(WidthProperty, widthAnim);
 
                 // animate shackle rotation (open/close)
@@ -62,8 +79,8 @@ public partial class LockWindow : MicaWindow
                     Duration = TimeSpan.FromMilliseconds(msDuration),
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 };
-                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(rotationAnim);
-                ShackleRotation.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, rotationAnim);
+                AnimationHelper.ApplyDesiredFrameRate(rotationAnim);
+                ShackleRotation.BeginAnimation(RotateTransform.AngleProperty, rotationAnim);
 
                 // animate shackle bounce
                 var bounceAnim = new DoubleAnimationUsingKeyFrames
@@ -74,16 +91,15 @@ public partial class LockWindow : MicaWindow
                     new CubicEase { EasingMode = EasingMode.EaseOut }));
                 bounceAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1.0),
                     new CubicEase { EasingMode = EasingMode.EaseInOut }));
-                FluentFlyoutWPF.Helpers.Utils.AnimationHelper.ApplyDesiredFrameRate(bounceAnim);
-                ShackleBounce.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, bounceAnim);
-
+                AnimationHelper.ApplyDesiredFrameRate(bounceAnim);
+                ShackleBounce.BeginAnimation(TranslateTransform.YProperty, bounceAnim);
             }
             else
             {
                 LockIndicatorRectangle.BeginAnimation(OpacityProperty, null);
                 LockIndicatorRectangle.BeginAnimation(WidthProperty, null);
-                ShackleRotation.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
-                ShackleBounce.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+                ShackleRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+                ShackleBounce.BeginAnimation(TranslateTransform.YProperty, null);
 
                 LockIndicatorRectangle.Opacity = ViewModel.IndicatorOpacity;
                 LockIndicatorRectangle.Width = ViewModel.IndicatorWidth;
@@ -92,4 +108,8 @@ public partial class LockWindow : MicaWindow
             }
         });
     }
+
+    #endregion
 }
+
+#endregion

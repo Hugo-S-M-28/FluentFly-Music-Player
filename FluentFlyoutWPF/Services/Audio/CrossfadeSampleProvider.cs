@@ -3,6 +3,8 @@ using NAudio.Wave;
 
 namespace FluentFlyoutWPF.Services.Audio;
 
+#region Types & Enums
+
 /// <summary>
 /// Crossfade curve interpolation shape.
 /// </summary>
@@ -19,12 +21,16 @@ public enum CrossfadeCurve
     Linear = 1
 }
 
+#endregion
+
 /// <summary>
 /// Professional dual-stream crossfade and gapless mixing sample provider.
 /// Smoothly transitions from primary track to incoming track without clicks or power dips.
 /// </summary>
 public sealed class CrossfadeSampleProvider : ISampleProvider
 {
+    #region Crossfade Buffer State & Stream Mixing Dependencies
+
     private ISampleProvider _currentSource;
     private ISampleProvider? _incomingSource;
 
@@ -55,6 +61,10 @@ public sealed class CrossfadeSampleProvider : ISampleProvider
         _sampleRate = Math.Max(8000f, initialSource.WaveFormat.SampleRate);
     }
 
+    #endregion
+
+    #region Crossfade Transition Initiation & Immediate Switching
+
     /// <summary>
     /// Initiates a crossfade transition to a new incoming audio source over the given duration.
     /// </summary>
@@ -78,6 +88,10 @@ public sealed class CrossfadeSampleProvider : ISampleProvider
         _isCrossfading = false;
         _crossfadeProgressFrames = 0;
     }
+
+    #endregion
+
+    #region ISampleProvider Implementation & Dual-Stream Mixing
 
     public int Read(float[] buffer, int offset, int count)
     {
@@ -163,4 +177,6 @@ public sealed class CrossfadeSampleProvider : ISampleProvider
 
         return maxRead;
     }
+
+    #endregion
 }

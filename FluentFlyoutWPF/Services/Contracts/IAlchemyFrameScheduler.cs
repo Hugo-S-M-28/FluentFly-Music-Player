@@ -1,6 +1,11 @@
+using System;
 using System.Buffers;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace FluentFlyoutWPF.Contracts;
+
+#region Alchemy Frame Request Definition
 
 public sealed record AlchemyFrameRequest(
     int BackgroundWidth,
@@ -19,10 +24,20 @@ public sealed record AlchemyFrameRequest(
     int CoverSegments,
     long Generation);
 
+#endregion
+
+#region Alchemy Frame Result Definition
+
 public sealed class AlchemyFrameResult : IDisposable
 {
+    #region Result State & Buffers
+
     private uint[]? _backgroundPixels;
     private uint[]? _coverPixels;
+
+    #endregion
+
+    #region Constructor & Metrics
 
     internal AlchemyFrameResult(
         uint[]? backgroundPixels,
@@ -47,10 +62,18 @@ public sealed class AlchemyFrameResult : IDisposable
     public TimeSpan Duration { get; }
     public long Generation { get; }
 
+    #endregion
+
+    #region Result Disposal
+
     public void Dispose()
     {
-        uint[]? background = Interlocked.Exchange(ref _backgroundPixels, null);
-        uint[]? cover = Interlocked.Exchange(ref _coverPixels, null);
+        uint[]? background =
+            Interlocked.Exchange(ref _backgroundPixels, null);
+
+        uint[]? cover =
+            Interlocked.Exchange(ref _coverPixels, null);
+
         if (background is not null)
         {
             ArrayPool<uint>.Shared.Return(background);
@@ -61,10 +84,18 @@ public sealed class AlchemyFrameResult : IDisposable
             ArrayPool<uint>.Shared.Return(cover);
         }
     }
+
+    #endregion
 }
+
+#endregion
+
+#region Alchemy Frame Scheduler Contract
 
 public interface IAlchemyFrameScheduler
 {
+    #region Rendering Operations
+
     /// <summary>
     /// Renders the latest requested frame. A null result means that the frame
     /// was deliberately dropped because its cancellation token was signaled.
@@ -73,4 +104,8 @@ public interface IAlchemyFrameScheduler
     Task<AlchemyFrameResult?> RenderAsync(
         AlchemyFrameRequest request,
         CancellationToken cancellationToken);
+
+    #endregion
 }
+
+#endregion

@@ -12,6 +12,8 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 
 public static class MonitorUtil
 {
+    #region Monitor Data Model
+
     public struct MonitorInfo
     {
         public Rect monitorArea;
@@ -23,12 +25,49 @@ public static class MonitorUtil
         public string deviceName;
     }
 
+    #endregion
+
+    #region Monitor Enumeration & Selection API
 
     public static MonitorInfo GetSelectedMonitor(int index = 0)
     {
         var monitors = GetMonitors();
         return monitors[Math.Clamp(index, 0, monitors.Count - 1)];
     }
+
+    public static MonitorInfo GetMonitor(IntPtr hwnd, MonitorFromWindowFlags flag = MonitorFromWindowFlags.DEFAULTTONEAREST)
+    {
+        var hMonitor = MonitorFromWindow(hwnd, (int)flag);
+        return GetMonitorInfoInternal(hMonitor);
+    }
+
+    public static MonitorInfo GetMonitor(Window window, MonitorFromWindowFlags flag = MonitorFromWindowFlags.DEFAULTTONEAREST)
+    {
+        return GetMonitor(new WindowInteropHelper(window).Handle, flag);
+    }
+
+    public static IReadOnlyList<MonitorInfo> GetMonitors()
+    {
+        List<MonitorInfo> result = [];
+
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero,
+            (hMonitor, _, ref _, _) =>
+            {
+                result.Add(GetMonitorInfoInternal(hMonitor));
+                return true;
+            },
+            IntPtr.Zero
+        );
+
+        return result
+            .OrderByDescending(m => m.isPrimary)
+            .ThenBy(m => m.monitorArea.Left)
+            .ToList();
+    }
+
+    #endregion
+
+    #region Win32 Monitor Information Query Engine
 
     private static MonitorInfo GetMonitorInfoInternal(IntPtr hMonitor)
     {
@@ -63,37 +102,6 @@ public static class MonitorUtil
         return new MonitorInfo();  // Defaults will be empty/null strings for new fields
     }
 
-
-    public static MonitorInfo GetMonitor(IntPtr hwnd, MonitorFromWindowFlags flag = MonitorFromWindowFlags.DEFAULTTONEAREST)
-    {
-        var hMonitor = MonitorFromWindow(hwnd, (int)flag);
-        return GetMonitorInfoInternal(hMonitor);
-    }
-
-    public static MonitorInfo GetMonitor(Window window, MonitorFromWindowFlags flag = MonitorFromWindowFlags.DEFAULTTONEAREST)
-    {
-        return GetMonitor(new WindowInteropHelper(window).Handle, flag);
-    }
-
-    public static IReadOnlyList<MonitorInfo> GetMonitors()
-    {
-        List<MonitorInfo> result = [];
-
-        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero,
-            (hMonitor, _, ref _, _) =>
-            {
-                result.Add(GetMonitorInfoInternal(hMonitor));
-                return true;
-            },
-            IntPtr.Zero
-        );
-
-
-        return result
-            .OrderByDescending(m => m.isPrimary)
-            .ThenBy(m => m.monitorArea.Left)
-            .ToList();
-    }
     private static string GetMonitorFriendlyName(string deviceId)
     {
         var displayDevice = new NativeMethods.DISPLAY_DEVICE
@@ -108,6 +116,10 @@ public static class MonitorUtil
         }
         return "Unknown Monitor";
     }
+
+    #endregion
+
+    #region Contextual Monitor Resolution (Cursor & Foreground Focus)
 
     public static MonitorInfo GetMonitorWithCursor()
     {
@@ -149,4 +161,6 @@ public static class MonitorUtil
         // Fallback to cursor monitor if no focused window
         return GetMonitorWithCursor();
     }
+
+    #endregion
 }

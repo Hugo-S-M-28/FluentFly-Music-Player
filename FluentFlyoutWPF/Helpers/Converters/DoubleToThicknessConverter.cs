@@ -5,13 +5,21 @@ using System.Windows.Data;
 
 namespace FluentFlyoutWPF.Helpers.Converters;
 
+#region Double To Thickness Converter
+
 /// <summary>
 /// Converts the scalar page spacing calculated by a layout model into a
 /// uniform WPF margin, keeping responsive measurements out of the view.
 /// </summary>
 public sealed class DoubleToThicknessConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    #region Numeric To Uniform Thickness Conversion
+
+    public object Convert(
+        object? value,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture)
     {
         double spacing = value switch
         {
@@ -24,6 +32,14 @@ public sealed class DoubleToThicknessConverter : IValueConverter
         return new Thickness(spacing);
     }
 
-    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+    public object ConvertBack(
+        object? value,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture) =>
         Binding.DoNothing;
+
+    #endregion
 }
+
+#endregion

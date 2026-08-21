@@ -8,6 +8,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class LogViewerController : IDisposable
 {
+    #region Log Viewer Controller Dependencies & Initialization Lifecycle
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISettingsService _settingsService;
@@ -22,6 +24,10 @@ public sealed class LogViewerController : IDisposable
         _scopeFactory = scopeFactory;
         _settingsService = settingsService;
     }
+
+    #endregion
+
+    #region Viewer Lifetime & Window Activation
 
     public void OpenViewer()
     {
@@ -85,6 +91,16 @@ public sealed class LogViewerController : IDisposable
         });
     }
 
+    private static Window? GetOwner() =>
+        Application.Current.Windows
+            .OfType<Window>()
+            .FirstOrDefault(window => window.IsActive)
+        ?? Application.Current.MainWindow;
+
+    #endregion
+
+    #region Window Cleanup & Scope Disposal
+
     private void OnWindowClosed(object? sender, EventArgs e)
     {
         ReleaseWindow();
@@ -102,12 +118,6 @@ public sealed class LogViewerController : IDisposable
         _activeScope = null;
     }
 
-    private static Window? GetOwner() =>
-        Application.Current.Windows
-            .OfType<Window>()
-            .FirstOrDefault(window => window.IsActive)
-        ?? Application.Current.MainWindow;
-
     public void Dispose()
     {
         if (_disposed)
@@ -119,4 +129,6 @@ public sealed class LogViewerController : IDisposable
         CloseViewer();
         GC.SuppressFinalize(this);
     }
+
+    #endregion
 }

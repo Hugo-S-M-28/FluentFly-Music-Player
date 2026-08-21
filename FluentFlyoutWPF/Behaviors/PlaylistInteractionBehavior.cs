@@ -15,6 +15,8 @@ namespace FluentFlyoutWPF.Behaviors;
 
 public static class PlaylistInteractionBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty IsEnabledProperty =
         DependencyProperty.RegisterAttached(
             "IsEnabled",
@@ -49,6 +51,10 @@ public static class PlaylistInteractionBehavior
     public static Border? GetDropIndicator(DependencyObject obj) => (Border?)obj.GetValue(DropIndicatorProperty);
     public static void SetDropIndicator(DependencyObject obj, Border? value) => obj.SetValue(DropIndicatorProperty, value);
 
+    #endregion
+
+    #region Auto-Scroll Acceleration Math
+
     public static double CalculateAutoScrollDelta(double pointerY, double viewportHeight)
     {
         // Smooth acceleration: slow near the threshold boundary, fast at the very edge.
@@ -72,6 +78,10 @@ public static class PlaylistInteractionBehavior
     {
         return Math.Clamp(currentOffset + delta, 0.0, maxOffset);
     }
+
+    #endregion
+
+    #region Behavior Attachment & Event Hooking
 
     private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -154,8 +164,14 @@ public static class PlaylistInteractionBehavior
         }
     }
 
+    #endregion
+
+    #region Nested PlaylistInteractionHandler Class
+
     private sealed class PlaylistInteractionHandler : IDisposable
     {
+        #region Handler Fields & Dispatcher Timer Initialization
+
         private const double DragThreshold = 6;
         private readonly ListView _listView;
         private readonly Border _dropIndicator;
@@ -191,23 +207,9 @@ public static class PlaylistInteractionBehavior
             _playbackService.PropertyChanged += PlaybackServiceOnPropertyChanged;
         }
 
-        public void Dispose()
-        {
-            _autoScrollTimer.Stop();
-            _autoScrollTimer.Tick -= AutoScrollTimerOnTick;
-            _playbackService.QueueChanged -= PlaybackServiceOnQueueChanged;
-            _playbackService.TrackChanged -= PlaybackServiceOnTrackChanged;
-            _playbackService.PropertyChanged -= PlaybackServiceOnPropertyChanged;
-        }
+        #endregion
 
-        private ScrollViewer? EnsureScrollViewer()
-        {
-            if (_scrollViewer == null)
-            {
-                _scrollViewer = FindVisualChild<ScrollViewer>(_listView);
-            }
-            return _scrollViewer;
-        }
+        #region Auto-Scroll Tick Engine
 
         private void AutoScrollTimerOnTick(object? sender, EventArgs e)
         {
@@ -244,6 +246,10 @@ public static class PlaylistInteractionBehavior
                 }
             }
         }
+
+        #endregion
+
+        #region Mouse Drag-and-Drop Gesture Processing
 
         public void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
@@ -321,6 +327,10 @@ public static class PlaylistInteractionBehavior
             }
         }
 
+        #endregion
+
+        #region Drag Over & Drop Indicator Rendering
+
         public void OnDragOver(object sender, DragEventArgs e)
         {
             if (e.Data.GetDataPresent(DataFormats.FileDrop))
@@ -356,110 +366,6 @@ public static class PlaylistInteractionBehavior
         {
             _autoScrollTimer.Stop();
             HideDropIndicator();
-        }
-
-        public void OnDrop(object sender, DragEventArgs e)
-        {
-            _isDragging = false;
-            _autoScrollTimer.Stop();
-            HideDropIndicator();
-
-            var payload = new DropPayload { TargetIndex = CalculateDropTargetIndexFromPoint(e.GetPosition(_listView)) };
-            if (e.Data.GetDataPresent(DataFormats.FileDrop))
-            {
-                payload.Files = (string[])e.Data.GetData(DataFormats.FileDrop);
-                payload.Operation = DropOperation.FileImport;
-                _viewModel.ProcessDropCommand.Execute(payload);
-                return;
-            }
-
-            if (e.Data.GetDataPresent("PlaylistTrackIndices"))
-            {
-                var oldIndices = (List<int>)e.Data.GetData("PlaylistTrackIndices");
-                var movedTracks = oldIndices.Select(idx => _playlistItems[idx]).ToList();
-                payload.MovedIndices = oldIndices;
-                payload.Operation = DropOperation.Reorder;
-                _viewModel.ProcessDropCommand.Execute(payload);
-
-                _listView.SelectedItems.Clear();
-                foreach (var track in movedTracks)
-                {
-                    _listView.SelectedItems.Add(track);
-                }
-
-                if (movedTracks.Count > 0)
-                {
-                    _listView.ScrollIntoView(movedTracks[0]);
-                }
-
-                e.Handled = true;
-                return;
-            }
-
-            if (e.Data.GetDataPresent("PlaylistTrackIndex"))
-            {
-                int singleIndex = (int)e.Data.GetData("PlaylistTrackIndex");
-                payload.MovedIndices = new List<int> { singleIndex };
-                payload.Operation = DropOperation.Reorder;
-                _viewModel.ProcessDropCommand.Execute(payload);
-
-                if (singleIndex >= 0 && singleIndex < _playlistItems.Count)
-                {
-                    _listView.SelectedItem = _playlistItems[singleIndex];
-                    _listView.ScrollIntoView(_playlistItems[singleIndex]);
-                }
-
-                e.Handled = true;
-            }
-        }
-
-        public void OnKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key is Key.Enter or Key.Return)
-            {
-                if (_listView.SelectedItem is TrackModel track)
-                {
-                    _viewModel.PlayTrackCommand.Execute(track);
-                    e.Handled = true;
-                    return;
-                }
-            }
-
-            if (e.Key == Key.Delete)
-            {
-                var selected = _listView.SelectedItems.OfType<TrackModel>().ToList();
-                foreach (var item in selected)
-                {
-                    _viewModel.RemoveFromQueueCommand.Execute(item);
-                }
-
-                e.Handled = _listView.SelectedItems.Count > 0;
-                return;
-            }
-
-            if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && _viewModel.UndoCommand.CanExecute(null))
-            {
-                _viewModel.UndoCommand.Execute(null);
-                e.Handled = true;
-            }
-        }
-
-        public void SelectTrack(TrackModel? track)
-        {
-            if (track == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < _playlistItems.Count; i++)
-            {
-                if (_playlistItems[i].FilePath == track.FilePath)
-                {
-                    _listView.SelectedIndex = i;
-                    _listView.ScrollIntoView(_playlistItems[i]);
-                    break;
-                }
-            }
         }
 
         private void ShowDropIndicator(int targetIndex)
@@ -569,29 +475,128 @@ public static class PlaylistInteractionBehavior
             return _playlistItems.Count;
         }
 
-        private void PlaybackServiceOnQueueChanged(object? sender, EventArgs e)
+        #endregion
+
+        #region Drop Execution (File Import & Track Reordering)
+
+        public void OnDrop(object sender, DragEventArgs e)
         {
-            _listView.Dispatcher.InvokeAsync(() =>
+            _isDragging = false;
+            _autoScrollTimer.Stop();
+            HideDropIndicator();
+
+            var payload = new DropPayload { TargetIndex = CalculateDropTargetIndexFromPoint(e.GetPosition(_listView)) };
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
             {
-                _viewModel.SyncQueue(_playbackService.CurrentQueue);
-                _viewModel.UpdateUndoState();
-                SelectTrack(_playbackService.CurrentTrack);
-            });
+                payload.Files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                payload.Operation = DropOperation.FileImport;
+                _viewModel.ProcessDropCommand.Execute(payload);
+                return;
+            }
+
+            if (e.Data.GetDataPresent("PlaylistTrackIndices"))
+            {
+                var oldIndices = (List<int>)e.Data.GetData("PlaylistTrackIndices");
+                var movedTracks = oldIndices.Select(idx => _playlistItems[idx]).ToList();
+                payload.MovedIndices = oldIndices;
+                payload.Operation = DropOperation.Reorder;
+                _viewModel.ProcessDropCommand.Execute(payload);
+
+                _listView.SelectedItems.Clear();
+                foreach (var track in movedTracks)
+                {
+                    _listView.SelectedItems.Add(track);
+                }
+
+                if (movedTracks.Count > 0)
+                {
+                    _listView.ScrollIntoView(movedTracks[0]);
+                }
+
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Data.GetDataPresent("PlaylistTrackIndex"))
+            {
+                int singleIndex = (int)e.Data.GetData("PlaylistTrackIndex");
+                payload.MovedIndices = new List<int> { singleIndex };
+                payload.Operation = DropOperation.Reorder;
+                _viewModel.ProcessDropCommand.Execute(payload);
+
+                if (singleIndex >= 0 && singleIndex < _playlistItems.Count)
+                {
+                    _listView.SelectedItem = _playlistItems[singleIndex];
+                    _listView.ScrollIntoView(_playlistItems[singleIndex]);
+                }
+
+                e.Handled = true;
+            }
         }
 
-        private void PlaybackServiceOnTrackChanged(object? sender, EventArgs e)
+        #endregion
+
+        #region Keyboard Navigation & Shortcuts
+
+        public void OnKeyDown(object sender, KeyEventArgs e)
         {
-            _listView.Dispatcher.InvokeAsync(() =>
+            if (e.Key is Key.Enter or Key.Return)
             {
-                SelectTrack(_playbackService.CurrentTrack);
-            });
+                if (_listView.SelectedItem is TrackModel track)
+                {
+                    _viewModel.PlayTrackCommand.Execute(track);
+                    e.Handled = true;
+                    return;
+                }
+            }
+
+            if (e.Key == Key.Delete)
+            {
+                var selected = _listView.SelectedItems.OfType<TrackModel>().ToList();
+                foreach (var item in selected)
+                {
+                    _viewModel.RemoveFromQueueCommand.Execute(item);
+                }
+
+                e.Handled = _listView.SelectedItems.Count > 0;
+                return;
+            }
+
+            if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && _viewModel.UndoCommand.CanExecute(null))
+            {
+                _viewModel.UndoCommand.Execute(null);
+                e.Handled = true;
+            }
         }
 
-        private void PlaybackServiceOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        #endregion
+
+        #region Visual Tree & ScrollViewer Resolution Helpers
+
+        private ScrollViewer? EnsureScrollViewer()
         {
-            if (e.PropertyName is nameof(IPlaybackService.CanUndo) or nameof(IPlaybackService.UndoActionKind))
+            if (_scrollViewer == null)
             {
-                _listView.Dispatcher.InvokeAsync(_viewModel.UpdateUndoState);
+                _scrollViewer = FindVisualChild<ScrollViewer>(_listView);
+            }
+            return _scrollViewer;
+        }
+
+        public void SelectTrack(TrackModel? track)
+        {
+            if (track == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _playlistItems.Count; i++)
+            {
+                if (_playlistItems[i].FilePath == track.FilePath)
+                {
+                    _listView.SelectedIndex = i;
+                    _listView.ScrollIntoView(_playlistItems[i]);
+                    break;
+                }
             }
         }
 
@@ -636,5 +641,52 @@ public static class PlaylistInteractionBehavior
             }
             return null;
         }
+
+        #endregion
+
+        #region Playback Service Event Synchronization
+
+        private void PlaybackServiceOnQueueChanged(object? sender, EventArgs e)
+        {
+            _listView.Dispatcher.InvokeAsync(() =>
+            {
+                _viewModel.SyncQueue(_playbackService.CurrentQueue);
+                _viewModel.UpdateUndoState();
+                SelectTrack(_playbackService.CurrentTrack);
+            });
+        }
+
+        private void PlaybackServiceOnTrackChanged(object? sender, EventArgs e)
+        {
+            _listView.Dispatcher.InvokeAsync(() =>
+            {
+                SelectTrack(_playbackService.CurrentTrack);
+            });
+        }
+
+        private void PlaybackServiceOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(IPlaybackService.CanUndo) or nameof(IPlaybackService.UndoActionKind))
+            {
+                _listView.Dispatcher.InvokeAsync(_viewModel.UpdateUndoState);
+            }
+        }
+
+        #endregion
+
+        #region Resource Cleanup & Disposal
+
+        public void Dispose()
+        {
+            _autoScrollTimer.Stop();
+            _autoScrollTimer.Tick -= AutoScrollTimerOnTick;
+            _playbackService.QueueChanged -= PlaybackServiceOnQueueChanged;
+            _playbackService.TrackChanged -= PlaybackServiceOnTrackChanged;
+            _playbackService.PropertyChanged -= PlaybackServiceOnPropertyChanged;
+        }
+
+        #endregion
     }
+
+    #endregion
 }

@@ -16,6 +16,8 @@ namespace FluentFlyoutWPF.Services;
 /// </summary>
 internal sealed class ThemeManager : FluentFlyoutWPF.Services.IThemeService, IDisposable
 {
+    #region Application Theme State & Initialization Lifecycle
+
     private readonly IMessenger _messenger;
     private readonly ISettingsService _settingsService;
     private bool _disposed;
@@ -26,6 +28,10 @@ internal sealed class ThemeManager : FluentFlyoutWPF.Services.IThemeService, IDi
         _settingsService = settingsService;
         ApplicationThemeManager.Changed += OnApplicationThemeChanged;
     }
+
+    #endregion
+
+    #region Application Theme Change Event & Coordination
 
     private void OnApplicationThemeChanged(ApplicationTheme currentApplicationTheme, System.Windows.Media.Color systemAccent)
     {
@@ -55,8 +61,11 @@ internal sealed class ThemeManager : FluentFlyoutWPF.Services.IThemeService, IDi
         // 6. Notify all subscribers that the theme has changed so they can
         //    refresh any hardcoded/cached brushes (e.g. ShuffleForeground).
         _messenger.Send(new ThemeChangedMessage());
-
     }
+
+    #endregion
+
+    #region Resource Dictionary & Dynamic Turntable Colors
 
     private static void SyncThemeResources(ApplicationTheme theme)
     {
@@ -96,6 +105,10 @@ internal sealed class ThemeManager : FluentFlyoutWPF.Services.IThemeService, IDi
             }
         }
     }
+
+    #endregion
+
+    #region Theme Application & System Watcher
 
     /// <summary>
     /// Applies the theme saved in the application settings. Used at application startup.
@@ -141,6 +154,10 @@ internal sealed class ThemeManager : FluentFlyoutWPF.Services.IThemeService, IDi
         SystemThemeWatcher.UnWatch(Application.Current.MainWindow);
     }
 
+    #endregion
+
+    #region Taskbar Refresh & Disposal
+
     /// <summary>
     /// Changes the tray icon according to the specified app theme and setting.
     /// </summary>
@@ -162,4 +179,6 @@ internal sealed class ThemeManager : FluentFlyoutWPF.Services.IThemeService, IDi
         _disposed = true;
         ApplicationThemeManager.Changed -= OnApplicationThemeChanged;
     }
+
+    #endregion
 }

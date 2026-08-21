@@ -10,10 +10,34 @@ namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 public partial class LogViewerWindowViewModel : ObservableObject, IDisposable
 {
+    #region Log Viewer Dependencies & Initialization Lifecycle
+
     private readonly MemoryLogService _memoryLogService;
     private readonly IDialogService _dialogService;
     private readonly IUiDispatcher _uiDispatcher;
     private bool _disposed;
+
+    public LogViewerWindowModel WindowModel { get; }
+
+    public LogViewerWindowViewModel(
+        MemoryLogService memoryLogService,
+        IDialogService dialogService,
+        IUiDispatcher uiDispatcher,
+        LogViewerWindowModel windowModel)
+    {
+        _memoryLogService = memoryLogService;
+        _dialogService = dialogService;
+        _uiDispatcher = uiDispatcher;
+        WindowModel = windowModel;
+
+        _memoryLogService.LogEntryAdded += OnLogEntryAdded;
+        _memoryLogService.LogsCleared += OnLogsCleared;
+        ReloadEntries();
+    }
+
+    #endregion
+
+    #region Log Collection & Filtering State
 
     [ObservableProperty]
     private bool _filterTrace = true;
@@ -49,30 +73,19 @@ public partial class LogViewerWindowViewModel : ObservableObject, IDisposable
     public event Action? RequestScrollToBottom;
     public event Action<string>? CopyRequested;
 
-    public LogViewerWindowModel WindowModel { get; }
-
-    public LogViewerWindowViewModel(
-        MemoryLogService memoryLogService,
-        IDialogService dialogService,
-        IUiDispatcher uiDispatcher,
-        LogViewerWindowModel windowModel)
-    {
-        _memoryLogService = memoryLogService;
-        _dialogService = dialogService;
-        _uiDispatcher = uiDispatcher;
-        WindowModel = windowModel;
-
-        _memoryLogService.LogEntryAdded += OnLogEntryAdded;
-        _memoryLogService.LogsCleared += OnLogsCleared;
-        ReloadEntries();
-    }
-
     partial void OnFilterTraceChanged(bool value) => ReloadEntries();
     partial void OnFilterDebugChanged(bool value) => ReloadEntries();
     partial void OnFilterInfoChanged(bool value) => ReloadEntries();
     partial void OnFilterWarnChanged(bool value) => ReloadEntries();
     partial void OnFilterErrorChanged(bool value) => ReloadEntries();
     partial void OnSearchTextChanged(string value) => ReloadEntries();
+
+    internal bool MatchesFilter(DiagnosticLogEntry entry) =>
+        WindowModel.MatchesFilter(entry, FilterTrace, FilterDebug, FilterInfo, FilterWarn, FilterError, SearchText);
+
+    #endregion
+
+    #region Log Ingestion & Real-Time Dispatching
 
     private void OnLogEntryAdded(DiagnosticLogEntry entry)
     {
@@ -129,8 +142,14 @@ public partial class LogViewerWindowViewModel : ObservableObject, IDisposable
         RunOnDispatcher(Reload);
     }
 
-    internal bool MatchesFilter(DiagnosticLogEntry entry) =>
-        WindowModel.MatchesFilter(entry, FilterTrace, FilterDebug, FilterInfo, FilterWarn, FilterError, SearchText);
+    private void RunOnDispatcher(Action action)
+    {
+        _ = _uiDispatcher.InvokeAsync(action);
+    }
+
+    #endregion
+
+    #region Clipboard & Export Actions
 
     [RelayCommand]
     private async Task ClearLogsAsync()
@@ -158,11 +177,6 @@ public partial class LogViewerWindowViewModel : ObservableObject, IDisposable
         CopyRequested?.Invoke(text);
     }
 
-    private void RunOnDispatcher(Action action)
-    {
-        _ = _uiDispatcher.InvokeAsync(action);
-    }
-
     [RelayCommand]
     private async Task ClipboardFailureAsync()
     {
@@ -179,6 +193,10 @@ public partial class LogViewerWindowViewModel : ObservableObject, IDisposable
             : value;
     }
 
+    #endregion
+
+    #region Lifecycle & Cleanup
+
     public void Dispose()
     {
         if (_disposed)
@@ -191,4 +209,6 @@ public partial class LogViewerWindowViewModel : ObservableObject, IDisposable
         _memoryLogService.LogsCleared -= OnLogsCleared;
         GC.SuppressFinalize(this);
     }
+
+    #endregion
 }

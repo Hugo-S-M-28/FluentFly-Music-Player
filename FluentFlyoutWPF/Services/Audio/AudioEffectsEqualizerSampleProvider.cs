@@ -11,6 +11,8 @@ namespace FluentFlyoutWPF.Services.Audio;
 /// </summary>
 public class AudioEffectsEqualizerSampleProvider : ISampleProvider
 {
+    #region BiQuad Filter Coefficients, Bands & Sample Provider Initialization
+
     private const int DefaultBandCount = 10;
     private const float DefaultSmoothingDurationSec = 0.020f; // 20 ms smoothing window
 
@@ -60,6 +62,10 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
         var initialConfig = _eqService.GetPipelineConfig();
         ApplyConfig(initialConfig, immediate: true);
     }
+
+    #endregion
+
+    #region ISampleProvider Implementation & Multi-Band Filter Pipeline
 
     public int Read(float[] buffer, int offset, int count)
     {
@@ -143,6 +149,10 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
         return samplesRead;
     }
 
+    #endregion
+
+    #region Dynamic Headroom & Coefficient Synchronization
+
     /// <summary>
     /// Applies an updated pipeline configuration snapshot and recomputes target coefficients.
     /// </summary>
@@ -183,4 +193,6 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
             _smoothingSamplesRemaining = _smoothingTotalSamples;
         }
     }
+
+    #endregion
 }

@@ -3,27 +3,43 @@ using System.Linq;
 
 namespace FluentFlyoutWPF.Helpers;
 
+#region Diagnostic Test Exception
+
 public class DiagnosticTestException : Exception
 {
+    #region Constants & Test Flags
+
     public const string TestMarker = "diagnostic-test";
     public bool IsDiagnosticTest { get; } = true;
+
+    #endregion
+
+    #region Constructors
 
     public DiagnosticTestException()
         : base("Diagnostic Test Exception triggered by developer tools (diagnostic-test)")
     {
     }
 
-    public DiagnosticTestException(string message)
+    public DiagnosticTestException(
+        string message)
         : base(message)
     {
     }
 
-    public DiagnosticTestException(string message, Exception innerException)
+    public DiagnosticTestException(
+        string message,
+        Exception innerException)
         : base(message, innerException)
     {
     }
 
-    public static bool IsContainedIn(Exception exception)
+    #endregion
+
+    #region Exception Hierarchy Inspection
+
+    public static bool IsContainedIn(
+        Exception exception)
     {
         if (exception is DiagnosticTestException)
         {
@@ -35,6 +51,11 @@ public class DiagnosticTestException : Exception
             return aggregate.Flatten().InnerExceptions.Any(IsContainedIn);
         }
 
-        return exception.InnerException is not null && IsContainedIn(exception.InnerException);
+        return exception.InnerException is not null &&
+               IsContainedIn(exception.InnerException);
     }
+
+    #endregion
 }
+
+#endregion

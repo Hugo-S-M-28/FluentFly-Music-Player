@@ -7,6 +7,8 @@ using FluentFlyoutWPF.ViewModels;
 
 namespace FluentFlyoutWPF.Services.Audio;
 
+#region Domain Models & Equalizer Band Definitions
+
 /// <summary>
 /// Defines a single equalizer frequency band with its center frequency, bandwidth, Q factor, and gain.
 /// </summary>
@@ -60,12 +62,16 @@ public class EqualizerPreset
     public float[] Gains { get; set; } = Array.Empty<float>();
 }
 
+#endregion
+
 /// <summary>
 /// Singleton service that manages audio effects (equalizer, speed, pitch, preamp) state and presets.
 /// Generates atomic, immutable DSP configuration snapshots (AudioPipelineConfig) for lock-free audio processing.
 /// </summary>
 public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
 {
+    #region DSP Pipeline State & Service Initialization
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly ISettingsService _settingsService;
 
@@ -81,171 +87,6 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
     private System.Windows.Threading.DispatcherTimer? _debounceTimer;
 
     private AudioPipelineConfig _currentSnapshot;
-
-    /// <summary>
-    /// The 10 frequency bands of the equalizer (31Hz to 16kHz).
-    /// </summary>
-    public EqualizerBand[] Bands { get; }
-
-    /// <summary>
-    /// Available EQ presets.
-    /// </summary>
-    public List<EqualizerPreset> Presets { get; }
-
-    /// <summary>
-    /// Whether the equalizer processing is enabled.
-    /// </summary>
-    public bool IsEnabled
-    {
-        get => _isEnabled;
-        set
-        {
-            if (_isEnabled != value)
-            {
-                _isEnabled = value;
-                _settingsService.Current.EqualizerEnabled = value;
-                UpdateSnapshot();
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
-                Logger.Info($"Equalizer {(value ? "enabled" : "disabled")}");
-                PersistCurrentGains();
-            }
-        }
-    }
-
-    /// <summary>
-    /// Name of the currently active preset.
-    /// </summary>
-    public string ActivePresetName
-    {
-        get => _activePresetName;
-        set
-        {
-            if (_activePresetName != value)
-            {
-                _activePresetName = value;
-                _settingsService.Current.ActiveEqPresetName = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActivePresetName)));
-            }
-        }
-    }
-
-    /// <summary>
-    /// Mode for preamp attenuation (Auto calculation based on composite frequency response or Manual).
-    /// </summary>
-    public PreampMode PreampMode
-    {
-        get => _preampMode;
-        set
-        {
-            if (_preampMode != value)
-            {
-                _preampMode = value;
-                UpdateSnapshot();
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PreampMode)));
-            }
-        }
-    }
-
-    /// <summary>
-    /// User-defined manual preamp gain in dB (-12 to +12 dB).
-    /// </summary>
-    public float ManualPreampDb
-    {
-        get => _manualPreampDb;
-        set
-        {
-            float clamped = Math.Clamp(value, -12.0f, 12.0f);
-            if (Math.Abs(_manualPreampDb - clamped) > 0.01f)
-            {
-                _manualPreampDb = clamped;
-                UpdateSnapshot();
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ManualPreampDb)));
-            }
-        }
-    }
-
-    /// <summary>
-    /// Automatically calculated headroom attenuation in dB based on composite frequency response.
-    /// </summary>
-    public float ComputedAutoPreampDb => _computedAutoPreampDb;
-
-    /// <summary>
-    /// Safety margin in dB added to auto-preamp attenuation (default 1.0 dB).
-    /// </summary>
-    public float SafetyMarginDb
-    {
-        get => _safetyMarginDb;
-        set
-        {
-            float clamped = Math.Clamp(value, 0.0f, 6.0f);
-            if (Math.Abs(_safetyMarginDb - clamped) > 0.01f)
-            {
-                _safetyMarginDb = clamped;
-                UpdateSnapshot();
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SafetyMarginDb)));
-            }
-        }
-    }
-
-    /// <summary>
-    /// Playback speed multiplier (0.25x to 3.0x; 1.0 = normal).
-    /// </summary>
-    public float PlaybackSpeed
-    {
-        get => _playbackSpeed;
-        set
-        {
-            float clamped = Math.Clamp(value, 0.25f, 3.0f);
-            if (Math.Abs(_playbackSpeed - clamped) > 0.001f)
-            {
-                _playbackSpeed = clamped;
-                _settingsService.Current.PlaybackSpeed = clamped;
-                UpdateSnapshot();
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PlaybackSpeed)));
-                Logger.Info($"Playback speed set to {clamped:0.00}x");
-            }
-        }
-    }
-
-    /// <summary>
-    /// Pitch offset in semitones (-12 to +12; 0 = original pitch).
-    /// Positive = higher pitch (agudo), negative = lower pitch (grave).
-    /// </summary>
-    public float PitchSemitones
-    {
-        get => _pitchSemitones;
-        set
-        {
-            float clamped = Math.Clamp(value, -12.0f, 12.0f);
-            if (Math.Abs(_pitchSemitones - clamped) > 0.01f)
-            {
-                _pitchSemitones = clamped;
-                _settingsService.Current.PlaybackPitchSemitones = clamped;
-                UpdateSnapshot();
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PitchSemitones)));
-                Logger.Info($"Pitch set to {clamped:+0.#;-0.#;0} semitones");
-            }
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private void LoadFromSettings()
-    {
-        _isEnabled = _settingsService.Current.EqualizerEnabled;
-        _activePresetName = _settingsService.Current.ActiveEqPresetName;
-        _playbackSpeed = Math.Clamp(_settingsService.Current.PlaybackSpeed, 0.25f, 3.0f);
-        _pitchSemitones = Math.Clamp(_settingsService.Current.PlaybackPitchSemitones, -12.0f, 12.0f);
-    }
-
-    private void InitDebounceTimer()
-    {
-        _debounceTimer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(250)
-        };
-        _debounceTimer.Tick += DebounceTimerOnTick;
-    }
 
     public AudioEffectsService(ISettingsService settingsService)
     {
@@ -310,6 +151,195 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private void LoadFromSettings()
+    {
+        _isEnabled = _settingsService.Current.EqualizerEnabled;
+        _activePresetName = _settingsService.Current.ActiveEqPresetName;
+        _playbackSpeed = Math.Clamp(_settingsService.Current.PlaybackSpeed, 0.25f, 3.0f);
+        _pitchSemitones = Math.Clamp(_settingsService.Current.PlaybackPitchSemitones, -12.0f, 12.0f);
+    }
+
+    private void InitDebounceTimer()
+    {
+        _debounceTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(250)
+        };
+        _debounceTimer.Tick += DebounceTimerOnTick;
+    }
+
+    #endregion
+
+    #region Equalizer Filter Calculation & BiQuad Bands State
+
+    /// <summary>
+    /// The 10 frequency bands of the equalizer (31Hz to 16kHz).
+    /// </summary>
+    public EqualizerBand[] Bands { get; }
+
+    /// <summary>
+    /// Available EQ presets.
+    /// </summary>
+    public List<EqualizerPreset> Presets { get; }
+
+    /// <summary>
+    /// Whether the equalizer processing is enabled.
+    /// </summary>
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set
+        {
+            if (_isEnabled != value)
+            {
+                _isEnabled = value;
+                _settingsService.Current.EqualizerEnabled = value;
+                UpdateSnapshot();
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
+                Logger.Info($"Equalizer {(value ? "enabled" : "disabled")}");
+                PersistCurrentGains();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Name of the currently active preset.
+    /// </summary>
+    public string ActivePresetName
+    {
+        get => _activePresetName;
+        set
+        {
+            if (_activePresetName != value)
+            {
+                _activePresetName = value;
+                _settingsService.Current.ActiveEqPresetName = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActivePresetName)));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The equalizer operates in half-decibel increments. Keeping the rule in the
+    /// model also repairs old persisted values that predate the slider snapping.
+    /// </summary>
+    internal static float NormalizeGain(float gain)
+    {
+        float clampedGain = Math.Clamp(gain, -12f, 12f);
+        return MathF.Round(clampedGain * 2f, MidpointRounding.AwayFromZero) / 2f;
+    }
+
+    #endregion
+
+    #region Auto-Preamp Headroom & Gain Normalization
+
+    /// <summary>
+    /// Mode for preamp attenuation (Auto calculation based on composite frequency response or Manual).
+    /// </summary>
+    public PreampMode PreampMode
+    {
+        get => _preampMode;
+        set
+        {
+            if (_preampMode != value)
+            {
+                _preampMode = value;
+                UpdateSnapshot();
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PreampMode)));
+            }
+        }
+    }
+
+    /// <summary>
+    /// User-defined manual preamp gain in dB (-12 to +12 dB).
+    /// </summary>
+    public float ManualPreampDb
+    {
+        get => _manualPreampDb;
+        set
+        {
+            float clamped = Math.Clamp(value, -12.0f, 12.0f);
+            if (Math.Abs(_manualPreampDb - clamped) > 0.01f)
+            {
+                _manualPreampDb = clamped;
+                UpdateSnapshot();
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ManualPreampDb)));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Automatically calculated headroom attenuation in dB based on composite frequency response.
+    /// </summary>
+    public float ComputedAutoPreampDb => _computedAutoPreampDb;
+
+    /// <summary>
+    /// Safety margin in dB added to auto-preamp attenuation (default 1.0 dB).
+    /// </summary>
+    public float SafetyMarginDb
+    {
+        get => _safetyMarginDb;
+        set
+        {
+            float clamped = Math.Clamp(value, 0.0f, 6.0f);
+            if (Math.Abs(_safetyMarginDb - clamped) > 0.01f)
+            {
+                _safetyMarginDb = clamped;
+                UpdateSnapshot();
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SafetyMarginDb)));
+            }
+        }
+    }
+
+    #endregion
+
+    #region Speed & Pitch Real-Time DSP Parameters
+
+    /// <summary>
+    /// Playback speed multiplier (0.25x to 3.0x; 1.0 = normal).
+    /// </summary>
+    public float PlaybackSpeed
+    {
+        get => _playbackSpeed;
+        set
+        {
+            float clamped = Math.Clamp(value, 0.25f, 3.0f);
+            if (Math.Abs(_playbackSpeed - clamped) > 0.001f)
+            {
+                _playbackSpeed = clamped;
+                _settingsService.Current.PlaybackSpeed = clamped;
+                UpdateSnapshot();
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PlaybackSpeed)));
+                Logger.Info($"Playback speed set to {clamped:0.00}x");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Pitch offset in semitones (-12 to +12; 0 = original pitch).
+    /// Positive = higher pitch (agudo), negative = lower pitch (grave).
+    /// </summary>
+    public float PitchSemitones
+    {
+        get => _pitchSemitones;
+        set
+        {
+            float clamped = Math.Clamp(value, -12.0f, 12.0f);
+            if (Math.Abs(_pitchSemitones - clamped) > 0.01f)
+            {
+                _pitchSemitones = clamped;
+                _settingsService.Current.PlaybackPitchSemitones = clamped;
+                UpdateSnapshot();
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PitchSemitones)));
+                Logger.Info($"Pitch set to {clamped:+0.#;-0.#;0} semitones");
+            }
+        }
+    }
+
+    #endregion
+
+    #region Immutable DSP Pipeline Configuration Snapshots
+
     /// <summary>
     /// Gets the current immutable audio pipeline configuration snapshot for lock-free audio processing.
     /// </summary>
@@ -354,11 +384,9 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
         };
     }
 
-    private void DebounceTimerOnTick(object? sender, EventArgs e)
-    {
-        _debounceTimer?.Stop();
-        PersistCurrentGains();
-    }
+    #endregion
+
+    #region Factory Preset Library & Custom Preset Persistence
 
     public void ApplyCustomPreset()
     {
@@ -439,6 +467,16 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
         PersistCurrentGains();
     }
 
+    private void DebounceTimerOnTick(object? sender, EventArgs e)
+    {
+        _debounceTimer?.Stop();
+        PersistCurrentGains();
+    }
+
+    #endregion
+
+    #region Parameter Reset & Flatline Operations
+
     /// <summary>
     /// Resets all audio effects (Equalizer to Flat, Speed to 1.0x, Pitch to 0 semitones).
     /// </summary>
@@ -483,15 +521,11 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
         _settingsService.Save();
     }
 
-    /// <summary>
-    /// The equalizer operates in half-decibel increments. Keeping the rule in the
-    /// model also repairs old persisted values that predate the slider snapping.
-    /// </summary>
-    internal static float NormalizeGain(float gain)
-    {
-        float clampedGain = Math.Clamp(gain, -12f, 12f);
-        return MathF.Round(clampedGain * 2f, MidpointRounding.AwayFromZero) / 2f;
-    }
+    #endregion
+
+    #region Resource Teardown & Settings Persistence Lifecycle
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>
     /// Disposes resources - unsubscribes from band PropertyChanged events to prevent memory leaks.
@@ -508,4 +542,6 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
             band.PropertyChanged -= OnBandPropertyChanged;
         }
     }
+
+    #endregion
 }

@@ -1,4 +1,3 @@
-using FluentFlyoutWPF.Views.Windows;
 using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models;
@@ -45,18 +44,15 @@ public class TaskbarWidgetViewModelTests
         var viewModel = CreateWidgetViewModel();
 
         viewModel.UpdatePlayback("Song", "Artist", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
-        viewModel.UpdateProgress(50, 100);
         viewModel.ClearPlayback();
 
         Assert.False(viewModel.HasMedia);
         Assert.Equal(string.Empty, viewModel.Title);
         Assert.Equal(string.Empty, viewModel.Artist);
         Assert.Equal(Visibility.Collapsed, viewModel.SongInfoVisibility);
-        Assert.Equal(Visibility.Collapsed, viewModel.ProgressVisibility);
         Assert.False(viewModel.CanPrevious);
         Assert.False(viewModel.CanPlayPause);
         Assert.False(viewModel.CanNext);
-        Assert.Equal(0, viewModel.ProgressRatio);
     }
 
     [Fact]
@@ -86,21 +82,6 @@ public class TaskbarWidgetViewModelTests
         Assert.Equal(0.5, viewModel.PlayPauseOpacity);
     }
 
-    [Theory]
-    [InlineData(50, 100, 0.5, Visibility.Visible)]
-    [InlineData(150, 100, 1.0, Visibility.Visible)]
-    [InlineData(-10, 100, 0.0, Visibility.Visible)]
-    [InlineData(10, 0, 0.0, Visibility.Collapsed)]
-    public void UpdateProgress_ClampsRatioAndVisibility(double current, double total, double expectedRatio, Visibility expectedVisibility)
-    {
-        var viewModel = CreateWidgetViewModel();
-
-        viewModel.UpdateProgress(current, total);
-
-        Assert.Equal(expectedRatio, viewModel.ProgressRatio, precision: 3);
-        Assert.Equal(expectedVisibility, viewModel.ProgressVisibility);
-    }
-
     private static TaskbarWidgetControlViewModel CreateWidgetViewModel(
         FakePlaybackService? playbackService = null,
         FakePlaybackSourceResolver? playbackSourceResolver = null,
@@ -115,7 +96,6 @@ public class TaskbarWidgetViewModelTests
             playbackSourceResolver,
             settingsService,
             new StrongReferenceMessenger(),
-            new TestUiScheduler(),
             new TestUiDispatcher(),
             new TestFlyoutAnimationService(),
             new TaskbarWidgetControlModel());
@@ -162,14 +142,153 @@ public class TaskbarVisualizerViewModelTests
 
         Assert.Equal(SettingsSection.TaskbarVisualizer, navigationService.LastSettingsSection);
     }
+}
 
-    private sealed class FakeNavigationService : IAppNavigationService
+internal sealed class FakeNavigationService : IAppNavigationService
+{
+    public SettingsSection? LastSettingsSection { get; private set; }
+    public void OpenSettings(SettingsSection section = SettingsSection.Home) => LastSettingsSection = section;
+    public void OpenEditTrack(TrackModel track, EditTrackMode mode = EditTrackMode.Full) { }
+    public void OpenEqualizer() { }
+    public void OpenLibraryManager() { }
+}
+
+[Collection("TaskbarViewModels")]
+public class TaskbarWindowViewModelTests
+{
+    private static TaskbarWindowViewModel CreateWindowViewModel(
+        FakeSettingsService? settingsService = null)
     {
-        public SettingsSection? LastSettingsSection { get; private set; }
-        public void OpenSettings(SettingsSection section = SettingsSection.Home) => LastSettingsSection = section;
-        public void OpenEditTrack(TrackModel track, EditTrackMode mode = EditTrackMode.Full) { }
-        public void OpenEqualizer() { }
-        public void OpenLibraryManager() { }
+        settingsService ??= new FakeSettingsService();
+        var widget = new TaskbarWidgetControlViewModel(
+            new FakePlaybackService(),
+            new FakePlaybackSourceResolver(),
+            settingsService,
+            new StrongReferenceMessenger(),
+            new TestUiDispatcher(),
+            new TestFlyoutAnimationService(),
+            new TaskbarWidgetControlModel());
+        var visualizer = new TaskbarVisualizerControlViewModel(
+            new FakeNavigationService(),
+            settingsService,
+            new StrongReferenceMessenger(),
+            new TaskbarVisualizerControlModel());
+
+        return new TaskbarWindowViewModel(
+            settingsService,
+            new FakeMonitorService(),
+            widget,
+            visualizer,
+            TimeProvider.System,
+            new StrongReferenceMessenger(),
+            new FluentFlyoutWPF.Models.WindowsModels.TaskbarWindowModel());
+    }
+
+    [Theory]
+    [InlineData(0, 180, 0.0, Visibility.Collapsed)]
+    [InlineData(90, 180, 0.5, Visibility.Visible)]
+    [InlineData(179, 180, 179.0 / 180.0, Visibility.Visible)]
+    [InlineData(180, 180, 1.0, Visibility.Visible)]
+    [InlineData(-1, 180, 0.0, Visibility.Collapsed)]
+    [InlineData(200, 180, 1.0, Visibility.Visible)]
+    [InlineData(90, 0, 0.0, Visibility.Collapsed)]
+    public void UpdateProgress_CalculatesExpectedRatioAndVisibility(
+        double currentSeconds,
+        double totalSeconds,
+        double expectedRatio,
+        Visibility expectedVisibility)
+    {
+        var windowVm = CreateWindowViewModel();
+
+        windowVm.UpdateProgress(currentSeconds, totalSeconds);
+
+        Assert.Equal(expectedRatio, windowVm.ProgressRatio, precision: 3);
+        Assert.Equal(expectedVisibility, windowVm.ProgressVisibility);
+    }
+
+    [Theory]
+    [InlineData(0, 180, 0.0, false)]
+    [InlineData(90, 180, 0.5, true)]
+    [InlineData(179, 180, 179.0 / 180.0, true)]
+    [InlineData(180, 180, 1.0, true)]
+    [InlineData(-1, 180, 0.0, false)]
+    [InlineData(200, 180, 1.0, true)]
+    [InlineData(90, 0, 0.0, false)]
+    public void CalculateProgress_ModelPureCalculation_MatchesContract(
+        double currentSeconds,
+        double totalSeconds,
+        double expectedRatio,
+        bool expectedVisible)
+    {
+        var state = FluentFlyoutWPF.Models.WindowsModels.TaskbarWindowModel.CalculateProgress(currentSeconds, totalSeconds);
+
+        Assert.Equal(expectedRatio, state.Ratio, precision: 3);
+        Assert.Equal(expectedVisible, state.IsVisible);
+    }
+
+    [Fact]
+    public void CalculateLayout_WithVisualizer_ProducesUnifiedGroupBounds()
+    {
+        var settingsService = new FakeSettingsService
+        {
+            Current =
+            {
+                TaskbarWidgetEnabled = true,
+                TaskbarVisualizerEnabled = true,
+                TaskbarVisualizerPosition = 1, // Right
+                TaskbarWidgetPosition = 2, // Right
+                TaskbarWidgetPadding = false
+            }
+        };
+
+        var widget = new TaskbarWidgetControlViewModel(
+            new FakePlaybackService(),
+            new FakePlaybackSourceResolver(),
+            settingsService,
+            new StrongReferenceMessenger(),
+            new TestUiDispatcher(),
+            new TestFlyoutAnimationService(),
+            new TaskbarWidgetControlModel());
+        var visualizer = new TaskbarVisualizerControlViewModel(
+            new FakeNavigationService(),
+            settingsService,
+            new StrongReferenceMessenger(),
+            new TaskbarVisualizerControlModel());
+
+        var windowVm = new TaskbarWindowViewModel(
+            settingsService,
+            new FakeMonitorService(),
+            widget,
+            visualizer,
+            TimeProvider.System,
+            new StrongReferenceMessenger(),
+            new FluentFlyoutWPF.Models.WindowsModels.TaskbarWindowModel());
+
+        var plan = windowVm.CalculateLayout(new FluentFlyoutWPF.Models.WindowsModels.TaskbarLayoutInput(
+            1920,
+            40,
+            1.0,
+            100,
+            40,
+            84,
+            40,
+            null,
+            null));
+
+        Assert.False(plan.WidgetBounds.IsEmpty);
+        Assert.False(plan.VisualizerBounds.IsEmpty);
+        Assert.True(plan.VisualizerBounds.Left > plan.WidgetBounds.Left);
+
+        var union = plan.WidgetBounds.Union(plan.VisualizerBounds);
+        Assert.Equal(plan.WidgetBounds.Left, union.Left);
+        Assert.Equal(plan.VisualizerBounds.Right, union.Right);
+        Assert.Equal(100 + 4 + 84, union.Width);
+    }
+
+    private sealed class FakeMonitorService : IMonitorService
+    {
+        public IReadOnlyList<MonitorOption> GetMonitorOptions() => [];
+        public IReadOnlyList<FluentFlyoutWPF.Helpers.Utils.MonitorUtil.MonitorInfo> GetMonitors() => [];
     }
 }
 

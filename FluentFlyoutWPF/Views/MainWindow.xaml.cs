@@ -1,17 +1,24 @@
-using System.Windows;
 using FluentFlyoutWPF.Behaviors;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Helpers;
-using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.ViewModels;
 using MicaWPF.Controls;
 using MicaWPF.Core.Extensions;
+using System.Windows;
 
 namespace FluentFlyoutWPF;
 
+#region Main Window View
+
 public partial class MainWindow : MicaWindow
 {
+    #region View Model Accessor
+
     public MainWindowViewModel ViewModel { get; }
+
+    #endregion
+
+    #region Constructor & Window Initialization
 
     public MainWindow(
         MainWindowViewModel viewModel,
@@ -33,8 +40,18 @@ public partial class MainWindow : MicaWindow
         Loaded += (_, _) => this.EnableBackdrop();
     }
 
-    private void SongTitle_SizeChanged(object sender, SizeChangedEventArgs e)
+    #endregion
+
+    #region Visual State & Sizing Events
+
+    private void SongTitle_SizeChanged(
+        object sender,
+        SizeChangedEventArgs e)
     {
         ViewModel.UpdateTitleActualHeight(e.NewSize.Height);
     }
+
+    #endregion
 }
+
+#endregion

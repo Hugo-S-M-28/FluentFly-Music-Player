@@ -7,9 +7,15 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class AlchemyFrameScheduler : IAlchemyFrameScheduler, IDisposable
 {
+    #region Frame Rate Throttle State & Gate Infrastructure
+
     private static readonly TimeSpan GateCancellationPollInterval =
         TimeSpan.FromMilliseconds(16);
     private readonly SemaphoreSlim _gate;
+
+    #endregion
+
+    #region Scheduler Initialization & Gate Access
 
     public AlchemyFrameScheduler()
         : this(1)
@@ -22,6 +28,10 @@ public sealed class AlchemyFrameScheduler : IAlchemyFrameScheduler, IDisposable
     }
 
     internal SemaphoreSlim GateForTests => _gate;
+
+    #endregion
+
+    #region Render Scheduling Pipeline
 
     public async Task<AlchemyFrameResult?> RenderAsync(
         AlchemyFrameRequest request,
@@ -50,6 +60,10 @@ public sealed class AlchemyFrameScheduler : IAlchemyFrameScheduler, IDisposable
             _gate.Release();
         }
     }
+
+    #endregion
+
+    #region Core Fractal Processing & Memory Pooling
 
     private static AlchemyFrameResult? RenderCore(
         AlchemyFrameRequest request,
@@ -144,5 +158,11 @@ public sealed class AlchemyFrameScheduler : IAlchemyFrameScheduler, IDisposable
         }
     }
 
+    #endregion
+
+    #region Resource Cleanup & Gate Teardown
+
     public void Dispose() => _gate.Dispose();
+
+    #endregion
 }

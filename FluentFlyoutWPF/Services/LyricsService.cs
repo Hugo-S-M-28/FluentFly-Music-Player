@@ -12,6 +12,8 @@ using FluentFlyoutWPF.Models;
 
 namespace FluentFlyoutWPF.Services;
 
+#region Lyric Word & Line Models
+
 public readonly struct LyricWord : IEquatable<LyricWord>
 {
     public TimeSpan Time { get; init; }
@@ -41,12 +43,18 @@ public sealed partial class LyricLine : ObservableObject
     private bool isActive;
 }
 
+#endregion
+
 public class LyricsService : ILyricsContentService
 {
+    #region Synchronized LRC Parsing Patterns & State
+
     private static readonly Regex TimestampRegex = new(@"\[(?<time>\d{1,3}:\d{2}(?:[:\.]\d{1,3})?)\]", RegexOptions.Compiled);
     private static readonly Regex WordTimestampRegex = new(@"<(?<time>\d{1,3}:\d{2}(?:[:\.]\d{1,3})?)>(?<text>[^<]*)", RegexOptions.Compiled);
 
-    #region ILyricsContentService Implementation
+    #endregion
+
+    #region Lyric Text Loading & Tag Extraction (Synchronous / Async)
 
     public string LoadTextFile(string path) => File.ReadAllText(path, Encoding.UTF8);
 
@@ -109,7 +117,7 @@ public class LyricsService : ILyricsContentService
 
     #endregion
 
-    #region LRC Parsing Methods
+    #region LRC Parsing Methods & Time Helpers
 
     public static bool TryParseLrcTimeSpan(string timeString, out TimeSpan timeSpan)
     {
@@ -222,6 +230,10 @@ public class LyricsService : ILyricsContentService
 
         return lyrics.OrderBy(l => l.Time).ToList();
     }
+
+    #endregion
+
+    #region File System LRC Search
 
     public string? FindLrcFile(string audioFilePath)
     {

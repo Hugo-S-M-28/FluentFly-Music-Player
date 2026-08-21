@@ -11,12 +11,8 @@ namespace FluentFlyoutWPF.Services;
 
 public class SmtcService : IDisposable
 {
-    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private SystemMediaTransportControls? _smtc;
-    private bool _initialized;
-    private bool _isDisposed;
+    #region WinRT Activation P/Invoke & Interop
 
-    // ── WinRT activation P/Invoke ──────────────────────────────────────────────
     // WindowsRuntimeMarshal was removed in .NET 5+; use combase.dll directly.
     // RoGetActivationFactory with IID_ISystemMediaTransportControlsInterop returns
     // a factory pointer whose vtable we can call directly via unsafe code.
@@ -78,19 +74,32 @@ public class SmtcService : IDisposable
         }
     }
 
-    // ── Service members ────────────────────────────────────────────────────────
+    #endregion
+
+    #region SMTC Controller State & Interop Dependencies
+
+    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    private SystemMediaTransportControls? _smtc;
+    private bool _initialized;
+    private bool _isDisposed;
 
     public event EventHandler? PlayRequested;
     public event EventHandler? PauseRequested;
     public event EventHandler? NextRequested;
     public event EventHandler? PreviousRequested;
     public event EventHandler<TimeSpan>? PositionChangeRequested;
+    public event EventHandler<bool>? ShuffleChangeRequested;
+    public event EventHandler<MediaPlaybackAutoRepeatMode>? RepeatModeChangeRequested;
 
     public SmtcService()
     {
         // SMTC initialization is deferred: it must be invoked explicitly with a valid
         // HWND via Initialize(IntPtr hwnd) once the main window has been shown.
     }
+
+    #endregion
+
+    #region SMTC Window Initialization & Handlers
 
     /// <summary>
     /// Initializes the System Media Transport Controls and associates them with the
@@ -143,10 +152,6 @@ public class SmtcService : IDisposable
         }
     }
 
-
-    public event EventHandler<bool>? ShuffleChangeRequested;
-    public event EventHandler<MediaPlaybackAutoRepeatMode>? RepeatModeChangeRequested;
-
     private void Smtc_ShuffleEnabledChangeRequested(SystemMediaTransportControls sender, ShuffleEnabledChangeRequestedEventArgs args)
     {
         ShuffleChangeRequested?.Invoke(this, args.RequestedShuffleEnabled);
@@ -181,13 +186,9 @@ public class SmtcService : IDisposable
         }
     }
 
-    public void UpdatePlaybackStatus(bool isPlaying)
-    {
-        if (_smtc != null)
-        {
-            _smtc.PlaybackStatus = isPlaying ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused;
-        }
-    }
+    #endregion
+
+    #region Media Metadata & Timeline Updating
 
     public async Task UpdateMetadataAsync(TrackModel? track, TimeSpan currentPosition, TimeSpan totalDuration)
     {
@@ -257,12 +258,28 @@ public class SmtcService : IDisposable
         catch { /* SMTC updates can be finicky */ }
     }
 
+    #endregion
+
+    #region Playback State & Mode Updating
+
+    public void UpdatePlaybackStatus(bool isPlaying)
+    {
+        if (_smtc != null)
+        {
+            _smtc.PlaybackStatus = isPlaying ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused;
+        }
+    }
+
     public void UpdateShuffleRepeat(bool isShuffle, MediaPlaybackAutoRepeatMode repeatMode)
     {
         if (_smtc == null) return;
         _smtc.ShuffleEnabled = isShuffle;
         _smtc.AutoRepeatMode = repeatMode;
     }
+
+    #endregion
+
+    #region Resource Cleanup & SMTC Controller Teardown
 
     public void Dispose()
     {
@@ -288,4 +305,6 @@ public class SmtcService : IDisposable
 
         GC.SuppressFinalize(this);
     }
+
+    #endregion
 }

@@ -8,6 +8,8 @@ namespace FluentFlyoutWPF.Behaviors;
 
 public static class SeekBarBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty BeginCommandProperty =
         DependencyProperty.RegisterAttached(
             "BeginCommand",
@@ -61,6 +63,10 @@ public static class SeekBarBehavior
     public static void SetCommitCommand(DependencyObject obj, ICommand? value) =>
         obj.SetValue(CommitCommandProperty, value);
 
+    #endregion
+
+    #region Slider Visual Lifecycle & Input Hooking
+
     private static void OnCommandChanged(
         DependencyObject d,
         DependencyPropertyChangedEventArgs e)
@@ -75,6 +81,10 @@ public static class SeekBarBehavior
         slider.PreviewMouseLeftButtonUp += OnPointerUp;
         slider.ValueChanged += OnValueChanged;
     }
+
+    #endregion
+
+    #region Pointer Gesture Handling & Value Seeking
 
     private static void OnPointerDown(object sender, MouseButtonEventArgs e)
     {
@@ -129,4 +139,6 @@ public static class SeekBarBehavior
             command.Execute(parameter);
         }
     }
+
+    #endregion
 }

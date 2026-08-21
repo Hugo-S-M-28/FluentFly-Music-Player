@@ -9,6 +9,8 @@ using FluentFlyoutWPF.Helpers.Utils;
 
 namespace FluentFlyoutWPF.Services;
 
+#region SystemShellService (Explorer & URL)
+
 public class SystemShellService : ISystemShellService
 {
     public void RevealInFileExplorer(string filePath)
@@ -44,6 +46,10 @@ public class SystemShellService : ISystemShellService
         }
     }
 }
+
+#endregion
+
+#region AppShellService (Settings, Logs, Startup, Restart)
 
 public class AppShellService : IAppShellService
 {
@@ -118,3 +124,5 @@ public class AppShellService : IAppShellService
         });
     }
 }
+
+#endregion

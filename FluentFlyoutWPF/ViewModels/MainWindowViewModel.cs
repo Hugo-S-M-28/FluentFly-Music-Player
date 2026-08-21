@@ -1,15 +1,6 @@
 // Copyright © 2024-2026 The FluentFlyout Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Helpers;
-using FluentFlyoutWPF.Helpers.Utils;
-using FluentFlyoutWPF.Models.Messages;
-using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Contracts;
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -17,11 +8,22 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Helpers;
+using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.Messages;
+using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.ViewModels;
 
 public partial class MainWindowViewModel : ObservableObject, IDisposable
 {
+    #region Root ViewModel Dependencies & Initialization Lifecycle
+
     private readonly IPlaybackService _playbackService;
     private readonly ISettingsService _settingsService;
     private readonly IAppShellService _appShellService;
@@ -55,23 +57,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         RefreshLayoutState();
     }
 
-    [ObservableProperty]
-    private string mediaIdText = string.Empty;
+    #endregion
 
-    [ObservableProperty]
-    private ImageSource? mediaIdIcon;
-
-    [ObservableProperty]
-    private bool isMediaIdVisible;
-
-    [ObservableProperty]
-    private bool isSeekingFromShell;
-
-    [ObservableProperty]
-    private bool mediaSessionSupportsSeekbar;
-
-    [ObservableProperty]
-    private bool isInternalPlayerActive;
+    #region Layout State Management
 
     private double _actualTitleHeight = 18;
 
@@ -138,27 +126,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         return LayoutState;
     }
 
+    #endregion
 
-    partial void OnMediaSessionSupportsSeekbarChanged(bool value) =>
-        RefreshLayoutState();
-
-    partial void OnIsInternalPlayerActiveChanged(bool value) =>
-        RefreshLayoutState();
-
-
-    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(UserSettings.CompactLayout) or
-            nameof(UserSettings.RepeatEnabled) or
-            nameof(UserSettings.ShuffleEnabled) or
-            nameof(UserSettings.PlayerInfoEnabled) or
-            nameof(UserSettings.CenterTitleArtist) or
-            nameof(UserSettings.SeekbarEnabled) or
-            nameof(UserSettings.MediaFlyoutAlwaysDisplay))
-        {
-            RefreshLayoutState();
-        }
-    }
+    #region Playback Transport Commands
 
     [RelayCommand]
     private async Task PlayPause()
@@ -269,62 +239,24 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
-    private void CloseFlyout()
-    {
-        _messenger.Send(new ShowMediaFlyoutMessage(toggleMode: true));
-    }
+    #endregion
 
-    [RelayCommand]
-    private void OpenSettings()
-    {
-        _appShellService.OpenSettings();
-    }
+    #region Seekbar & Shell Interaction
 
-    [RelayCommand]
-    private void OpenLogsFolder()
-    {
-        _appShellService.OpenLogsFolder();
-    }
+    [ObservableProperty]
+    private bool isSeekingFromShell;
 
-    [RelayCommand]
-    private void QuitApplication()
-    {
-        _messenger.Send(new RequestApplicationShutdownMessage());
-    }
+    [ObservableProperty]
+    private bool mediaSessionSupportsSeekbar;
 
-    public void NotifyAccentColorChanged() =>
-        _messenger.Send(new UpdateAccentColorMessage());
+    [ObservableProperty]
+    private bool isInternalPlayerActive;
 
-    public void UpdateCloseButtonVisibility(bool alwaysDisplay, bool compactLayout)
-    {
-        Settings.MediaFlyoutAlwaysDisplay = alwaysDisplay;
-        Settings.CompactLayout = compactLayout;
+    partial void OnMediaSessionSupportsSeekbarChanged(bool value) =>
         RefreshLayoutState();
-    }
 
-    public void UpdateSeekbarVisibility(bool isVisible)
-    {
-        MediaSessionSupportsSeekbar = isVisible;
-        Settings.SeekbarEnabled = isVisible;
+    partial void OnIsInternalPlayerActiveChanged(bool value) =>
         RefreshLayoutState();
-    }
-
-
-
-    public void SetMediaIdentity(string text, ImageSource? icon)
-    {
-        MediaIdText = text;
-        MediaIdIcon = icon;
-        IsMediaIdVisible = true;
-    }
-
-    public void ClearMediaIdentity()
-    {
-        MediaIdText = string.Empty;
-        MediaIdIcon = null;
-        IsMediaIdVisible = false;
-    }
 
     [RelayCommand]
     public void BeginSeekFromShell()
@@ -376,6 +308,75 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         IsSeekingFromShell = false;
     }
 
+    public void UpdateSeekbarVisibility(bool isVisible)
+    {
+        MediaSessionSupportsSeekbar = isVisible;
+        Settings.SeekbarEnabled = isVisible;
+        RefreshLayoutState();
+    }
+
+    #endregion
+
+    #region Media Identity & Source Display
+
+    [ObservableProperty]
+    private string mediaIdText = string.Empty;
+
+    [ObservableProperty]
+    private ImageSource? mediaIdIcon;
+
+    [ObservableProperty]
+    private bool isMediaIdVisible;
+
+    public void SetMediaIdentity(string text, ImageSource? icon)
+    {
+        MediaIdText = text;
+        MediaIdIcon = icon;
+        IsMediaIdVisible = true;
+    }
+
+    public void ClearMediaIdentity()
+    {
+        MediaIdText = string.Empty;
+        MediaIdIcon = null;
+        IsMediaIdVisible = false;
+    }
+
+    #endregion
+
+    #region Application Control Commands
+
+    [RelayCommand]
+    private void CloseFlyout()
+    {
+        _messenger.Send(new ShowMediaFlyoutMessage(toggleMode: true));
+    }
+
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        _appShellService.OpenSettings();
+    }
+
+    [RelayCommand]
+    private void OpenLogsFolder()
+    {
+        _appShellService.OpenLogsFolder();
+    }
+
+    [RelayCommand]
+    private void QuitApplication()
+    {
+        _messenger.Send(new RequestApplicationShutdownMessage());
+    }
+
+    #endregion
+
+    #region Theme & Accent Color Integration
+
+    public void NotifyAccentColorChanged() =>
+        _messenger.Send(new UpdateAccentColorMessage());
+
     public SolidColorBrush? GetSavedAccentBrush()
     {
         return AccentColorState.AlbumArtAccentBrush;
@@ -390,6 +391,35 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         return _artworkAnalysisService.GetCurrentDominantColors(1).FirstOrDefault();
     }
+
+    #endregion
+
+    #region Settings & Layout Sync Handlers
+
+    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(UserSettings.CompactLayout) or
+            nameof(UserSettings.RepeatEnabled) or
+            nameof(UserSettings.ShuffleEnabled) or
+            nameof(UserSettings.PlayerInfoEnabled) or
+            nameof(UserSettings.CenterTitleArtist) or
+            nameof(UserSettings.SeekbarEnabled) or
+            nameof(UserSettings.MediaFlyoutAlwaysDisplay))
+        {
+            RefreshLayoutState();
+        }
+    }
+
+    public void UpdateCloseButtonVisibility(bool alwaysDisplay, bool compactLayout)
+    {
+        Settings.MediaFlyoutAlwaysDisplay = alwaysDisplay;
+        Settings.CompactLayout = compactLayout;
+        RefreshLayoutState();
+    }
+
+    #endregion
+
+    #region Localization & Updates
 
     public void ApplyLocalization()
     {
@@ -418,9 +448,15 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    #endregion
+
+    #region Resource Cleanup & ViewModel Teardown
+
     public void Dispose()
     {
         Settings.PropertyChanged -= OnSettingsPropertyChanged;
         GC.SuppressFinalize(this);
     }
+
+    #endregion
 }

@@ -5,14 +5,23 @@ using System.Windows;
 
 namespace FluentFlyoutWPF.Views.Windows;
 
+#region Next Up Window View
+
 /// <summary>
 /// Interaction logic for NextUpWindow.xaml
 /// </summary>
 public partial class NextUpWindow : MicaWindow
 {
+    #region View Model Accessor
+
     public NextUpWindowViewModel ViewModel { get; }
 
-    public NextUpWindow(NextUpWindowViewModel viewModel)
+    #endregion
+
+    #region Constructor & Window Initialization
+
+    public NextUpWindow(
+        NextUpWindowViewModel viewModel)
     {
         ViewModel = viewModel;
         DataContext = ViewModel;
@@ -24,4 +33,8 @@ public partial class NextUpWindow : MicaWindow
         WindowHelper.SetTopmost(this);
         CustomWindowChrome.CaptionHeight = 0;
     }
+
+    #endregion
 }
+
+#endregion

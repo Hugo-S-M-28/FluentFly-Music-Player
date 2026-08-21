@@ -6,6 +6,8 @@ using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.Diagnostics;
 
+#region Performance Measurement Record Definition
+
 public sealed record PerformanceMeasurement(
     string Scenario,
     int Iteration,
@@ -27,6 +29,10 @@ public sealed record PerformanceMeasurement(
     int ThreadsAfter,
     int TransientWindowCycles,
     long RetentionTrendBytes);
+
+#endregion
+
+#region Diagnostics Scenarios, Configuration & Fields
 
 /// <summary>
 /// Opt-in measurement attached to real application lifecycle events. Enable it with
@@ -65,6 +71,10 @@ public sealed class PerformanceMeasurementSession : IDisposable
 
     public bool IsEnabled => !string.IsNullOrWhiteSpace(_outputPath) &&
         _scenario is StartupScenario or IdleScenario or TransientWindowsScenario or PlaybackScenario;
+
+    #endregion
+
+    #region Scenario State Transition Triggers & Hooks
 
     public void MarkStartupStable()
     {
@@ -129,6 +139,10 @@ public sealed class PerformanceMeasurementSession : IDisposable
         Complete();
     }
 
+    #endregion
+
+    #region Metric Sampling, Process Snapshot & Baseline Capture
+
     private void CaptureBaseline()
     {
         Collect();
@@ -142,6 +156,20 @@ public sealed class PerformanceMeasurementSession : IDisposable
         _handlesBefore = _process.HandleCount;
         _threadsBefore = _process.Threads.Count;
     }
+
+    private static int ParseIteration(string? value) =>
+        int.TryParse(value, out int parsed) && parsed > 0 ? parsed : 1;
+
+    private static void Collect()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+
+    #endregion
+
+    #region JSON Artifact Serialization & Resource Cleanup
 
     private void Complete()
     {
@@ -183,16 +211,6 @@ public sealed class PerformanceMeasurementSession : IDisposable
         File.AppendAllText(fullPath, json + Environment.NewLine);
     }
 
-    private static int ParseIteration(string? value) =>
-        int.TryParse(value, out int parsed) && parsed > 0 ? parsed : 1;
-
-    private static void Collect()
-    {
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-    }
-
     public void Dispose()
     {
         if (_playbackService is not null)
@@ -202,4 +220,6 @@ public sealed class PerformanceMeasurementSession : IDisposable
         }
         _process.Dispose();
     }
+
+    #endregion
 }

@@ -6,16 +6,18 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
-using FluentFlyoutWPF.Contracts;
 
 namespace FluentFlyoutWPF.Services;
 
 public class LibraryService : ILibraryService, IDisposable
 {
+    #region Service Dependencies, Internal State & Initialization Lifecycle
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly ISettingsService _settingsService;
     private readonly Lazy<IPlaybackService> _playbackService;
@@ -31,55 +33,11 @@ public class LibraryService : ILibraryService, IDisposable
     private readonly List<PendingLibraryChange> _pendingChanges = new();
     private readonly object _pendingChangesLock = new();
 
-    public LibraryService(
-        ISettingsService settingsService,
-        Lazy<IPlaybackService> playbackService,
-        IMediaArtworkService artworkService)
-    {
-        _settingsService = settingsService;
-        _playbackService = playbackService;
-        _artworkService = artworkService;
-    }
-
-    public BulkObservableCollection<TrackModel> Tracks { get; } = new();
-    public BulkObservableCollection<LibraryAlbum> Albums { get; } = new();
-    public BulkObservableCollection<LibraryArtist> Artists { get; } = new();
-
-    IReadOnlyList<TrackModel> ILibraryService.Tracks => Tracks;
-    IReadOnlyList<LibraryAlbum> ILibraryService.Albums => Albums;
-    IReadOnlyList<LibraryArtist> ILibraryService.Artists => Artists;
-
-    public BitmapImage? GetAlbumArt(TrackModel? track, int decodeWidth = 0)
-    {
-        if (track == null) return null;
-        if (!string.IsNullOrEmpty(track.AlbumArtPath) && File.Exists(track.AlbumArtPath))
-        {
-            try
-            {
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.UriSource = new Uri(track.AlbumArtPath, UriKind.Absolute);
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                if (decodeWidth > 0) bitmap.DecodePixelWidth = decodeWidth;
-                bitmap.EndInit();
-                bitmap.Freeze();
-                return bitmap;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    public event EventHandler<TrackModel>? TrackMetadataUpdated;
-    public event EventHandler<TrackModel>? TrackLyricsUpdated;
-    public event EventHandler<TrackModel>? TrackPlayCountUpdated;
     private readonly HashSet<string> _supportedExtensionsSet = new(
         AudioReaderFactory.GetSupportedExtensions().Select(ext => ext.ToLowerInvariant()),
         StringComparer.OrdinalIgnoreCase
     );
+
     private static string ArtCachePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FluentFlyout", "ArtCache");
 
     private static string LibraryFilePath => Path.Combine(
@@ -99,6 +57,36 @@ public class LibraryService : ILibraryService, IDisposable
 
     private sealed record PendingLibraryChange(PendingLibraryChangeKind Kind, string Path, string? OldPath = null);
 
+    public LibraryService(
+        ISettingsService settingsService,
+        Lazy<IPlaybackService> playbackService,
+        IMediaArtworkService artworkService)
+    {
+        _settingsService = settingsService;
+        _playbackService = playbackService;
+        _artworkService = artworkService;
+    }
+
+    #endregion
+
+    #region Observable Library Collections & Metadata Events
+
+    public BulkObservableCollection<TrackModel> Tracks { get; } = new();
+    public BulkObservableCollection<LibraryAlbum> Albums { get; } = new();
+    public BulkObservableCollection<LibraryArtist> Artists { get; } = new();
+
+    IReadOnlyList<TrackModel> ILibraryService.Tracks => Tracks;
+    IReadOnlyList<LibraryAlbum> ILibraryService.Albums => Albums;
+    IReadOnlyList<LibraryArtist> ILibraryService.Artists => Artists;
+
+    public event EventHandler<TrackModel>? TrackMetadataUpdated;
+    public event EventHandler<TrackModel>? TrackLyricsUpdated;
+    public event EventHandler<TrackModel>? TrackPlayCountUpdated;
+
+    #endregion
+
+    #region Asynchronous File System Scanner & Library Indexing
+
     public async Task InitializeAsync()
     {
         if (!Directory.Exists(ArtCachePath)) Directory.CreateDirectory(ArtCachePath);
@@ -114,283 +102,6 @@ public class LibraryService : ILibraryService, IDisposable
         {
             await ScanLibraryAsync();
         });
-    }
-
-    private void SetupWatchers()
-    {
-        foreach (var watcher in _watchers)
-        {
-            watcher.Dispose();
-        }
-        _watchers.Clear();
-
-        var folders = _settingsService.Current.MusicLibraryFolders;
-        if (folders == null) return;
-
-        foreach (var folder in folders)
-        {
-            if (!EnvironmentPathResolver.TryResolve(folder, out string resolvedFolder) ||
-                !Directory.Exists(resolvedFolder))
-            {
-                continue;
-            }
-
-            try
-            {
-                var watcher = new FileSystemWatcher(resolvedFolder)
-                {
-                    IncludeSubdirectories = true,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.CreationTime,
-                    EnableRaisingEvents = true
-                };
-
-                watcher.Created += OnFileChanged;
-                watcher.Changed += OnFileChanged;
-                watcher.Deleted += OnFileChanged;
-                watcher.Renamed += OnFileChanged;
-
-                _watchers.Add(watcher);
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn(ex, $"Failed to setup watcher for {folder}");
-            }
-        }
-    }
-
-    private void OnFileChanged(object sender, FileSystemEventArgs e)
-    {
-        if (e is RenamedEventArgs renamedEventArgs)
-        {
-            QueueLibraryChange(new PendingLibraryChange(PendingLibraryChangeKind.Rename, renamedEventArgs.FullPath, renamedEventArgs.OldFullPath));
-            return;
-        }
-
-        var kind = e.ChangeType == WatcherChangeTypes.Deleted
-            ? PendingLibraryChangeKind.Remove
-            : PendingLibraryChangeKind.Upsert;
-
-        QueueLibraryChange(new PendingLibraryChange(kind, e.FullPath));
-    }
-
-    private void QueueLibraryChange(PendingLibraryChange change)
-    {
-        lock (_watcherLock)
-        {
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            _debounceCts = new CancellationTokenSource();
-            var token = _debounceCts.Token;
-            lock (_pendingChangesLock)
-            {
-                _pendingChanges.Add(change);
-            }
-
-            _ = DebouncePendingChangesAsync(token);
-        }
-    }
-
-    private async Task DebouncePendingChangesAsync(CancellationToken token)
-    {
-        try
-        {
-            if (!await WaitForDebounceAsync(TimeSpan.FromSeconds(2), token).ConfigureAwait(false))
-            {
-                return;
-            }
-
-            await ProcessPendingChangesAsync().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Error processing pending library changes");
-        }
-    }
-
-    internal static async Task<bool> WaitForDebounceAsync(
-        TimeSpan delay,
-        CancellationToken token)
-    {
-        if (token.IsCancellationRequested)
-        {
-            return false;
-        }
-
-        Task delayTask = Task.Delay(delay);
-        var cancellationSignal = new TaskCompletionSource<bool>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        using CancellationTokenRegistration registration = token.Register(
-            static state => ((TaskCompletionSource<bool>)state!).TrySetResult(true),
-            cancellationSignal);
-
-        Task completedTask = await Task.WhenAny(
-            delayTask,
-            cancellationSignal.Task).ConfigureAwait(false);
-        return ReferenceEquals(completedTask, delayTask) && !token.IsCancellationRequested;
-    }
-
-    private async Task LoadLibraryAsync()
-    {
-        try
-        {
-            if (File.Exists(LibraryFilePath))
-            {
-                var json = await File.ReadAllTextAsync(LibraryFilePath);
-                var tracks = await Task.Run(() =>
-                {
-                    var list = System.Text.Json.JsonSerializer.Deserialize<List<TrackModel>>(json);
-                    if (list != null)
-                    {
-                        foreach (var track in list)
-                        {
-                            track.RefreshSearchIndex();
-                        }
-                    }
-                    return list;
-                });
-
-                if (tracks != null)
-                {
-                    // Load tracks in a single batch to minimize UI thread overhead
-                    await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                    {
-                        Tracks.ReplaceAll(tracks);
-                    });
-                    RebuildTrackIndex();
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to load music library.");
-        }
-    }
-
-    public async Task SaveLibraryAsync()
-    {
-        try
-        {
-            var directory = Path.GetDirectoryName(LibraryFilePath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            List<TrackModel> snapshot;
-            var dispatcher = System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher != null && !dispatcher.CheckAccess())
-            {
-                snapshot = await dispatcher.InvokeAsync(() => Tracks.ToList());
-            }
-            else
-            {
-                snapshot = Tracks.ToList();
-            }
-
-            var options = new System.Text.Json.JsonSerializerOptions
-            {
-                WriteIndented = false,
-                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
-            };
-            var json = System.Text.Json.JsonSerializer.Serialize(snapshot, options);
-            var tempPath = LibraryFilePath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, json);
-            File.Move(tempPath, LibraryFilePath, overwrite: true);
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(ex, "Failed to save music library.");
-        }
-    }
-
-    public void RecordPlayback(TrackModel track)
-    {
-        ArgumentNullException.ThrowIfNull(track);
-
-        TrackModel libraryTrack = _trackIndex.TryGetValue(track.FilePath, out TrackModel? indexedTrack)
-            ? indexedTrack
-            : track;
-
-        libraryTrack.PlayCount++;
-        if (!ReferenceEquals(libraryTrack, track))
-        {
-            track.PlayCount = libraryTrack.PlayCount;
-        }
-
-        ScheduleLibrarySave();
-        TrackPlayCountUpdated?.Invoke(this, libraryTrack);
-    }
-
-    private List<string> GetNormalizedExclusions()
-    {
-        var exclusions = _settingsService.Current.ExcludedLibraryPaths;
-        if (exclusions == null || exclusions.Count == 0) return new List<string>();
-
-        var list = new List<string>();
-        foreach (var exclusion in exclusions)
-        {
-            if (EnvironmentPathResolver.TryResolve(exclusion, out string resolvedPath))
-            {
-                list.Add(resolvedPath.Replace('\\', '/'));
-            }
-            else
-            {
-                Logger.Warn($"Failed to normalize exclusion path: {exclusion}");
-            }
-        }
-        return list;
-    }
-
-    private List<string> GetNormalizedMonitoredFolders()
-    {
-        var folders = _settingsService.Current.MusicLibraryFolders;
-        if (folders == null || folders.Count == 0) return new List<string>();
-
-        var list = new List<string>();
-        foreach (var folder in folders)
-        {
-            if (EnvironmentPathResolver.TryResolve(folder, out string resolvedPath))
-            {
-                list.Add(resolvedPath.Replace('\\', '/'));
-            }
-            else
-            {
-                Logger.Warn($"Failed to normalize monitored folder: {folder}");
-            }
-        }
-        return list;
-    }
-
-    private bool IsPathExcluded(string path, List<string> normalizedExclusions)
-    {
-        if (normalizedExclusions == null || normalizedExclusions.Count == 0) return false;
-
-        string normalizedPath = path.Replace('\\', '/');
-        foreach (var exclusion in normalizedExclusions)
-        {
-            if (normalizedPath.Equals(exclusion, StringComparison.OrdinalIgnoreCase) ||
-                normalizedPath.StartsWith(exclusion + "/", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private bool IsInMonitoredFolders(string path, List<string> normalizedFolders)
-    {
-        if (normalizedFolders == null || normalizedFolders.Count == 0) return false;
-
-        string normalizedPath = path.Replace('\\', '/');
-        foreach (var folder in normalizedFolders)
-        {
-            if (normalizedPath.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase) ||
-                normalizedPath.Equals(folder, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 
     public async Task ScanLibraryAsync()
@@ -521,6 +232,251 @@ public class LibraryService : ILibraryService, IDisposable
         }
     }
 
+    #endregion
+
+    #region File System Watchers, Debounced Queue & Real-Time Sync
+
+    private void SetupWatchers()
+    {
+        foreach (var watcher in _watchers)
+        {
+            watcher.Dispose();
+        }
+        _watchers.Clear();
+
+        var folders = _settingsService.Current.MusicLibraryFolders;
+        if (folders == null) return;
+
+        foreach (var folder in folders)
+        {
+            if (!EnvironmentPathResolver.TryResolve(folder, out string resolvedFolder) ||
+                !Directory.Exists(resolvedFolder))
+            {
+                continue;
+            }
+
+            try
+            {
+                var watcher = new FileSystemWatcher(resolvedFolder)
+                {
+                    IncludeSubdirectories = true,
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.CreationTime,
+                    EnableRaisingEvents = true
+                };
+
+                watcher.Created += OnFileChanged;
+                watcher.Changed += OnFileChanged;
+                watcher.Deleted += OnFileChanged;
+                watcher.Renamed += OnFileChanged;
+
+                _watchers.Add(watcher);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, $"Failed to setup watcher for {folder}");
+            }
+        }
+    }
+
+    private void OnFileChanged(object sender, FileSystemEventArgs e)
+    {
+        if (e is RenamedEventArgs renamedEventArgs)
+        {
+            QueueLibraryChange(new PendingLibraryChange(PendingLibraryChangeKind.Rename, renamedEventArgs.FullPath, renamedEventArgs.OldFullPath));
+            return;
+        }
+
+        var kind = e.ChangeType == WatcherChangeTypes.Deleted
+            ? PendingLibraryChangeKind.Remove
+            : PendingLibraryChangeKind.Upsert;
+
+        QueueLibraryChange(new PendingLibraryChange(kind, e.FullPath));
+    }
+
+    private void QueueLibraryChange(PendingLibraryChange change)
+    {
+        lock (_watcherLock)
+        {
+            _debounceCts?.Cancel();
+            _debounceCts?.Dispose();
+            _debounceCts = new CancellationTokenSource();
+            var token = _debounceCts.Token;
+            lock (_pendingChangesLock)
+            {
+                _pendingChanges.Add(change);
+            }
+
+            _ = DebouncePendingChangesAsync(token);
+        }
+    }
+
+    private async Task DebouncePendingChangesAsync(CancellationToken token)
+    {
+        try
+        {
+            if (!await WaitForDebounceAsync(TimeSpan.FromSeconds(2), token).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            await ProcessPendingChangesAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Error processing pending library changes");
+        }
+    }
+
+    internal static async Task<bool> WaitForDebounceAsync(
+        TimeSpan delay,
+        CancellationToken token)
+    {
+        if (token.IsCancellationRequested)
+        {
+            return false;
+        }
+
+        Task delayTask = Task.Delay(delay);
+        var cancellationSignal = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using CancellationTokenRegistration registration = token.Register(
+            static state => ((TaskCompletionSource<bool>)state!).TrySetResult(true),
+            cancellationSignal);
+
+        Task completedTask = await Task.WhenAny(
+            delayTask,
+            cancellationSignal.Task).ConfigureAwait(false);
+        return ReferenceEquals(completedTask, delayTask) && !token.IsCancellationRequested;
+    }
+
+    private async Task ProcessPendingChangesAsync()
+    {
+        List<PendingLibraryChange> pendingChanges;
+        lock (_pendingChangesLock)
+        {
+            pendingChanges = [.. _pendingChanges];
+            _pendingChanges.Clear();
+        }
+
+        if (pendingChanges.Count == 0)
+            return;
+
+        var removePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var upsertPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var change in pendingChanges)
+        {
+            switch (change.Kind)
+            {
+                case PendingLibraryChangeKind.Remove:
+                    removePaths.Add(change.Path);
+                    upsertPaths.Remove(change.Path);
+                    break;
+                case PendingLibraryChangeKind.Rename:
+                    if (!string.IsNullOrWhiteSpace(change.OldPath))
+                    {
+                        removePaths.Add(change.OldPath);
+                        upsertPaths.Remove(change.OldPath);
+                    }
+                    if (IsSupportedLibraryFile(change.Path))
+                    {
+                        upsertPaths.Add(change.Path);
+                    }
+                    break;
+                default:
+                    if (IsSupportedLibraryFile(change.Path))
+                    {
+                        upsertPaths.Add(change.Path);
+                        removePaths.Remove(change.Path);
+                    }
+                    break;
+            }
+        }
+
+        var tracksToUpsert = await Task.Run(() =>
+        {
+            var updatedTracks = new List<TrackModel>();
+            foreach (var path in upsertPaths)
+            {
+                if (!File.Exists(path) || IsPathExcluded(path) || !IsInMonitoredFolders(path))
+                    continue;
+
+                if (!NeedsMetadataRefresh(path))
+                    continue;
+
+                var extracted = ExtractMetadata(path);
+                if (extracted != null)
+                {
+                    updatedTracks.Add(extracted);
+                }
+            }
+
+            return updatedTracks;
+        });
+
+        await ApplyTrackChangesAsync(tracksToUpsert, removePaths);
+    }
+
+    private async Task ApplyTrackChangesAsync(IReadOnlyList<TrackModel> tracksToUpsert, IEnumerable<string> trackPathsToRemove)
+    {
+        var removeSet = trackPathsToRemove.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool hasChanges = removeSet.Count > 0 || tracksToUpsert.Count > 0;
+        if (!hasChanges)
+            return;
+
+        await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+        {
+            if (removeSet.Count > 0)
+            {
+                var remainingTracks = Tracks.Where(t => !removeSet.Contains(t.FilePath)).ToList();
+                Tracks.ReplaceAll(remainingTracks);
+            }
+
+            var tracksToAdd = new List<TrackModel>();
+            foreach (var updatedTrack in tracksToUpsert)
+            {
+                if (_trackIndex.TryGetValue(updatedTrack.FilePath, out var existingTrack))
+                {
+                    UpdateTrack(existingTrack, updatedTrack);
+                }
+                else
+                {
+                    tracksToAdd.Add(updatedTrack);
+                }
+            }
+
+            if (tracksToAdd.Count > 0)
+            {
+                Tracks.AddRange(tracksToAdd);
+            }
+
+            RebuildTrackIndex();
+        });
+
+        ScheduleLibrarySave();
+        ScheduleDerivedCollectionsRefresh();
+    }
+
+    private void UpdateTrack(TrackModel target, TrackModel source)
+    {
+        target.Title = source.Title;
+        target.Artist = source.Artist;
+        target.Collaborators = source.Collaborators;
+        target.Album = source.Album;
+        target.Duration = source.Duration;
+        target.TrackNumber = source.TrackNumber;
+        target.Genre = source.Genre;
+        target.HasLyrics = source.HasLyrics;
+        target.AlbumArtPath = source.AlbumArtPath;
+        target.FileModifiedUtcTicks = source.FileModifiedUtcTicks;
+        target.RefreshSearchIndex();
+        TrackMetadataUpdated?.Invoke(this, target);
+    }
+
+    #endregion
+
+    #region Audio Tag Extraction, TagLib Metadata & File Mutation
+
     public TrackModel ExtractMetadata(string filePath)
     {
         try
@@ -557,8 +513,6 @@ public class LibraryService : ILibraryService, IDisposable
             if (File.Exists(lrcPath))
             {
                 track.HasLyrics = true;
-                // Optionally load first line or just mark as true
-                // track.Lyrics = File.ReadAllText(lrcPath); // Loading all lyrics during scan might be slow
             }
 
             // Store album art to disk cache
@@ -774,6 +728,50 @@ public class LibraryService : ILibraryService, IDisposable
         }
     }
 
+    private bool NeedsMetadataRefresh(string filePath)
+    {
+        if (!_trackIndex.TryGetValue(filePath, out var existingTrack))
+            return true;
+
+        return existingTrack.FileModifiedUtcTicks != File.GetLastWriteTimeUtc(filePath).Ticks;
+    }
+
+    private bool NeedsMetadataRefresh(string filePath, long currentFileTicks)
+    {
+        if (!_trackIndex.TryGetValue(filePath, out var existingTrack))
+            return true;
+
+        return existingTrack.FileModifiedUtcTicks != currentFileTicks;
+    }
+
+    #endregion
+
+    #region Album Artwork Extraction & Disk Caching
+
+    public BitmapImage? GetAlbumArt(TrackModel? track, int decodeWidth = 0)
+    {
+        if (track == null) return null;
+        if (!string.IsNullOrEmpty(track.AlbumArtPath) && File.Exists(track.AlbumArtPath))
+        {
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.UriSource = new Uri(track.AlbumArtPath, UriKind.Absolute);
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                if (decodeWidth > 0) bitmap.DecodePixelWidth = decodeWidth;
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
     private static string GetHash(byte[] data)
     {
         if (data.Length <= 32 * 1024)
@@ -796,6 +794,10 @@ public class LibraryService : ILibraryService, IDisposable
             return Convert.ToHexString(hash).ToLowerInvariant();
         }
     }
+
+    #endregion
+
+    #region Derived Album & Artist Hierarchical Projections
 
     private async Task RefreshDerivedCollectionsAsync()
     {
@@ -861,186 +863,6 @@ public class LibraryService : ILibraryService, IDisposable
         });
     }
 
-    public bool IsPathExcluded(string path)
-    {
-        return IsPathExcluded(Path.GetFullPath(path), GetNormalizedExclusions());
-    }
-
-    private bool IsInMonitoredFolders(string path)
-    {
-        return IsInMonitoredFolders(Path.GetFullPath(path), GetNormalizedMonitoredFolders());
-    }
-
-    public void CleanAndRefreshLibrary()
-    {
-        var exclusions = GetNormalizedExclusions();
-        var folders = GetNormalizedMonitoredFolders();
-        var remainingTracks = Tracks
-            .Where(t => File.Exists(t.FilePath) &&
-                        !IsPathExcluded(t.FilePath, exclusions) &&
-                        IsInMonitoredFolders(t.FilePath, folders))
-            .ToList();
-        if (remainingTracks.Count != Tracks.Count)
-        {
-            System.Windows.Application.Current.Dispatcher.Invoke(() =>
-            {
-                Tracks.ReplaceAll(remainingTracks);
-            });
-            RebuildTrackIndex();
-            ScheduleLibrarySave();
-            ScheduleDerivedCollectionsRefresh();
-        }
-    }
-
-    private bool NeedsMetadataRefresh(string filePath)
-    {
-        if (!_trackIndex.TryGetValue(filePath, out var existingTrack))
-            return true;
-
-        return existingTrack.FileModifiedUtcTicks != File.GetLastWriteTimeUtc(filePath).Ticks;
-    }
-
-    private bool NeedsMetadataRefresh(string filePath, long currentFileTicks)
-    {
-        if (!_trackIndex.TryGetValue(filePath, out var existingTrack))
-            return true;
-
-        return existingTrack.FileModifiedUtcTicks != currentFileTicks;
-    }
-
-    private async Task ProcessPendingChangesAsync()
-    {
-        List<PendingLibraryChange> pendingChanges;
-        lock (_pendingChangesLock)
-        {
-            pendingChanges = [.. _pendingChanges];
-            _pendingChanges.Clear();
-        }
-
-        if (pendingChanges.Count == 0)
-            return;
-
-        var removePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var upsertPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var change in pendingChanges)
-        {
-            switch (change.Kind)
-            {
-                case PendingLibraryChangeKind.Remove:
-                    removePaths.Add(change.Path);
-                    upsertPaths.Remove(change.Path);
-                    break;
-                case PendingLibraryChangeKind.Rename:
-                    if (!string.IsNullOrWhiteSpace(change.OldPath))
-                    {
-                        removePaths.Add(change.OldPath);
-                        upsertPaths.Remove(change.OldPath);
-                    }
-                    if (IsSupportedLibraryFile(change.Path))
-                    {
-                        upsertPaths.Add(change.Path);
-                    }
-                    break;
-                default:
-                    if (IsSupportedLibraryFile(change.Path))
-                    {
-                        upsertPaths.Add(change.Path);
-                        removePaths.Remove(change.Path);
-                    }
-                    break;
-            }
-        }
-
-        var tracksToUpsert = await Task.Run(() =>
-        {
-            var updatedTracks = new List<TrackModel>();
-            foreach (var path in upsertPaths)
-            {
-                if (!File.Exists(path) || IsPathExcluded(path) || !IsInMonitoredFolders(path))
-                    continue;
-
-                if (!NeedsMetadataRefresh(path))
-                    continue;
-
-                var extracted = ExtractMetadata(path);
-                if (extracted != null)
-                {
-                    updatedTracks.Add(extracted);
-                }
-            }
-
-            return updatedTracks;
-        });
-
-        await ApplyTrackChangesAsync(tracksToUpsert, removePaths);
-    }
-
-    private async Task ApplyTrackChangesAsync(IReadOnlyList<TrackModel> tracksToUpsert, IEnumerable<string> trackPathsToRemove)
-    {
-        var removeSet = trackPathsToRemove.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        bool hasChanges = removeSet.Count > 0 || tracksToUpsert.Count > 0;
-        if (!hasChanges)
-            return;
-
-        await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-        {
-            if (removeSet.Count > 0)
-            {
-                var remainingTracks = Tracks.Where(t => !removeSet.Contains(t.FilePath)).ToList();
-                Tracks.ReplaceAll(remainingTracks);
-            }
-
-            var tracksToAdd = new List<TrackModel>();
-            foreach (var updatedTrack in tracksToUpsert)
-            {
-                if (_trackIndex.TryGetValue(updatedTrack.FilePath, out var existingTrack))
-                {
-                    UpdateTrack(existingTrack, updatedTrack);
-                }
-                else
-                {
-                    tracksToAdd.Add(updatedTrack);
-                }
-            }
-
-            if (tracksToAdd.Count > 0)
-            {
-                Tracks.AddRange(tracksToAdd);
-            }
-
-            RebuildTrackIndex();
-        });
-
-        ScheduleLibrarySave();
-        ScheduleDerivedCollectionsRefresh();
-    }
-
-    private void UpdateTrack(TrackModel target, TrackModel source)
-    {
-        target.Title = source.Title;
-        target.Artist = source.Artist;
-        target.Collaborators = source.Collaborators;
-        target.Album = source.Album;
-        target.Duration = source.Duration;
-        target.TrackNumber = source.TrackNumber;
-        target.Genre = source.Genre;
-        target.HasLyrics = source.HasLyrics;
-        target.AlbumArtPath = source.AlbumArtPath;
-        target.FileModifiedUtcTicks = source.FileModifiedUtcTicks;
-        target.RefreshSearchIndex();
-        TrackMetadataUpdated?.Invoke(this, target);
-    }
-
-    private void RebuildTrackIndex()
-    {
-        _trackIndex.Clear();
-        foreach (var track in Tracks)
-        {
-            _trackIndex[track.FilePath] = track;
-        }
-    }
-
     private void ScheduleDerivedCollectionsRefresh(int delayMilliseconds = 500)
     {
         _derivedRefreshCts?.Cancel();
@@ -1066,6 +888,93 @@ public class LibraryService : ILibraryService, IDisposable
                 Logger.Error(ex, "Failed to refresh derived library collections");
             }
         });
+    }
+
+    #endregion
+
+    #region JSON Storage Persistence & Fast Lookup Index
+
+    private async Task LoadLibraryAsync()
+    {
+        try
+        {
+            if (File.Exists(LibraryFilePath))
+            {
+                var json = await File.ReadAllTextAsync(LibraryFilePath);
+                var tracks = await Task.Run(() =>
+                {
+                    var list = System.Text.Json.JsonSerializer.Deserialize<List<TrackModel>>(json);
+                    if (list != null)
+                    {
+                        foreach (var track in list)
+                        {
+                            track.RefreshSearchIndex();
+                        }
+                    }
+                    return list;
+                });
+
+                if (tracks != null)
+                {
+                    // Load tracks in a single batch to minimize UI thread overhead
+                    await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
+                    {
+                        Tracks.ReplaceAll(tracks);
+                    });
+                    RebuildTrackIndex();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to load music library.");
+        }
+    }
+
+    public async Task SaveLibraryAsync()
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(LibraryFilePath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            List<TrackModel> snapshot;
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                snapshot = await dispatcher.InvokeAsync(() => Tracks.ToList());
+            }
+            else
+            {
+                snapshot = Tracks.ToList();
+            }
+
+            var options = new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = false,
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            };
+            var json = System.Text.Json.JsonSerializer.Serialize(snapshot, options);
+            var tempPath = LibraryFilePath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, json);
+            File.Move(tempPath, LibraryFilePath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to save music library.");
+        }
+    }
+
+    private void RebuildTrackIndex()
+    {
+        _trackIndex.Clear();
+        foreach (var track in Tracks)
+        {
+            _trackIndex[track.FilePath] = track;
+        }
     }
 
     private void ScheduleLibrarySave(int delayMilliseconds = 1000)
@@ -1095,6 +1004,113 @@ public class LibraryService : ILibraryService, IDisposable
         });
     }
 
+    #endregion
+
+    #region Monitored Folder Resolution & Extension Filtering
+
+    public bool IsPathExcluded(string path)
+    {
+        return IsPathExcluded(Path.GetFullPath(path), GetNormalizedExclusions());
+    }
+
+    private bool IsInMonitoredFolders(string path)
+    {
+        return IsInMonitoredFolders(Path.GetFullPath(path), GetNormalizedMonitoredFolders());
+    }
+
+    private List<string> GetNormalizedExclusions()
+    {
+        var exclusions = _settingsService.Current.ExcludedLibraryPaths;
+        if (exclusions == null || exclusions.Count == 0) return new List<string>();
+
+        var list = new List<string>();
+        foreach (var exclusion in exclusions)
+        {
+            if (EnvironmentPathResolver.TryResolve(exclusion, out string resolvedPath))
+            {
+                list.Add(resolvedPath.Replace('\\', '/'));
+            }
+            else
+            {
+                Logger.Warn($"Failed to normalize exclusion path: {exclusion}");
+            }
+        }
+        return list;
+    }
+
+    private List<string> GetNormalizedMonitoredFolders()
+    {
+        var folders = _settingsService.Current.MusicLibraryFolders;
+        if (folders == null || folders.Count == 0) return new List<string>();
+
+        var list = new List<string>();
+        foreach (var folder in folders)
+        {
+            if (EnvironmentPathResolver.TryResolve(folder, out string resolvedPath))
+            {
+                list.Add(resolvedPath.Replace('\\', '/'));
+            }
+            else
+            {
+                Logger.Warn($"Failed to normalize monitored folder: {folder}");
+            }
+        }
+        return list;
+    }
+
+    private bool IsPathExcluded(string path, List<string> normalizedExclusions)
+    {
+        if (normalizedExclusions == null || normalizedExclusions.Count == 0) return false;
+
+        string normalizedPath = path.Replace('\\', '/');
+        foreach (var exclusion in normalizedExclusions)
+        {
+            if (normalizedPath.Equals(exclusion, StringComparison.OrdinalIgnoreCase) ||
+                normalizedPath.StartsWith(exclusion + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool IsInMonitoredFolders(string path, List<string> normalizedFolders)
+    {
+        if (normalizedFolders == null || normalizedFolders.Count == 0) return false;
+
+        string normalizedPath = path.Replace('\\', '/');
+        foreach (var folder in normalizedFolders)
+        {
+            if (normalizedPath.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase) ||
+                normalizedPath.Equals(folder, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void CleanAndRefreshLibrary()
+    {
+        var exclusions = GetNormalizedExclusions();
+        var folders = GetNormalizedMonitoredFolders();
+        var remainingTracks = Tracks
+            .Where(t => File.Exists(t.FilePath) &&
+                        !IsPathExcluded(t.FilePath, exclusions) &&
+                        IsInMonitoredFolders(t.FilePath, folders))
+            .ToList();
+        if (remainingTracks.Count != Tracks.Count)
+        {
+            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+            {
+                Tracks.ReplaceAll(remainingTracks);
+            });
+            RebuildTrackIndex();
+            ScheduleLibrarySave();
+            ScheduleDerivedCollectionsRefresh();
+        }
+    }
+
     private bool IsSupportedLibraryFile(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -1103,6 +1119,32 @@ public class LibraryService : ILibraryService, IDisposable
         var ext = Path.GetExtension(path);
         return !string.IsNullOrEmpty(ext) && _supportedExtensionsSet.Contains(ext);
     }
+
+    #endregion
+
+    #region Playback Metrics & Play Count Recording
+
+    public void RecordPlayback(TrackModel track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        TrackModel libraryTrack = _trackIndex.TryGetValue(track.FilePath, out TrackModel? indexedTrack)
+            ? indexedTrack
+            : track;
+
+        libraryTrack.PlayCount++;
+        if (!ReferenceEquals(libraryTrack, track))
+        {
+            track.PlayCount = libraryTrack.PlayCount;
+        }
+
+        ScheduleLibrarySave();
+        TrackPlayCountUpdated?.Invoke(this, libraryTrack);
+    }
+
+    #endregion
+
+    #region Resilient File I/O & IO-Lock Retry Utilities
 
     private static async Task SaveTagFileWithRetryAsync(string filePath, Action<TagLib.File> applyChanges, int maxAttempts = 5)
     {
@@ -1154,6 +1196,10 @@ public class LibraryService : ILibraryService, IDisposable
         }
     }
 
+    #endregion
+
+    #region Resource Cleanup & Watcher Teardown
+
     public void Dispose()
     {
         foreach (var watcher in _watchers)
@@ -1177,4 +1223,6 @@ public class LibraryService : ILibraryService, IDisposable
         }
         _scanSemaphore.Dispose();
     }
+
+    #endregion
 }

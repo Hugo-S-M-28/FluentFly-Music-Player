@@ -1,34 +1,41 @@
-using System;
-using System.ComponentModel;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Helpers.Utils;
-using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.ControlsModels;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Services;
+using System;
+using System.ComponentModel;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Windows.Media.Control;
-using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
+#region Taskbar Widget Control ViewModel
+
 public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposable
 {
+    #region Dependencies & Lifetime
+
     private readonly IPlaybackService _playbackService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly ISettingsService _settingsService;
     private readonly IFlyoutAnimationService _animationService;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher _uiDispatcher;
-    private readonly IDisposable _progressWork;
+
+    public TaskbarWidgetControlModel ControlModel { get; }
+
+    #endregion
+
+    #region Public Observables
 
     [ObservableProperty]
     private Brush titleForeground = ThemeResourceHelper.GetPrimaryTextSolidBrush();
@@ -38,135 +45,6 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
 
     [ObservableProperty]
     private Brush controlsForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-
-    public TaskbarWidgetControlModel ControlModel { get; }
-
-    public TaskbarWidgetControlViewModel(
-        IPlaybackService playbackService,
-        IPlaybackSourceResolver playbackSourceResolver,
-        ISettingsService settingsService,
-        IMessenger messenger,
-        IUiScheduler uiScheduler,
-        IUiDispatcher uiDispatcher,
-        IFlyoutAnimationService animationService,
-        TaskbarWidgetControlModel controlModel)
-    {
-        _playbackService = playbackService;
-        _playbackSourceResolver = playbackSourceResolver;
-        _settingsService = settingsService;
-        _messenger = messenger;
-        _uiDispatcher = uiDispatcher;
-        _animationService = animationService;
-        ControlModel = controlModel;
-        Settings.PropertyChanged += OnSettingsPropertyChanged;
-
-        UpdateAccentColors();
-
-        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
-        {
-            var viewModel = (TaskbarWidgetControlViewModel)recipient;
-            viewModel._uiDispatcher.Invoke(viewModel.UpdateAccentColors);
-        });
-        _progressWork = uiScheduler.SchedulePeriodic(
-            TimeSpan.FromMilliseconds(250),
-            RefreshProgressFromPlaybackSource);
-    }
-
-    public void UpdateAccentColors()
-    {
-        var palette = AccentColorResolver.ResolvePalette(Settings);
-        TitleForeground = palette.IsAccentActive
-            ? palette.ReadableAccentBrush
-            : palette.NeutralPrimaryBrush;
-        SecondaryForeground = palette.IsAccentActive
-            ? palette.ReadableSecondaryBrush
-            : palette.NeutralSecondaryBrush;
-        ControlsForeground = palette.IsAccentActive
-            ? palette.ReadableAccentBrush
-            : palette.NeutralSecondaryBrush;
-    }
-
-    public void Dispose()
-    {
-        Settings.PropertyChanged -= OnSettingsPropertyChanged;
-        _progressWork.Dispose();
-        _messenger.UnregisterAll(this);
-    }
-
-    public UserSettings Settings => _settingsService.Current;
-    public bool TaskbarWidgetAnimated => Settings.TaskbarWidgetAnimated;
-    public bool TaskbarWidgetControlsEnabled => Settings.TaskbarWidgetControlsEnabled;
-    public bool CoverArtGlowEnabled => Settings.CoverArtGlowEnabled;
-    public int TaskbarWidgetControlsPosition => Settings.TaskbarWidgetControlsPosition;
-    public TaskbarWidgetControlLayout ControlLayout
-    {
-        get
-        {
-            TaskbarWidgetControlLayoutState state = ControlModel.CalculateControlLayout(
-                Settings.TaskbarWidgetControlsEnabled,
-                Settings.TaskbarWidgetControlsPosition);
-            return new(
-                state.ControlsColumn,
-                new GridLength(state.LeftControlsWidth),
-                new GridLength(state.LeftControlsGapWidth),
-                new GridLength(state.RightControlsWidth),
-                new GridLength(state.TextControlsGapWidth));
-        }
-    }
-    public bool TaskbarWidgetHideCompletely => Settings.TaskbarWidgetHideCompletely;
-    public Visibility WidgetVisibility =>
-        HasMedia || !Settings.TaskbarWidgetHideCompletely
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-    public int AnimationDuration => _animationService.GetDuration();
-
-    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (!string.IsNullOrEmpty(e.PropertyName))
-        {
-            OnPropertyChanged(e.PropertyName);
-            if (e.PropertyName is nameof(UserSettings.UseAlbumArtAsAccentColor) or
-                nameof(UserSettings.UseCustomAccentColor) or
-                nameof(UserSettings.CustomAccentColorHex) or
-                nameof(UserSettings.TaskbarWidgetControlsEnabled))
-            {
-                UpdateAccentColors();
-            }
-
-            if (e.PropertyName is nameof(UserSettings.CoverArtGlowEnabled))
-            {
-                OnPropertyChanged(nameof(CoverArtGlowEnabled));
-            }
-
-            if (e.PropertyName is nameof(UserSettings.TaskbarWidgetControlsEnabled) or
-                nameof(UserSettings.TaskbarWidgetControlsPosition))
-            {
-                OnPropertyChanged(nameof(ControlLayout));
-            }
-            if (e.PropertyName == nameof(UserSettings.TaskbarWidgetHideCompletely))
-            {
-                OnPropertyChanged(nameof(WidgetVisibility));
-            }
-        }
-    }
-
-    public (double LogicalWidth, double LogicalHeight, double AvailableTextWidth) CalculateWidgetSize()
-    {
-        if (!string.Equals(Title, ControlModel.CachedTitleText, StringComparison.Ordinal))
-        {
-            ControlModel.CachedTitleWidth = StringWidth.GetStringWidth(Title, 400);
-            ControlModel.CachedTitleText = Title;
-        }
-        if (!string.Equals(Artist, ControlModel.CachedArtistText, StringComparison.Ordinal))
-        {
-            ControlModel.CachedArtistWidth = StringWidth.GetStringWidth(Artist, 400);
-            ControlModel.CachedArtistText = Artist;
-        }
-
-        bool controlsEnabled = Settings.TaskbarWidgetControlsEnabled && ControlsVisibility == Visibility.Visible;
-        TaskbarWidgetLayout layout = ControlModel.CalculateLayout(controlsEnabled);
-        return (layout.LogicalWidth, layout.LogicalHeight, layout.AvailableTextWidth);
-    }
 
     [ObservableProperty]
     private string title = string.Empty;
@@ -209,9 +87,6 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     private Visibility controlsVisibility = Visibility.Collapsed;
 
     [ObservableProperty]
-    private Visibility progressVisibility = Visibility.Collapsed;
-
-    [ObservableProperty]
     private double coverOpacity = 1;
 
     [ObservableProperty]
@@ -232,8 +107,160 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     private double nextOpacity = 0.5;
 
-    [ObservableProperty]
-    private double progressRatio;
+    #endregion
+
+    #region Constructor & Initialization
+
+    public TaskbarWidgetControlViewModel(
+        IPlaybackService playbackService,
+        IPlaybackSourceResolver playbackSourceResolver,
+        ISettingsService settingsService,
+        IMessenger messenger,
+        IUiDispatcher uiDispatcher,
+        IFlyoutAnimationService animationService,
+        TaskbarWidgetControlModel controlModel)
+    {
+        _playbackService = playbackService;
+        _playbackSourceResolver = playbackSourceResolver;
+        _settingsService = settingsService;
+        _messenger = messenger;
+        _uiDispatcher = uiDispatcher;
+        _animationService = animationService;
+        ControlModel = controlModel;
+        Settings.PropertyChanged += OnSettingsPropertyChanged;
+
+        UpdateAccentColors();
+
+        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
+        {
+            var viewModel = (TaskbarWidgetControlViewModel)recipient;
+            viewModel._uiDispatcher.Invoke(viewModel.UpdateAccentColors);
+        });
+    }
+
+    #endregion
+
+    #region Accent Colors
+
+    public void UpdateAccentColors()
+    {
+        var palette =
+            AccentColorResolver.ResolvePalette(Settings);
+
+        TitleForeground =
+            palette.IsAccentActive
+                ? palette.ReadableAccentBrush
+                : palette.NeutralPrimaryBrush;
+
+        SecondaryForeground =
+            palette.IsAccentActive
+                ? palette.ReadableSecondaryBrush
+                : palette.NeutralSecondaryBrush;
+
+        ControlsForeground =
+            palette.IsAccentActive
+                ? palette.ReadableAccentBrush
+                : palette.NeutralSecondaryBrush;
+    }
+
+    #endregion
+
+    #region Settings & Layout Synchronization
+
+    public UserSettings Settings => _settingsService.Current;
+    public bool TaskbarWidgetAnimated => Settings.TaskbarWidgetAnimated;
+    public bool TaskbarWidgetControlsEnabled => Settings.TaskbarWidgetControlsEnabled;
+    public bool CoverArtGlowEnabled => Settings.CoverArtGlowEnabled;
+    public int TaskbarWidgetControlsPosition => Settings.TaskbarWidgetControlsPosition;
+
+    public TaskbarWidgetControlLayout ControlLayout
+    {
+        get
+        {
+            TaskbarWidgetControlLayoutState state =
+                ControlModel.CalculateControlLayout(
+                    Settings.TaskbarWidgetControlsEnabled,
+                    Settings.TaskbarWidgetControlsPosition);
+
+            return new TaskbarWidgetControlLayout(
+                state.ControlsColumn,
+                new GridLength(state.LeftControlsWidth),
+                new GridLength(state.LeftControlsGapWidth),
+                new GridLength(state.RightControlsWidth),
+                new GridLength(state.TextControlsGapWidth));
+        }
+    }
+
+    public bool TaskbarWidgetHideCompletely => Settings.TaskbarWidgetHideCompletely;
+
+    public Visibility WidgetVisibility =>
+        HasMedia || !Settings.TaskbarWidgetHideCompletely
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    public int AnimationDuration => _animationService.GetDuration();
+
+    private void OnSettingsPropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(e.PropertyName))
+        {
+            OnPropertyChanged(e.PropertyName);
+
+            if (e.PropertyName is nameof(UserSettings.UseAlbumArtAsAccentColor) or
+                nameof(UserSettings.UseCustomAccentColor) or
+                nameof(UserSettings.CustomAccentColorHex) or
+                nameof(UserSettings.TaskbarWidgetControlsEnabled))
+            {
+                UpdateAccentColors();
+            }
+
+            if (e.PropertyName is nameof(UserSettings.CoverArtGlowEnabled))
+            {
+                OnPropertyChanged(nameof(CoverArtGlowEnabled));
+            }
+
+            if (e.PropertyName is nameof(UserSettings.TaskbarWidgetControlsEnabled) or
+                nameof(UserSettings.TaskbarWidgetControlsPosition))
+            {
+                OnPropertyChanged(nameof(ControlLayout));
+            }
+
+            if (e.PropertyName == nameof(UserSettings.TaskbarWidgetHideCompletely))
+            {
+                OnPropertyChanged(nameof(WidgetVisibility));
+            }
+        }
+    }
+
+    public (double LogicalWidth, double LogicalHeight, double AvailableTextWidth) CalculateWidgetSize()
+    {
+        if (!string.Equals(Title, ControlModel.CachedTitleText, StringComparison.Ordinal))
+        {
+            ControlModel.CachedTitleWidth = StringWidth.GetStringWidth(Title, 400);
+            ControlModel.CachedTitleText = Title;
+        }
+
+        if (!string.Equals(Artist, ControlModel.CachedArtistText, StringComparison.Ordinal))
+        {
+            ControlModel.CachedArtistWidth = StringWidth.GetStringWidth(Artist, 400);
+            ControlModel.CachedArtistText = Artist;
+        }
+
+        bool controlsEnabled =
+            Settings.TaskbarWidgetControlsEnabled &&
+            ControlsVisibility == Visibility.Visible;
+
+        TaskbarWidgetLayout layout =
+            ControlModel.CalculateLayout(controlsEnabled);
+
+        return (layout.LogicalWidth, layout.LogicalHeight, layout.AvailableTextWidth);
+    }
+
+    #endregion
+
+    #region Playback Commands
 
     [RelayCommand]
     private async Task Previous()
@@ -290,6 +317,10 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         _messenger.Send(new ShowMediaFlyoutMessage(toggleMode: true, forceShow: true));
     }
 
+    #endregion
+
+    #region Playback State Updates
+
     public bool UpdatePlayback(
         string title,
         string artist,
@@ -305,8 +336,9 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
 
         string normalizedTitle = !string.IsNullOrEmpty(title) ? title : "-";
         string normalizedArtist = !string.IsNullOrEmpty(artist) ? artist : "-";
-        bool trackChanged = !string.Equals(Title, normalizedTitle, StringComparison.Ordinal) ||
-                            !string.Equals(Artist, normalizedArtist, StringComparison.Ordinal);
+        bool trackChanged =
+            !string.Equals(Title, normalizedTitle, StringComparison.Ordinal) ||
+            !string.Equals(Artist, normalizedArtist, StringComparison.Ordinal);
 
         Title = normalizedTitle;
         Artist = normalizedArtist;
@@ -338,8 +370,6 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         SongInfoVisibility = Visibility.Collapsed;
         ArtistVisibility = Visibility.Collapsed;
         ControlsVisibility = Visibility.Collapsed;
-        ProgressRatio = 0;
-        ProgressVisibility = Visibility.Collapsed;
         CanPrevious = false;
         CanPlayPause = false;
         CanNext = false;
@@ -348,82 +378,15 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         NextOpacity = 0.5;
     }
 
-    public void UpdateProgress(double currentSeconds, double totalSeconds)
-    {
-        currentSeconds = Math.Max(0, currentSeconds);
-        totalSeconds = Math.Max(0, totalSeconds);
+    #endregion
 
-        if (totalSeconds <= 0)
-        {
-            ProgressRatio = 0;
-            ProgressVisibility = Visibility.Collapsed;
-            return;
-        }
+    #region Cover & Controls Presentation
 
-        ProgressRatio = Math.Clamp(currentSeconds / totalSeconds, 0, 1);
-        ProgressVisibility = Visibility.Visible;
-    }
-
-    public void RefreshProgressFromPlaybackSource()
-    {
-        if (!HasMedia)
-        {
-            UpdateProgress(0, 0);
-            return;
-        }
-
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
-        {
-            var preferredSession = resolved.ExternalSession;
-            var timeline = preferredSession.ControlSession.GetTimelineProperties();
-            if (timeline == null)
-            {
-                UpdateProgress(0, 0);
-                return;
-            }
-
-            var playbackInfo = preferredSession.ControlSession.GetPlaybackInfo();
-            var currentPosition = timeline.Position;
-
-            if (playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-            {
-                currentPosition += DateTime.Now - timeline.LastUpdatedTime.DateTime;
-            }
-
-            var totalDuration = timeline.MaxSeekTime.TotalSeconds > 0
-                ? timeline.MaxSeekTime
-                : timeline.EndTime;
-
-            if (totalDuration <= TimeSpan.Zero)
-            {
-                UpdateProgress(0, 0);
-                return;
-            }
-
-            if (currentPosition > totalDuration)
-            {
-                currentPosition = totalDuration;
-            }
-
-            UpdateProgress(currentPosition.TotalSeconds, totalDuration.TotalSeconds);
-            return;
-        }
-
-        if (resolved.Kind == PlaybackSourceKind.Internal)
-        {
-            UpdateProgress(
-                _playbackService.CurrentPosition.TotalSeconds,
-                _playbackService.TotalDuration.TotalSeconds);
-            return;
-        }
-
-        UpdateProgress(0, 0);
-    }
-
-    private void UpdateCoverState(BitmapImage? icon)
+    private void UpdateCoverState(
+        BitmapImage? icon)
     {
         CoverImage = icon;
+
         if (icon == null)
         {
             PlaceholderSymbol = SymbolRegular.MusicNote220;
@@ -445,7 +408,8 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         }
     }
 
-    private void UpdateControlState(GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls)
+    private void UpdateControlState(
+        GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls)
     {
         if (Settings.TaskbarWidgetControlsEnabled && playbackControls != null)
         {
@@ -467,7 +431,10 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         }
     }
 
-    private void SetControlState(bool canPrevious, bool canPlayPause, bool canNext)
+    private void SetControlState(
+        bool canPrevious,
+        bool canPlayPause,
+        bool canNext)
     {
         CanPrevious = canPrevious;
         CanPlayPause = canPlayPause;
@@ -477,13 +444,31 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         NextOpacity = canNext ? 1 : 0.5;
     }
 
-    private static string BuildTooltip(string title, string artist)
+    private static string BuildTooltip(
+        string title,
+        string artist)
     {
         var tooltip = !string.IsNullOrEmpty(title) ? title : string.Empty;
         tooltip += !string.IsNullOrEmpty(artist) ? "\n\n" + artist : string.Empty;
         return tooltip;
     }
+
+    #endregion
+
+    #region Disposal
+
+    public void Dispose()
+    {
+        Settings.PropertyChanged -= OnSettingsPropertyChanged;
+        _messenger.UnregisterAll(this);
+    }
+
+    #endregion
 }
+
+#endregion
+
+#region Taskbar Widget Control Layout Struct
 
 public readonly record struct TaskbarWidgetControlLayout(
     int ControlsColumn,
@@ -491,3 +476,5 @@ public readonly record struct TaskbarWidgetControlLayout(
     GridLength LeftControlsGapWidth,
     GridLength RightControlsWidth,
     GridLength TextControlsGapWidth);
+
+#endregion

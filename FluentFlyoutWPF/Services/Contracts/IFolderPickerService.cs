@@ -1,6 +1,15 @@
 namespace FluentFlyoutWPF.Contracts;
 
+#region Folder Picker Service Contract
+
 public interface IFolderPickerService
 {
-    string? PickFolder(string description);
+    #region Folder Picker Operations
+
+    string? PickFolder(
+        string description);
+
+    #endregion
 }
+
+#endregion

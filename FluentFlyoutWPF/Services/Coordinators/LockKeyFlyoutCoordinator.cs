@@ -13,6 +13,8 @@ namespace FluentFlyoutWPF.Services.Coordinators;
 
 public sealed class LockKeyFlyoutCoordinator : IDisposable
 {
+    #region Lock Key Coordinator State & Dependencies
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IWindowManager _windowManager;
     private readonly ISettingsService _settingsService;
@@ -38,6 +40,10 @@ public sealed class LockKeyFlyoutCoordinator : IDisposable
         _animationService = animationService;
     }
 
+    #endregion
+
+    #region HotKey Dispatcher & State Resolver
+
     public async Task HandleHotKeyAsync(int vkCode, bool isKeyDown)
     {
         if (isKeyDown ||
@@ -60,6 +66,10 @@ public sealed class LockKeyFlyoutCoordinator : IDisposable
             await ShowAsync(request);
         }
     }
+
+    #endregion
+
+    #region Flyout Window Presentation & Animation Loop
 
     private async Task ShowAsync(LockKeyFlyoutRequest request)
     {
@@ -113,6 +123,10 @@ public sealed class LockKeyFlyoutCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region Target Monitor Selector
+
     private MonitorInfo GetPreferredTargetDisplay()
     {
         return _settingsService.Current.LockKeysMonitorPreference switch
@@ -122,6 +136,10 @@ public sealed class LockKeyFlyoutCoordinator : IDisposable
             _ => _monitorService.GetSelectedMonitor(_settingsService.Current.FlyoutSelectedMonitor),
         };
     }
+
+    #endregion
+
+    #region Resource Cleanup & Coordinator Teardown
 
     public void Dispose()
     {
@@ -138,4 +156,6 @@ public sealed class LockKeyFlyoutCoordinator : IDisposable
             }
         }
     }
+
+    #endregion
 }

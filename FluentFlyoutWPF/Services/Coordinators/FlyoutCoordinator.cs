@@ -13,6 +13,8 @@ namespace FluentFlyoutWPF.Services.Coordinators;
 
 public sealed class MediaFlyoutCoordinator : IDisposable
 {
+    #region Flyout Coordinator State & Dependencies
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly IPlaybackService _playbackService;
@@ -44,6 +46,10 @@ public sealed class MediaFlyoutCoordinator : IDisposable
         _animationService = animationService;
     }
 
+    #endregion
+
+    #region Window Attachment & Binding
+
     public void Attach(
         IMainWindowHost host,
         MainWindowViewModel viewModel,
@@ -55,6 +61,10 @@ public sealed class MediaFlyoutCoordinator : IDisposable
         _refreshMediaState = refreshMediaState;
         _setPlaybackState = setPlaybackState;
     }
+
+    #endregion
+
+    #region Show & Toggle Flyout Logic
 
     public bool TryShowDebounced()
     {
@@ -146,6 +156,10 @@ public sealed class MediaFlyoutCoordinator : IDisposable
         _ = RunAutoCloseLoopAsync(_lifetimeCts.Token);
     }
 
+    #endregion
+
+    #region Auto-Close Loop & Delay Helpers
+
     private async Task RunAutoCloseLoopAsync(CancellationToken token)
     {
         if (_host is null)
@@ -219,6 +233,10 @@ public sealed class MediaFlyoutCoordinator : IDisposable
         return ReferenceEquals(completedTask, delayTask) && !token.IsCancellationRequested;
     }
 
+    #endregion
+
+    #region Lifetime Cancellation & Coordinator Teardown
+
     private void CancelLifetime()
     {
         _lifetimeCts?.Cancel();
@@ -234,4 +252,6 @@ public sealed class MediaFlyoutCoordinator : IDisposable
         _refreshMediaState = null;
         _setPlaybackState = null;
     }
+
+    #endregion
 }

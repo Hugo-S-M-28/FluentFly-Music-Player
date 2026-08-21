@@ -1,14 +1,24 @@
-using System.Windows;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using System;
+using System.Windows;
 using Wpf.Ui.Controls;
 
 namespace FluentFlyoutWPF.Views.Windows;
 
+#region Log Viewer Window View
+
 public partial class LogViewerWindow : FluentWindow
 {
+    #region View Model Accessor
+
     private readonly LogViewerWindowViewModel _viewModel;
 
-    public LogViewerWindow(LogViewerWindowViewModel viewModel)
+    #endregion
+
+    #region Constructor & Window Initialization
+
+    public LogViewerWindow(
+        LogViewerWindowViewModel viewModel)
     {
         _viewModel = viewModel;
         InitializeComponent();
@@ -18,6 +28,10 @@ public partial class LogViewerWindow : FluentWindow
         _viewModel.CopyRequested += OnCopyRequested;
         Closed += OnClosed;
     }
+
+    #endregion
+
+    #region DataGrid Auto-Scroll & Clipboard Handlers
 
     private void OnRequestScrollToBottom()
     {
@@ -46,10 +60,20 @@ public partial class LogViewerWindow : FluentWindow
         }
     }
 
-    private void OnClosed(object? sender, EventArgs e)
+    #endregion
+
+    #region Window Lifecycle
+
+    private void OnClosed(
+        object? sender,
+        EventArgs e)
     {
         Closed -= OnClosed;
         _viewModel.RequestScrollToBottom -= OnRequestScrollToBottom;
         _viewModel.CopyRequested -= OnCopyRequested;
     }
+
+    #endregion
 }
+
+#endregion

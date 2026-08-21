@@ -11,6 +11,8 @@ namespace FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
 public partial class ColorPickerControlViewModel : ObservableObject
 {
+    #region Color State Fields, Margin Coordinates & Constructor
+
     private readonly IMessenger _messenger;
     private bool _isSynchronizing;
     private double _hue;
@@ -62,6 +64,10 @@ public partial class ColorPickerControlViewModel : ObservableObject
         ControlModel = model;
         Load(ControlModel.ToHex());
     }
+
+    #endregion
+
+    #region Control Activation & Messenger Subscriptions
 
     public void Activate()
     {
@@ -175,6 +181,10 @@ public partial class ColorPickerControlViewModel : ObservableObject
         }
     }
 
+    #endregion
+
+    #region Observable Color Space Properties (HSV / RGB / Hex / Brushes)
+
     public SolidColorBrush SelectedColorBrush => CreateBrush(CurrentColor);
     public SolidColorBrush HuePreviewBrush
     {
@@ -207,6 +217,10 @@ public partial class ColorPickerControlViewModel : ObservableObject
         OnPropertyChanged(nameof(LocalColorHex));
         ApplyHex(_localColorHex);
     }
+
+    #endregion
+
+    #region Pointer Interaction & Slider Drag Gestures (HSV / Hue / Alpha)
 
     public void SetSaturationValue(double normalizedX, double normalizedY)
     {
@@ -299,6 +313,10 @@ public partial class ColorPickerControlViewModel : ObservableObject
         IsDraggingAlpha = false;
     }
 
+    #endregion
+
+    #region Palette Swatches, Confirmation & Cancel Actions
+
     [RelayCommand]
     private void SelectSwatch(string? hex)
     {
@@ -353,6 +371,10 @@ public partial class ColorPickerControlViewModel : ObservableObject
         _isSynchronizing = false;
         StateChanged();
     }
+
+    #endregion
+
+    #region Color Mathematical Models & Format Conversions
 
     private void StateChanged()
     {
@@ -411,4 +433,5 @@ public partial class ColorPickerControlViewModel : ObservableObject
 
     private static Thickness ToThickness(LayoutInsets insets) =>
         new(insets.Left, insets.Top, insets.Right, insets.Bottom);
+    #endregion
 }

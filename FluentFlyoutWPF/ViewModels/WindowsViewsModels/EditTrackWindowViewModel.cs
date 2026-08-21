@@ -19,6 +19,8 @@ namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 {
+    #region Track Editor Dependencies, State & Initialization Lifecycle
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
     private readonly TrackModel _track;
@@ -90,6 +92,10 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 
     public EditTrackWindowModel WindowModel { get; }
 
+    #endregion
+
+    #region Track Metadata Properties & Observable State
+
     public EditTrackWindowViewModel(
         TrackModel track,
         IPlaybackService playbackService,
@@ -160,6 +166,10 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
             _playbackService.IsPlaying;
     }
 
+    #endregion
+
+    #region Album Artwork Management (Picker, Clipboard, Persistence)
+
     private void LoadLyrics()
     {
         try
@@ -211,6 +221,10 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    #endregion
+
+    #region Real-Time Lyrics Synchronizer & Timestamp Insertion
+
     partial void OnTitleChanged(string value)
     {
         HeaderTitle = EditTrackWindowModel.FormatHeaderTitle(value, LocalizationManager.GetString("Edit_Untitled"));
@@ -225,6 +239,10 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
     {
         HasAlbumArt = value != null;
     }
+
+    #endregion
+
+    #region Tag Persistence, Audio Preview & File Operations
 
     [RelayCommand]
     public void SelectAlbumArt()
@@ -602,6 +620,10 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         _systemShellService.RevealInFileExplorer(_track.FilePath);
     }
 
+    #endregion
+
+    #region Resource Cleanup & Disposal
+
     public void Cleanup()
     {
         Dispose();
@@ -617,4 +639,6 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         _messenger.Unregister<UpdateAccentColorMessage>(this);
         GC.SuppressFinalize(this);
     }
+
+    #endregion
 }

@@ -4,6 +4,8 @@ using NAudio.Wave;
 
 namespace FluentFlyoutWPF.Services.Audio;
 
+#region Supporting Types & Metric Frames
+
 /// <summary>
 /// Snapshot struct containing real-time channel metrics (Peak, RMS, and LUFS).
 /// </summary>
@@ -15,6 +17,8 @@ public readonly record struct AudioMetricsFrame(
     float MomentaryLufs,
     long TimestampUtcTicks);
 
+#endregion
+
 /// <summary>
 /// Lock-free, zero-allocation sample provider that measures real-time audio metrics:
 /// - Peak Level L/R (dBFS)
@@ -23,6 +27,8 @@ public readonly record struct AudioMetricsFrame(
 /// </summary>
 public sealed class AudioMetricsSampleProvider : ISampleProvider
 {
+    #region Audio Metrics State & K-Weighting DSP Dependencies
+
     private readonly ISampleProvider _source;
     private readonly int _channels;
     private readonly float _sampleRate;
@@ -75,6 +81,10 @@ public sealed class AudioMetricsSampleProvider : ISampleProvider
         InitKWeightingFilters();
         Reset();
     }
+
+    #endregion
+
+    #region K-Weighting Filter Initialization
 
     private void InitKWeightingFilters()
     {
@@ -130,6 +140,10 @@ public sealed class AudioMetricsSampleProvider : ISampleProvider
             A2 = a2_2 * invA0_2
         };
     }
+
+    #endregion
+
+    #region ISampleProvider Pipeline & Read Processing
 
     public void Reset()
     {
@@ -196,6 +210,10 @@ public sealed class AudioMetricsSampleProvider : ISampleProvider
         return samplesRead;
     }
 
+    #endregion
+
+    #region Metrics Snapshot Publishing & Math Helpers
+
     private void PublishMetrics()
     {
         float invFrames = 1.0f / Math.Max(1, _frameCounter);
@@ -236,4 +254,6 @@ public sealed class AudioMetricsSampleProvider : ISampleProvider
             ? 20.0f * MathF.Log10(linear)
             : -96.0f;
     }
+
+    #endregion
 }

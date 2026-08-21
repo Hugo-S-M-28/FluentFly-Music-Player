@@ -10,6 +10,8 @@ namespace FluentFlyoutWPF.Services;
 
 public class MemoryLogService
 {
+    #region Ring Buffer Capacity, State Fields & Events
+
     public const int NormalMaximumEntries = 400;
     public const int MaximumEntries = 2000;
     private static readonly LogLevel[] AllLevels =
@@ -41,6 +43,10 @@ public class MemoryLogService
         }
     }
 
+    #endregion
+
+    #region In-Memory Log Service Initialization & NLog Target Configuration
+
     public MemoryLogService()
     {
         var target = new ObservableMemoryTarget(OnLogWritten)
@@ -58,6 +64,10 @@ public class MemoryLogService
         LogManager.Configuration = config;
         LogManager.ReconfigExistingLoggers();
     }
+
+    #endregion
+
+    #region Log Ingestion & Entry Dispatching
 
     private void OnLogWritten(LogEventInfo logEvent)
     {
@@ -90,6 +100,34 @@ public class MemoryLogService
         RaiseEntryAdded(entry);
     }
 
+    private void RaiseEntryAdded(DiagnosticLogEntry entry)
+    {
+        foreach (Action<DiagnosticLogEntry> handler in
+                 LogEntryAdded?.GetInvocationList().Cast<Action<DiagnosticLogEntry>>() ?? [])
+        {
+            try
+            {
+                handler(entry);
+            }
+            catch
+            {
+                // A viewer subscriber must never break the NLog target.
+            }
+        }
+    }
+
+    private static string FormatException(Exception ex)
+    {
+        return ex.ToString();
+    }
+
+    internal void CaptureForTesting(LogEventInfo logEvent) =>
+        OnLogWritten(logEvent);
+
+    #endregion
+
+    #region Public Snapshot & State Mutation
+
     public IReadOnlyList<DiagnosticLogEntry> GetSnapshot()
     {
         lock (_lock)
@@ -116,6 +154,10 @@ public class MemoryLogService
             }
         }
     }
+
+    #endregion
+
+    #region Diagnostic Mode & Capacity Configuration
 
     public void SetDiagnosticMode(bool developerMode, bool verboseEnabled)
     {
@@ -145,29 +187,9 @@ public class MemoryLogService
         LogManager.ReconfigExistingLoggers();
     }
 
-    internal void CaptureForTesting(LogEventInfo logEvent) =>
-        OnLogWritten(logEvent);
+    #endregion
 
-    private static string FormatException(Exception ex)
-    {
-        return ex.ToString();
-    }
-
-    private void RaiseEntryAdded(DiagnosticLogEntry entry)
-    {
-        foreach (Action<DiagnosticLogEntry> handler in
-                 LogEntryAdded?.GetInvocationList().Cast<Action<DiagnosticLogEntry>>() ?? [])
-        {
-            try
-            {
-                handler(entry);
-            }
-            catch
-            {
-                // A viewer subscriber must never break the NLog target.
-            }
-        }
-    }
+    #region Nested ObservableMemoryTarget Class
 
     private sealed class ObservableMemoryTarget : Target
     {
@@ -183,4 +205,6 @@ public class MemoryLogService
             _onWrite(logEvent);
         }
     }
+
+    #endregion
 }

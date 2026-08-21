@@ -203,18 +203,6 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-
-                <Rectangle Name="ProgressLine"
-                           Height="2"
-                           VerticalAlignment="Bottom"
-                           HorizontalAlignment="Stretch"
-                           RenderTransformOrigin="0,0.5"
-                           Fill="{Binding ControlsForeground}"
-                           Visibility="{Binding ProgressVisibility}">
-                    <Rectangle.RenderTransform>
-                        <ScaleTransform ScaleX="{Binding ProgressRatio}"/>
-                    </Rectangle.RenderTransform>
-                </Rectangle>
             </Grid>
         </Border>
     </Grid>

@@ -13,6 +13,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
 {
+    #region Catalog State & Service Dependencies
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly ExternalMediaService _mediaService;
     private readonly IMediaArtworkService _artworkService;
@@ -25,6 +27,10 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
         _mediaService = mediaService;
         _artworkService = artworkService;
     }
+
+    #endregion
+
+    #region Service Lifecycle & Event Wiring
 
     public event EventHandler? SessionsChanged;
     public event EventHandler? SelectedSessionChanged;
@@ -59,6 +65,10 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
         _mediaService.PreferredSessionChanged -= OnPreferredSessionChanged;
         _isActive = false;
     }
+
+    #endregion
+
+    #region Session Enumeration & SMTC Aggregation
 
     public Task<IReadOnlyList<ExternalPlaybackSessionInfo>> GetSessionsAsync(CancellationToken cancellationToken)
     {
@@ -241,6 +251,10 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
             unchecked((int)0x80010108) or // RPC_E_DISCONNECTED
             unchecked((int)0x8001010E);   // RPC_E_WRONG_THREAD
 
+    #endregion
+
+    #region Application Metadata & Icon Resolution
+
     internal static bool ShouldPreferPackageIcon(
         string sessionId,
         bool hasProcessIcon,
@@ -262,20 +276,6 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
         return packageFamilyName?.StartsWith(
             "Microsoft.",
             StringComparison.OrdinalIgnoreCase) == true;
-    }
-
-    public bool SelectSession(string sessionId)
-    {
-        bool selected = _mediaService.SelectPreferredSession(sessionId);
-        if (selected)
-            SelectedSessionChanged?.Invoke(this, EventArgs.Empty);
-        return selected;
-    }
-
-    public void ClearSelection()
-    {
-        _mediaService.ClearPreferredSessionSelection();
-        SelectedSessionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     internal static string GetApplicationName(string sessionId)
@@ -330,6 +330,28 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
             : value;
     }
 
+    #endregion
+
+    #region Session Selection & Management
+
+    public bool SelectSession(string sessionId)
+    {
+        bool selected = _mediaService.SelectPreferredSession(sessionId);
+        if (selected)
+            SelectedSessionChanged?.Invoke(this, EventArgs.Empty);
+        return selected;
+    }
+
+    public void ClearSelection()
+    {
+        _mediaService.ClearPreferredSessionSelection();
+        SelectedSessionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    #endregion
+
+    #region Global Media Session Reactive Event Handlers
+
     private void OnMediaPropertyChanged(MediaSession _, GlobalSystemMediaTransportControlsSessionMediaProperties __) =>
         SessionsChanged?.Invoke(this, EventArgs.Empty);
 
@@ -345,7 +367,11 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
 
     private void OnPreferredSessionChanged(object? sender, EventArgs args) =>
         SelectedSessionChanged?.Invoke(this, EventArgs.Empty);
+
+    #endregion
 }
+
+#region Custom Domain Exceptions & Diagnostics
 
 public sealed class ExternalPlaybackCatalogUnavailableException : Exception
 {
@@ -354,3 +380,5 @@ public sealed class ExternalPlaybackCatalogUnavailableException : Exception
     {
     }
 }
+
+#endregion

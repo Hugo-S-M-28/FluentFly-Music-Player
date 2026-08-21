@@ -1,26 +1,32 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Models.Messages;
-using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Helpers;
-using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.Messages;
+using FluentFlyoutWPF.Services;
 using Windows.Media.Control;
 
 namespace FluentFlyoutWPF.ViewModels;
 
 public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlaybackPresentationRefresher
 {
+    #region Service Dependencies, State & Initialization Lifecycle
+
     private bool _isUserSeeking;
-    private System.Threading.CancellationTokenSource? _syncCts;
+    private CancellationTokenSource? _syncCts;
     private readonly IDialogService _dialogService;
     private readonly IPlaybackService _playbackService;
     private readonly IExternalMediaService _externalMediaService;
@@ -35,12 +41,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     private bool _disposed;
 
     public UserSettings Settings => _settingsService.Current;
-
-    [ObservableProperty]
-    private string title;
-
-    [ObservableProperty]
-    private string artist;
 
     public NowPlayingViewModel(
         IDialogService dialogService,
@@ -107,59 +107,534 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         SyncWithPlayer();
     }
 
-    private void OnPlaybackError(object? sender, string message) =>
-        _asyncTaskRunner.Run(
-            _ => ShowPlaybackErrorAsync(message),
-            CancellationToken.None,
-            nameof(OnPlaybackError));
+    #endregion
 
-    private async Task ShowPlaybackErrorAsync(string message)
+    #region Track & Metadata Properties
+
+    [ObservableProperty]
+    private string title;
+
+    [ObservableProperty]
+    private string artist;
+
+    [ObservableProperty]
+    private TrackModel? currentTrack;
+
+    [ObservableProperty]
+    private bool hasTrack;
+
+    [ObservableProperty]
+    private BitmapImage? coverImage;
+
+    [ObservableProperty]
+    private ImageSource? backdropImage;
+
+    [ObservableProperty]
+    private string coverUrl = string.Empty;
+
+    #endregion
+
+    #region Playback State & Transport Properties
+
+    [ObservableProperty]
+    private bool isPlaying;
+
+    [ObservableProperty]
+    private double volume = 0.8;
+
+    [ObservableProperty]
+    private bool isPlayPauseEnabled = true;
+
+    [ObservableProperty]
+    private bool areTransportControlsEnabled = true;
+
+    [ObservableProperty]
+    private double playPauseOpacity;
+
+    [ObservableProperty]
+    private double transportOpacity = 1.0;
+
+    [ObservableProperty]
+    private Wpf.Ui.Controls.SymbolRegular playPauseSymbol;
+
+    [ObservableProperty]
+    private Wpf.Ui.Controls.SymbolRegular playPauseCompactSymbol;
+
+    partial void OnVolumeChanged(double value)
     {
-        var titleText = LocalizationManager.GetString("Edit_ErrorTitle", "Error");
-        await _dialogService.ShowErrorAsync(titleText, message);
+        if (Math.Abs(_playbackService.Volume - value) > 0.001)
+        {
+            _playbackService.Volume = (float)value;
+        }
     }
 
-    private void OnTrackChanged(object? sender, EventArgs e) => SyncWithPlayer();
+    #endregion
 
-    private void OnPlaybackPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    #region Position & Timeline Management
+
+    [ObservableProperty]
+    private string currentTime = "0:00";
+
+    [ObservableProperty]
+    private string totalTime = "0:00";
+
+    [ObservableProperty]
+    private TimeSpan currentPositionTimeSpan;
+
+    [ObservableProperty]
+    private double seekValue;
+
+    [ObservableProperty]
+    private double seekMaximum = 100;
+
+    public void UpdatePosition()
     {
-        if (e.PropertyName is nameof(IPlaybackService.IsPlaying)
-            or nameof(IPlaybackService.CurrentTrack)
-            or nameof(IPlaybackService.IsShuffleEnabled)
-            or nameof(IPlaybackService.RepeatMode))
+        if (_isUserSeeking)
         {
-            SyncWithPlayer();
+            return;
         }
-        else if (e.PropertyName == nameof(IPlaybackService.CurrentPosition))
+
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal)
         {
-            UpdatePosition();
+            var pos = _playbackService.CurrentPosition;
+            SeekValue = pos.TotalSeconds;
+            CurrentTime = pos.ToString(@"mm\:ss");
+            CurrentPositionTimeSpan = pos;
+            if (ActiveLyricIndex != _playbackService.CurrentLyricIndex)
+            {
+                ActiveLyricIndex = _playbackService.CurrentLyricIndex;
+            }
         }
-        else if (e.PropertyName == nameof(IPlaybackService.CurrentLyrics))
+        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
-            HasLyrics = SyncLyricsCollection(_playbackService.CurrentLyrics);
-            ActiveLyricIndex = _playbackService.CurrentLyricIndex;
-        }
-        else if (e.PropertyName is nameof(IPlaybackService.CurrentLyricIndex) or nameof(IPlaybackService.CurrentLyricLine))
-        {
-            ActiveLyricIndex = _playbackService.CurrentLyricIndex;
-        }
-        else if (e.PropertyName == nameof(IPlaybackService.Volume))
-        {
-            Volume = _playbackService.Volume;
+            var session = resolved.ExternalSession;
+            var timeline = session.ControlSession.GetTimelineProperties();
+            if (timeline != null)
+            {
+                SeekValue = timeline.Position.TotalSeconds;
+                CurrentTime = timeline.Position.ToString(@"mm\:ss");
+                CurrentPositionTimeSpan = timeline.Position;
+            }
+            else
+            {
+                SeekValue = 0;
+                CurrentTime = "0:00";
+                CurrentPositionTimeSpan = TimeSpan.Zero;
+            }
         }
     }
 
-    private void OnExternalMediaPropertyChanged(
-        global::WindowsMediaController.MediaManager.MediaSession session,
-        GlobalSystemMediaTransportControlsSessionMediaProperties properties) => SyncWithPlayer();
+    public void UpdateTimeline(TimeSpan position, TimeSpan maximum)
+    {
+        if (!_isUserSeeking)
+        {
+            SeekValue = position.TotalSeconds;
+            CurrentPositionTimeSpan = position;
+            CurrentTime = position.ToString(position.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
+        }
 
-    private void OnExternalPlaybackStateChanged(
-        global::WindowsMediaController.MediaManager.MediaSession session,
-        GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo) => SyncWithPlayer();
+        SeekMaximum = maximum.TotalSeconds;
+        TotalTime = maximum.ToString(maximum.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
+    }
 
-    private void OnExternalTimelinePropertyChanged(
-        global::WindowsMediaController.MediaManager.MediaSession session,
-        GlobalSystemMediaTransportControlsSessionTimelineProperties properties) => UpdatePosition();
+    #endregion
+
+    #region Seek Interaction
+
+    public bool IsUserSeeking => _isUserSeeking;
+
+    [RelayCommand]
+    public void BeginSeek()
+    {
+        _isUserSeeking = true;
+    }
+
+    [RelayCommand]
+    public void PreviewSeek(object? parameter)
+    {
+        if (parameter is double seconds)
+        {
+            UpdateSeekPreview(seconds);
+        }
+        else if (parameter is float fSeconds)
+        {
+            UpdateSeekPreview(fSeconds);
+        }
+    }
+
+    [RelayCommand]
+    public void CommitSeek(object? parameter)
+    {
+        if (parameter is double seconds)
+        {
+            SeekValue = seconds;
+        }
+        CommitSeek();
+        EndSeekInteraction();
+    }
+
+    public void BeginSeekInteraction()
+    {
+        _isUserSeeking = true;
+    }
+
+    public void UpdateSeekPreview(double seekValue)
+    {
+        SeekValue = seekValue;
+        CurrentPositionTimeSpan = TimeSpan.FromSeconds(seekValue);
+        CurrentTime = CurrentPositionTimeSpan.ToString(CurrentPositionTimeSpan.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
+    }
+
+    public void EndSeekInteraction()
+    {
+        _isUserSeeking = false;
+    }
+
+    public void CommitSeek()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal)
+        {
+            if (_playbackService.CurrentTrack != null)
+            {
+                _playbackService.Seek(TimeSpan.FromSeconds(SeekValue));
+            }
+        }
+        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            var seekPosition = TimeSpan.FromSeconds(SeekValue);
+            long ticks = seekPosition.Ticks > 0 ? seekPosition.Ticks : 1;
+            _ = resolved.ExternalSession.ControlSession.TryChangePlaybackPositionAsync(ticks);
+        }
+    }
+
+    public void SeekFromLyricsTarget(object? target)
+    {
+        switch (target)
+        {
+            case LyricLine line:
+                _playbackService.Seek(line.Time);
+                break;
+            case LyricWord word:
+                _playbackService.Seek(word.Time);
+                break;
+        }
+    }
+
+    #endregion
+
+    #region Playback Commands
+
+    [RelayCommand]
+    private async Task PlayPause()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal)
+        {
+            _playbackService.TogglePlayPause();
+        }
+        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            var session = resolved.ExternalSession;
+            var status = session.ControlSession.GetPlaybackInfo().PlaybackStatus;
+            if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                await session.ControlSession.TryPauseAsync();
+            else
+                await session.ControlSession.TryPlayAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task SkipNext()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal)
+        {
+            _playbackService.PlayNext();
+        }
+        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            await resolved.ExternalSession.ControlSession.TrySkipNextAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task SkipPrevious()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal)
+        {
+            _playbackService.PlayPrevious();
+        }
+        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            await resolved.ExternalSession.ControlSession.TrySkipPreviousAsync();
+        }
+    }
+
+    #endregion
+
+    #region Shuffle & Repeat Control
+
+    [ObservableProperty]
+    private bool isShuffleEnabled;
+
+    [ObservableProperty]
+    private RepeatMode repeatMode = RepeatMode.None;
+
+    [ObservableProperty]
+    private Wpf.Ui.Controls.SymbolRegular shuffleSymbol;
+
+    [ObservableProperty]
+    private Wpf.Ui.Controls.SymbolRegular repeatSymbol;
+
+    [ObservableProperty]
+    private double shuffleIconOpacity;
+
+    [ObservableProperty]
+    private double repeatIconOpacity;
+
+    [ObservableProperty]
+    private Visibility shuffleVisibility = Visibility.Visible;
+
+    [ObservableProperty]
+    private Visibility repeatVisibility = Visibility.Visible;
+
+    [ObservableProperty]
+    private Brush shuffleForeground;
+
+    [ObservableProperty]
+    private Brush orderForeground;
+
+    [ObservableProperty]
+    private Brush repeatForeground;
+
+    [RelayCommand]
+    private async Task ToggleShuffle()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        bool isShuffleEnabled = resolved.Kind == PlaybackSourceKind.Internal
+            ? _playbackService.IsShuffleEnabled
+            : resolved.ExternalSession?.ControlSession.GetPlaybackInfo().IsShuffleActive ?? false;
+
+        await SetShuffleEnabledAsync(!isShuffleEnabled);
+    }
+
+    [RelayCommand]
+    private async Task PlayShuffledAsync()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal && _playbackService.IsShuffleEnabled)
+        {
+            // IsShuffleEnabled is intentionally idempotent. Reset it first so
+            // every press produces a newly shuffled copy of the original queue.
+            _playbackService.IsShuffleEnabled = false;
+        }
+
+        await SetShuffleEnabledAsync(true);
+    }
+
+    [RelayCommand]
+    private Task PlayInOrderAsync() => SetShuffleEnabledAsync(false);
+
+    private async Task SetShuffleEnabledAsync(bool enabled)
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal)
+        {
+            _playbackService.IsShuffleEnabled = enabled;
+            IsShuffleEnabled = enabled;
+        }
+        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            await resolved.ExternalSession.ControlSession.TryChangeShuffleActiveAsync(enabled);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ToggleRepeat()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.Internal)
+        {
+            var mode = _playbackService.RepeatMode;
+            _playbackService.RepeatMode = mode switch
+            {
+                RepeatMode.None => RepeatMode.All,
+                RepeatMode.All => RepeatMode.One,
+                RepeatMode.One => RepeatMode.None,
+                _ => RepeatMode.None
+            };
+            RepeatMode = _playbackService.RepeatMode;
+        }
+        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            var session = resolved.ExternalSession;
+            var playbackInfo = session.ControlSession.GetPlaybackInfo();
+            if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
+            {
+                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.List);
+            }
+            else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List)
+            {
+                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.Track);
+            }
+            else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track)
+            {
+                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.None);
+            }
+        }
+    }
+
+    public void UpdateShuffleRepeatState(bool showShuffle, bool isShuffle, bool showRepeat, RepeatMode repeatMode)
+    {
+        ShuffleVisibility = showShuffle ? Visibility.Visible : Visibility.Collapsed;
+        RepeatVisibility = showRepeat ? Visibility.Visible : Visibility.Collapsed;
+
+        IsShuffleEnabled = isShuffle;
+        RepeatMode = repeatMode;
+
+        ShuffleSymbol = isShuffle
+            ? Wpf.Ui.Controls.SymbolRegular.ArrowShuffle24
+            : Wpf.Ui.Controls.SymbolRegular.ArrowShuffleOff24;
+        ShuffleIconOpacity = isShuffle ? 1.0 : 0.4;
+
+        switch (repeatMode)
+        {
+            case RepeatMode.One:
+                RepeatSymbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeat124;
+                RepeatIconOpacity = 1.0;
+                break;
+            case RepeatMode.All:
+                RepeatSymbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAll24;
+                RepeatIconOpacity = 1.0;
+                break;
+            default:
+                RepeatSymbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAllOff24;
+                RepeatIconOpacity = 0.4;
+                break;
+        }
+
+        UpdateForegrounds();
+    }
+
+    #endregion
+
+    #region Visual Presentation & Theming
+
+    [ObservableProperty]
+    private Brush pressedForeground = ThemeResourceHelper.GetPrimaryTextSolidBrush();
+
+    public void SetCompactTransportState(bool canPlayPause, bool isPlaying, bool canSkip)
+    {
+        PlayPauseCompactSymbol = canPlayPause
+            ? (isPlaying ? Wpf.Ui.Controls.SymbolRegular.Pause16 : Wpf.Ui.Controls.SymbolRegular.Play16)
+            : Wpf.Ui.Controls.SymbolRegular.Stop16;
+        IsPlayPauseEnabled = canPlayPause;
+        PlayPauseOpacity = canPlayPause ? 1.0 : 0.35;
+        AreTransportControlsEnabled = canSkip;
+        TransportOpacity = canSkip ? 1.0 : 0.35;
+    }
+
+    public void UpdateForegrounds()
+    {
+        var palette = AccentColorResolver.ResolvePalette(Settings);
+        var activeBrush = palette.IsAccentActive
+            ? palette.ReadableAccentBrush
+            : palette.NeutralSecondaryBrush;
+        var defaultBrush = palette.NeutralPrimaryBrush;
+
+        ShuffleForeground = IsShuffleEnabled ? activeBrush : defaultBrush;
+        OrderForeground = IsShuffleEnabled ? defaultBrush : activeBrush;
+        RepeatForeground = RepeatMode == RepeatMode.None ? defaultBrush : activeBrush;
+    }
+
+    public void ApplyRepeatShuffleForegrounds(Brush activeBrush, Brush inactiveBrush)
+    {
+        ShuffleForeground = IsShuffleEnabled ? activeBrush : inactiveBrush;
+        OrderForeground = IsShuffleEnabled ? inactiveBrush : activeBrush;
+        RepeatForeground = RepeatMode == RepeatMode.None ? inactiveBrush : activeBrush;
+    }
+
+    private void UpdatePlaybackVisualState(bool isPlaying, bool canPlayPause = true)
+    {
+        PlayPauseSymbol = isPlaying
+            ? Wpf.Ui.Controls.SymbolRegular.Pause24
+            : Wpf.Ui.Controls.SymbolRegular.Play24;
+        SetCompactTransportState(canPlayPause, isPlaying, canPlayPause);
+    }
+
+    #endregion
+
+    #region Lyrics Management
+
+    [ObservableProperty]
+    private BulkObservableCollection<LyricLine> lyricLines = new();
+
+    [ObservableProperty]
+    private int activeLyricIndex = -1;
+
+    [ObservableProperty]
+    private LyricLine? activeLyricLine;
+
+    [ObservableProperty]
+    private bool hasLyrics;
+
+    [ObservableProperty]
+    private bool canResumeLyricsSync;
+
+    partial void OnActiveLyricIndexChanged(int oldValue, int newValue)
+    {
+        if (oldValue >= 0 && oldValue < LyricLines.Count)
+        {
+            LyricLines[oldValue].IsActive = false;
+        }
+
+        if (newValue >= 0 && newValue < LyricLines.Count)
+        {
+            LyricLines[newValue].IsActive = true;
+            ActiveLyricLine = LyricLines[newValue];
+        }
+        else
+        {
+            ActiveLyricLine = null;
+        }
+    }
+
+    [RelayCommand]
+    private void ResumeLyricsSync()
+    {
+        CanResumeLyricsSync = false;
+    }
+
+    [RelayCommand]
+    private void EditLyrics()
+    {
+        if (_playbackService.CurrentTrack != null)
+        {
+            _navigationService.OpenEditTrack(_playbackService.CurrentTrack, EditTrackMode.Lyrics);
+        }
+    }
+
+    private bool SyncLyricsCollection(IReadOnlyList<LyricLine> source)
+    {
+        if (source.Count == 0 && LyricLines.Count == 0)
+        {
+            return false;
+        }
+
+        if (!LyricLines.SequenceEqual(source))
+        {
+            LyricLines.ReplaceAll(source);
+        }
+
+        return source.Count > 0;
+    }
+
+    #endregion
+
+    #region Playback Synchronization
 
     public void RefreshFromServices()
     {
@@ -169,14 +644,14 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     private void SyncWithPlayer()
     {
         _syncCts?.Cancel();
-        _syncCts = new System.Threading.CancellationTokenSource();
+        _syncCts = new CancellationTokenSource();
         _asyncTaskRunner.Run(
             SyncWithPlayerAsync,
             _syncCts.Token,
             nameof(SyncWithPlayerAsync));
     }
 
-    private async Task SyncWithPlayerAsync(System.Threading.CancellationToken ct)
+    private async Task SyncWithPlayerAsync(CancellationToken ct)
     {
         await Task.Yield();
         if (ct.IsCancellationRequested) return;
@@ -280,243 +755,63 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         UpdateShuffleRepeatState(Settings.ShuffleEnabled, false, Settings.RepeatEnabled, RepeatMode.None);
     }
 
-    public void UpdatePosition()
-    {
-        if (_isUserSeeking)
-        {
-            return;
-        }
+    private void OnTrackChanged(object? sender, EventArgs e) => SyncWithPlayer();
 
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal)
+    private void OnPlaybackPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IPlaybackService.IsPlaying)
+            or nameof(IPlaybackService.CurrentTrack)
+            or nameof(IPlaybackService.IsShuffleEnabled)
+            or nameof(IPlaybackService.RepeatMode))
         {
-            var pos = _playbackService.CurrentPosition;
-            SeekValue = pos.TotalSeconds;
-            CurrentTime = pos.ToString(@"mm\:ss");
-            CurrentPositionTimeSpan = pos;
-            if (ActiveLyricIndex != _playbackService.CurrentLyricIndex)
-            {
-                ActiveLyricIndex = _playbackService.CurrentLyricIndex;
-            }
+            SyncWithPlayer();
         }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        else if (e.PropertyName == nameof(IPlaybackService.CurrentPosition))
         {
-            var session = resolved.ExternalSession;
-            var timeline = session.ControlSession.GetTimelineProperties();
-            if (timeline != null)
-            {
-                SeekValue = timeline.Position.TotalSeconds;
-                CurrentTime = timeline.Position.ToString(@"mm\:ss");
-                CurrentPositionTimeSpan = timeline.Position;
-            }
-            else
-            {
-                SeekValue = 0;
-                CurrentTime = "0:00";
-                CurrentPositionTimeSpan = TimeSpan.Zero;
-            }
+            UpdatePosition();
+        }
+        else if (e.PropertyName == nameof(IPlaybackService.CurrentLyrics))
+        {
+            HasLyrics = SyncLyricsCollection(_playbackService.CurrentLyrics);
+            ActiveLyricIndex = _playbackService.CurrentLyricIndex;
+        }
+        else if (e.PropertyName is nameof(IPlaybackService.CurrentLyricIndex) or nameof(IPlaybackService.CurrentLyricLine))
+        {
+            ActiveLyricIndex = _playbackService.CurrentLyricIndex;
+        }
+        else if (e.PropertyName == nameof(IPlaybackService.Volume))
+        {
+            Volume = _playbackService.Volume;
         }
     }
 
-    public void UpdateTimeline(TimeSpan position, TimeSpan maximum)
-    {
-        if (!_isUserSeeking)
-        {
-            SeekValue = position.TotalSeconds;
-            CurrentPositionTimeSpan = position;
-            CurrentTime = position.ToString(position.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
-        }
+    private void OnExternalMediaPropertyChanged(
+        global::WindowsMediaController.MediaManager.MediaSession session,
+        GlobalSystemMediaTransportControlsSessionMediaProperties properties) => SyncWithPlayer();
 
-        SeekMaximum = maximum.TotalSeconds;
-        TotalTime = maximum.ToString(maximum.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
+    private void OnExternalPlaybackStateChanged(
+        global::WindowsMediaController.MediaManager.MediaSession session,
+        GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo) => SyncWithPlayer();
+
+    private void OnExternalTimelinePropertyChanged(
+        global::WindowsMediaController.MediaManager.MediaSession session,
+        GlobalSystemMediaTransportControlsSessionTimelineProperties properties) => UpdatePosition();
+
+    private void OnPlaybackError(object? sender, string message) =>
+        _asyncTaskRunner.Run(
+            _ => ShowPlaybackErrorAsync(message),
+            CancellationToken.None,
+            nameof(OnPlaybackError));
+
+    private async Task ShowPlaybackErrorAsync(string message)
+    {
+        var titleText = LocalizationManager.GetString("Edit_ErrorTitle", "Error");
+        await _dialogService.ShowErrorAsync(titleText, message);
     }
 
-    [RelayCommand]
-    public void BeginSeek()
-    {
-        _isUserSeeking = true;
-    }
+    #endregion
 
-    [RelayCommand]
-    public void PreviewSeek(object? parameter)
-    {
-        if (parameter is double seconds)
-        {
-            UpdateSeekPreview(seconds);
-        }
-        else if (parameter is float fSeconds)
-        {
-            UpdateSeekPreview(fSeconds);
-        }
-    }
-
-    [RelayCommand]
-    public void CommitSeek(object? parameter)
-    {
-        if (parameter is double seconds)
-        {
-            SeekValue = seconds;
-        }
-        CommitSeek();
-        EndSeekInteraction();
-    }
-
-    public void BeginSeekInteraction()
-    {
-        _isUserSeeking = true;
-    }
-
-    public void UpdateSeekPreview(double seekValue)
-    {
-        SeekValue = seekValue;
-        CurrentPositionTimeSpan = TimeSpan.FromSeconds(seekValue);
-        CurrentTime = CurrentPositionTimeSpan.ToString(CurrentPositionTimeSpan.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
-    }
-
-    public void EndSeekInteraction()
-    {
-        _isUserSeeking = false;
-    }
-
-    public bool IsUserSeeking => _isUserSeeking;
-
-    public void CommitSeek()
-    {
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal)
-        {
-            if (_playbackService.CurrentTrack != null)
-            {
-                _playbackService.Seek(TimeSpan.FromSeconds(SeekValue));
-            }
-        }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
-        {
-            var seekPosition = TimeSpan.FromSeconds(SeekValue);
-            long ticks = seekPosition.Ticks > 0 ? seekPosition.Ticks : 1;
-            _ = resolved.ExternalSession.ControlSession.TryChangePlaybackPositionAsync(ticks);
-        }
-    }
-
-    public void SeekFromLyricsTarget(object? target)
-    {
-        switch (target)
-        {
-            case LyricLine line:
-                _playbackService.Seek(line.Time);
-                break;
-            case LyricWord word:
-                _playbackService.Seek(word.Time);
-                break;
-        }
-    }
-
-    [RelayCommand]
-    private void HidePlaylist()
-    {
-        IsPlaylistVisible = false;
-    }
-
-    [RelayCommand]
-    private void ResumeLyricsSync()
-    {
-        CanResumeLyricsSync = false;
-    }
-
-    public void SetCompactTransportState(bool canPlayPause, bool isPlaying, bool canSkip)
-    {
-        PlayPauseCompactSymbol = canPlayPause
-            ? (isPlaying ? Wpf.Ui.Controls.SymbolRegular.Pause16 : Wpf.Ui.Controls.SymbolRegular.Play16)
-            : Wpf.Ui.Controls.SymbolRegular.Stop16;
-        IsPlayPauseEnabled = canPlayPause;
-        PlayPauseOpacity = canPlayPause ? 1.0 : 0.35;
-        AreTransportControlsEnabled = canSkip;
-        TransportOpacity = canSkip ? 1.0 : 0.35;
-    }
-
-    public void UpdateShuffleRepeatState(bool showShuffle, bool isShuffle, bool showRepeat, RepeatMode repeatMode)
-    {
-        ShuffleVisibility = showShuffle ? Visibility.Visible : Visibility.Collapsed;
-        RepeatVisibility = showRepeat ? Visibility.Visible : Visibility.Collapsed;
-
-        IsShuffleEnabled = isShuffle;
-        RepeatMode = repeatMode;
-
-        ShuffleSymbol = isShuffle
-            ? Wpf.Ui.Controls.SymbolRegular.ArrowShuffle24
-            : Wpf.Ui.Controls.SymbolRegular.ArrowShuffleOff24;
-        ShuffleIconOpacity = isShuffle ? 1.0 : 0.4;
-
-        switch (repeatMode)
-        {
-            case RepeatMode.One:
-                RepeatSymbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeat124;
-                RepeatIconOpacity = 1.0;
-                break;
-            case RepeatMode.All:
-                RepeatSymbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAll24;
-                RepeatIconOpacity = 1.0;
-                break;
-            default:
-                RepeatSymbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAllOff24;
-                RepeatIconOpacity = 0.4;
-                break;
-        }
-
-        UpdateForegrounds();
-    }
-
-    public void UpdateForegrounds()
-    {
-        var palette = AccentColorResolver.ResolvePalette(Settings);
-        var activeBrush = palette.IsAccentActive
-            ? palette.ReadableAccentBrush
-            : palette.NeutralSecondaryBrush;
-        var defaultBrush = palette.NeutralPrimaryBrush;
-
-        ShuffleForeground = IsShuffleEnabled ? activeBrush : defaultBrush;
-        OrderForeground = IsShuffleEnabled ? defaultBrush : activeBrush;
-        RepeatForeground = RepeatMode == RepeatMode.None ? defaultBrush : activeBrush;
-    }
-
-    public void ApplyRepeatShuffleForegrounds(Brush activeBrush, Brush inactiveBrush)
-    {
-        ShuffleForeground = IsShuffleEnabled ? activeBrush : inactiveBrush;
-        OrderForeground = IsShuffleEnabled ? inactiveBrush : activeBrush;
-        RepeatForeground = RepeatMode == RepeatMode.None ? inactiveBrush : activeBrush;
-    }
-
-    private void UpdatePlaybackVisualState(bool isPlaying, bool canPlayPause = true)
-    {
-        PlayPauseSymbol = isPlaying
-            ? Wpf.Ui.Controls.SymbolRegular.Pause24
-            : Wpf.Ui.Controls.SymbolRegular.Play24;
-        SetCompactTransportState(canPlayPause, isPlaying, canPlayPause);
-    }
-
-    private bool SyncLyricsCollection(IReadOnlyList<LyricLine> source)
-    {
-        if (source.Count == 0 && LyricLines.Count == 0)
-        {
-            return false;
-        }
-
-        if (!LyricLines.SequenceEqual(source))
-        {
-            LyricLines.ReplaceAll(source);
-        }
-
-        return source.Count > 0;
-    }
-
-    [ObservableProperty]
-    private BitmapImage? coverImage;
-
-    [ObservableProperty]
-    private ImageSource? backdropImage;
-
-    [ObservableProperty]
-    private bool hasTrack;
+    #region Settings & Navigation Handlers
 
     [ObservableProperty]
     private bool isPlaylistVisible;
@@ -541,259 +836,10 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         }
     }
 
-    [ObservableProperty]
-    private bool isPlaying;
-
-    [ObservableProperty]
-    private Wpf.Ui.Controls.SymbolRegular playPauseSymbol;
-
-    [ObservableProperty]
-    private Wpf.Ui.Controls.SymbolRegular playPauseCompactSymbol;
-
-    [ObservableProperty]
-    private double playPauseOpacity;
-
-    [ObservableProperty]
-    private bool isPlayPauseEnabled = true;
-
-    [ObservableProperty]
-    private bool areTransportControlsEnabled = true;
-
-    [ObservableProperty]
-    private double transportOpacity = 1.0;
-
-    [ObservableProperty]
-    private string currentTime = "0:00";
-
-    [ObservableProperty]
-    private TimeSpan currentPositionTimeSpan;
-
-    [ObservableProperty]
-    private string totalTime = "0:00";
-
-    [ObservableProperty]
-    private double seekValue;
-
-    [ObservableProperty]
-    private double seekMaximum = 100;
-
-    [ObservableProperty]
-    private double volume = 0.8;
-
-    [ObservableProperty]
-    private bool isShuffleEnabled;
-
-    [ObservableProperty]
-    private RepeatMode repeatMode = RepeatMode.None;
-
-    [ObservableProperty]
-    private Wpf.Ui.Controls.SymbolRegular shuffleSymbol;
-
-    [ObservableProperty]
-    private Wpf.Ui.Controls.SymbolRegular repeatSymbol;
-
-    [ObservableProperty]
-    private double shuffleIconOpacity;
-
-    [ObservableProperty]
-    private double repeatIconOpacity;
-
-    [ObservableProperty]
-    private Visibility shuffleVisibility = Visibility.Visible;
-
-    [ObservableProperty]
-    private Visibility repeatVisibility = Visibility.Visible;
-
-    [ObservableProperty]
-    private Brush shuffleForeground;
-
-    [ObservableProperty]
-    private Brush orderForeground;
-
-    [ObservableProperty]
-    private Brush repeatForeground;
-
-    [ObservableProperty]
-    private TrackModel? currentTrack;
-
-    [ObservableProperty]
-    private string coverUrl = string.Empty;
-
-    [ObservableProperty]
-    private BulkObservableCollection<LyricLine> lyricLines = new();
-
-    [ObservableProperty]
-    private int activeLyricIndex = -1;
-
-    [ObservableProperty]
-    private LyricLine? activeLyricLine;
-
-    partial void OnActiveLyricIndexChanged(int oldValue, int newValue)
-    {
-        if (oldValue >= 0 && oldValue < LyricLines.Count)
-        {
-            LyricLines[oldValue].IsActive = false;
-        }
-
-        if (newValue >= 0 && newValue < LyricLines.Count)
-        {
-            LyricLines[newValue].IsActive = true;
-            ActiveLyricLine = LyricLines[newValue];
-        }
-        else
-        {
-            ActiveLyricLine = null;
-        }
-    }
-
-    [ObservableProperty]
-    private bool hasLyrics;
-
-    [ObservableProperty]
-    private bool canResumeLyricsSync;
-
-    [ObservableProperty]
-    private System.Windows.Media.Brush pressedForeground = ThemeResourceHelper.GetPrimaryTextSolidBrush();
-
-    partial void OnVolumeChanged(double value)
-    {
-        if (Math.Abs(_playbackService.Volume - value) > 0.001)
-        {
-            _playbackService.Volume = (float)value;
-        }
-    }
-
     [RelayCommand]
-    private async Task PlayPause()
+    private void HidePlaylist()
     {
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal)
-        {
-            _playbackService.TogglePlayPause();
-        }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
-        {
-            var session = resolved.ExternalSession;
-            var status = session.ControlSession.GetPlaybackInfo().PlaybackStatus;
-            if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-                await session.ControlSession.TryPauseAsync();
-            else
-                await session.ControlSession.TryPlayAsync();
-        }
-    }
-
-    [RelayCommand]
-    private async Task SkipNext()
-    {
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal)
-        {
-            _playbackService.PlayNext();
-        }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
-        {
-            await resolved.ExternalSession.ControlSession.TrySkipNextAsync();
-        }
-    }
-
-    [RelayCommand]
-    private async Task SkipPrevious()
-    {
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal)
-        {
-            _playbackService.PlayPrevious();
-        }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
-        {
-            await resolved.ExternalSession.ControlSession.TrySkipPreviousAsync();
-        }
-    }
-
-    [RelayCommand]
-    private async Task ToggleShuffle()
-    {
-        var resolved = _playbackSourceResolver.Resolve();
-        bool isShuffleEnabled = resolved.Kind == PlaybackSourceKind.Internal
-            ? _playbackService.IsShuffleEnabled
-            : resolved.ExternalSession?.ControlSession.GetPlaybackInfo().IsShuffleActive ?? false;
-
-        await SetShuffleEnabledAsync(!isShuffleEnabled);
-    }
-
-    [RelayCommand]
-    private async Task PlayShuffledAsync()
-    {
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal && _playbackService.IsShuffleEnabled)
-        {
-            // IsShuffleEnabled is intentionally idempotent. Reset it first so
-            // every press produces a newly shuffled copy of the original queue.
-            _playbackService.IsShuffleEnabled = false;
-        }
-
-        await SetShuffleEnabledAsync(true);
-    }
-
-    [RelayCommand]
-    private Task PlayInOrderAsync() => SetShuffleEnabledAsync(false);
-
-    private async Task SetShuffleEnabledAsync(bool enabled)
-    {
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal)
-        {
-            _playbackService.IsShuffleEnabled = enabled;
-            IsShuffleEnabled = enabled;
-        }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
-        {
-            await resolved.ExternalSession.ControlSession.TryChangeShuffleActiveAsync(enabled);
-        }
-    }
-
-    [RelayCommand]
-    private async Task ToggleRepeat()
-    {
-        var resolved = _playbackSourceResolver.Resolve();
-        if (resolved.Kind == PlaybackSourceKind.Internal)
-        {
-            var mode = _playbackService.RepeatMode;
-            _playbackService.RepeatMode = mode switch
-            {
-                RepeatMode.None => RepeatMode.All,
-                RepeatMode.All => RepeatMode.One,
-                RepeatMode.One => RepeatMode.None,
-                _ => RepeatMode.None
-            };
-            RepeatMode = _playbackService.RepeatMode;
-        }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
-        {
-            var session = resolved.ExternalSession;
-            var playbackInfo = session.ControlSession.GetPlaybackInfo();
-            if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
-            {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.List);
-            }
-            else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List)
-            {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.Track);
-            }
-            else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track)
-            {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.None);
-            }
-        }
-    }
-
-    [RelayCommand]
-    private void EditLyrics()
-    {
-        if (_playbackService.CurrentTrack != null)
-        {
-            _navigationService.OpenEditTrack(_playbackService.CurrentTrack, EditTrackMode.Lyrics);
-        }
+        IsPlaylistVisible = false;
     }
 
     [RelayCommand]
@@ -801,6 +847,10 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     {
         _navigationService.OpenEqualizer();
     }
+
+    #endregion
+
+    #region Resource Cleanup & Service Teardown
 
     public void Dispose()
     {
@@ -823,4 +873,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         _messenger.UnregisterAll(this);
         BackdropImage = null;
     }
+
+    #endregion
 }

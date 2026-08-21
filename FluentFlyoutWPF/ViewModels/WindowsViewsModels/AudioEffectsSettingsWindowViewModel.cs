@@ -14,6 +14,8 @@ namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDisposable
 {
+    #region Audio DSP Dependencies & Initialization Lifecycle
+
     private readonly AudioEffectsService _audioEffectsService;
     private readonly ISettingsService _settingsService;
     private bool _disposed;
@@ -110,6 +112,10 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
         _audioEffectsService.PropertyChanged += AudioEffectsService_PropertyChanged;
     }
 
+    #endregion
+
+    #region Headroom & Preamp Configuration
+
     partial void OnPreampModeChanged(PreampMode value)
     {
         if (_audioEffectsService.PreampMode != value)
@@ -136,6 +142,22 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
             : $"Manual ({_audioEffectsService.ManualPreampDb:+0.0;-0.0;0.0} dB)";
     }
 
+    #endregion
+
+    #region Equalizer State, Preset Selection & Enable Toggle
+
+    partial void OnIsEnabledChanged(bool value)
+    {
+        if (_audioEffectsService.IsEnabled != value)
+        {
+            _audioEffectsService.IsEnabled = value;
+        }
+    }
+
+    #endregion
+
+    #region Frequency Response Curve Calculation
+
     /// <summary>
     /// Computes the exact composite frequency response in dB across a logarithmic grid of frequencies for UI curve drawing.
     /// </summary>
@@ -157,14 +179,6 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
 
         CompositeEqResponseCalculator.CalculateFrequencyResponseCurve(snapshot.Bands, freqs, gains);
         return gains;
-    }
-
-    partial void OnIsEnabledChanged(bool value)
-    {
-        if (_audioEffectsService.IsEnabled != value)
-        {
-            _audioEffectsService.IsEnabled = value;
-        }
     }
 
     partial void OnPlaybackSpeedChanged(double value)
@@ -217,6 +231,10 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
         string sign = semitones > 0 ? "+" : "";
         return $"{sign}{semitones:0.#} st";
     }
+
+    #endregion
+
+    #region Playback Speed Controls & Preset Buttons
 
     [RelayCommand]
     private void ApplyPreset(string? presetName)
@@ -294,6 +312,10 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
         PlaybackSpeed = 1.0;
     }
 
+    #endregion
+
+    #region Pitch Controls & Semitone Preset Buttons
+
     // ── Pitch commands ────────────────────────────────────────────────────────
 
     [RelayCommand]
@@ -333,6 +355,10 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
     {
         PitchSemitones = 0.0;
     }
+
+    #endregion
+
+    #region Internal State Synchronization & Service Event Handlers
 
     // ── Internal sync ─────────────────────────────────────────────────────────
 
@@ -415,6 +441,10 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
         }
     }
 
+    #endregion
+
+    #region Resource Cleanup & Disposal
+
     public void Dispose()
     {
         if (_disposed)
@@ -430,7 +460,11 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
             band.Dispose();
         }
     }
+
+    #endregion
 }
+
+#region Nested ViewModels (AudioEffectPresetItemViewModel, EqualizerBandViewModel, EqualizerPresetViewModel)
 
 public partial class AudioEffectPresetItemViewModel : ObservableObject
 {
@@ -555,3 +589,5 @@ public partial class EqualizerPresetViewModel : ObservableObject
             : SymbolRegular.Emoji24;
     }
 }
+
+#endregion

@@ -2,12 +2,18 @@ using System.Windows.Media;
 
 namespace FluentFlyoutWPF.Contracts;
 
+#region Accent Color Source
+
 public enum AccentColorSource
 {
     AlbumArt,
     Custom,
     Neutral
 }
+
+#endregion
+
+#region Accent Color Palette Presentation Model
 
 /// <summary>
 /// Frozen presentation resources produced by the accent presentation adapter.
@@ -29,3 +35,5 @@ public sealed record AccentColorPalette(
     SolidColorBrush ReadableSecondaryBrush,
     SolidColorBrush NeutralPrimaryBrush,
     SolidColorBrush NeutralSecondaryBrush);
+
+#endregion

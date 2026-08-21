@@ -2,19 +2,37 @@ using System;
 
 namespace FluentFlyoutWPF.Models.PagesModels;
 
+#region Next Up Page Model
+
 public sealed record NextUpPageModel(
     int DefaultDisplayDurationMs = 4000,
     double PreferredWidth = 320,
     double PreferredHeight = 90)
 {
-    public int ValidateDuration(int durationMs) => Math.Clamp(durationMs, 0, 10000);
+    #region Duration Validation
 
-    public int ValidateAndClampDuration(string? textInput, int fallbackValue)
+    public int ValidateDuration(
+        int durationMs)
     {
-        if (int.TryParse(textInput, out var result))
+        return Math.Clamp(
+            durationMs,
+            0,
+            10000);
+    }
+
+    public int ValidateAndClampDuration(
+        string? textInput,
+        int fallbackValue)
+    {
+        if (int.TryParse(textInput, out int result))
         {
             return ValidateDuration(result);
         }
+
         return ValidateDuration(fallbackValue);
     }
+
+    #endregion
 }
+
+#endregion

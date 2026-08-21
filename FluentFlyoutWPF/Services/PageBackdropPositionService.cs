@@ -10,6 +10,8 @@ namespace FluentFlyoutWPF.Services;
 /// </summary>
 public static class PageBackdropPositionService
 {
+    #region Breakpoint Constants, Shared Masks & Stretch Policies
+
     public const double CompactBreakpointWidth = 768.0;
 
     /// <summary>
@@ -23,6 +25,10 @@ public static class PageBackdropPositionService
         BuildResponsiveHomePageOpacityMask(isCompact: true);
     private static readonly RadialGradientBrush WideHomeOpacityMask =
         BuildResponsiveHomePageOpacityMask(isCompact: false);
+
+    #endregion
+
+    #region Responsive Layout & Glow Center Queries
 
     /// <summary>
     /// Determines whether the page is operating in compact responsive layout mode.
@@ -41,6 +47,10 @@ public static class PageBackdropPositionService
         bool isCompact = IsCompactLayout(targetWidth);
         return new Point(isCompact ? 0.50 : 0.30, 0.54);
     }
+
+    #endregion
+
+    #region Procedural Dynamic Render Sizing
 
     /// <summary>
     /// Calculates dynamic render bitmap dimensions for procedural patterns (like Alchemy fractals or glow maps)
@@ -70,6 +80,10 @@ public static class PageBackdropPositionService
 
         return (width, height);
     }
+
+    #endregion
+
+    #region Responsive Opacity Mask Factory
 
     /// <summary>
     /// Generates a responsive RadialGradientBrush opacity mask specifically tuned for page backgrounds,
@@ -102,6 +116,10 @@ public static class PageBackdropPositionService
         mask.Freeze();
         return mask;
     }
+
+    #endregion
+
+    #region Artwork Geometry & Uniform Rect Calculations
 
     /// <summary>
     /// Creates the artwork brush used by generated page backdrops.
@@ -175,4 +193,6 @@ public static class PageBackdropPositionService
             width,
             height);
     }
+
+    #endregion
 }

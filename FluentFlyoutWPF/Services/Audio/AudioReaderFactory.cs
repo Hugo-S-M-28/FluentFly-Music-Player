@@ -13,12 +13,7 @@ namespace FluentFlyoutWPF.Services.Audio;
 /// </summary>
 public static class AudioReaderFactory
 {
-    private static readonly string[] SupportedExtensions = new[]
-    {
-        ".mp3", ".mp2", ".mp1", ".wav", ".wave", ".aif", ".aiff",
-        ".flac", ".m4a", ".m4b", ".mp4", ".aac", ".wma", ".asf",
-        ".ogg", ".oga", ".opus"
-    };
+    #region Domain Types & Selection Records
 
     public enum DecoderKind
     {
@@ -27,6 +22,28 @@ public static class AudioReaderFactory
     }
 
     public sealed record ReaderSelection(WaveStream Reader, string FormatName, DecoderKind DecoderKind);
+
+    private enum AudioContainer
+    {
+        Unknown,
+        Mpeg,
+        Wave,
+        Aiff,
+        Flac,
+        OggVorbis,
+        OggOpus
+    }
+
+    #endregion
+
+    #region Supported Extension Registry
+
+    private static readonly string[] SupportedExtensions = new[]
+    {
+        ".mp3", ".mp2", ".mp1", ".wav", ".wave", ".aif", ".aiff",
+        ".flac", ".m4a", ".m4b", ".mp4", ".aac", ".wma", ".asf",
+        ".ogg", ".oga", ".opus"
+    };
 
     /// <summary>
     /// Checks if the file extension is supported by the audio readers.
@@ -53,6 +70,10 @@ public static class AudioReaderFactory
     }
 
     public static string[] GetSupportedExtensions() => SupportedExtensions.ToArray();
+
+    #endregion
+
+    #region Audio Stream Factory & Native Codec Selection
 
     public static ReaderSelection CreateReader(string filePath)
     {
@@ -107,6 +128,10 @@ public static class AudioReaderFactory
                 return false;
         }
     }
+
+    #endregion
+
+    #region Container & Magic Byte Sniffing
 
     private static AudioContainer DetectContainer(string filePath, string extension)
     {
@@ -173,14 +198,5 @@ public static class AudioReaderFactory
         return AudioContainer.OggVorbis;
     }
 
-    private enum AudioContainer
-    {
-        Unknown,
-        Mpeg,
-        Wave,
-        Aiff,
-        Flac,
-        OggVorbis,
-        OggOpus
-    }
+    #endregion
 }

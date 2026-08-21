@@ -1,8 +1,10 @@
-using static WindowsMediaController.MediaManager;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
+using static WindowsMediaController.MediaManager;
 
 namespace FluentFlyoutWPF.Services;
+
+#region Playback Source Kind & Resolution Results
 
 public enum PlaybackSourceKind
 {
@@ -16,12 +18,18 @@ public sealed class ResolvedPlaybackSource
     public PlaybackSourceKind Kind { get; }
     public MediaSession? ExternalSession { get; }
 
-    public ResolvedPlaybackSource(PlaybackSourceKind kind, MediaSession? externalSession = null)
+    public ResolvedPlaybackSource(
+        PlaybackSourceKind kind,
+        MediaSession? externalSession = null)
     {
         Kind = kind;
         ExternalSession = externalSession;
     }
 }
+
+#endregion
+
+#region Functional Resolution Logic
 
 public static class PlaybackSourceResolver
 {
@@ -56,11 +64,21 @@ public static class PlaybackSourceResolver
     }
 }
 
+#endregion
+
+#region Playback Source Resolver Service Implementation
+
 public sealed class PlaybackSourceResolverService : IPlaybackSourceResolver
 {
+    #region Dependencies & Lifetime
+
     private readonly ISettingsService _settingsService;
     private readonly IPlaybackService _playbackService;
     private readonly IExternalMediaService _externalMediaService;
+
+    #endregion
+
+    #region Constructor & Initialization
 
     public PlaybackSourceResolverService(
         ISettingsService settingsService,
@@ -72,25 +90,44 @@ public sealed class PlaybackSourceResolverService : IPlaybackSourceResolver
         _externalMediaService = externalMediaService;
     }
 
+    #endregion
+
+    #region Source Resolution
+
     public ResolvedPlaybackSource Resolve()
     {
-        bool internalEnabled = _settingsService.Current.InternalPlayerEnabled;
-        bool internalIsPlaying = internalEnabled && _playbackService.IsPlaying;
-        bool internalHasTrack = internalEnabled && _playbackService.CurrentTrack != null;
+        bool internalEnabled =
+            _settingsService.Current.InternalPlayerEnabled;
 
-        MediaSession? externalSession = _externalMediaService.GetPreferredSession();
-        bool externalExists = externalSession != null;
-        bool externalIsPlaying = _externalMediaService.IsSessionPlaying(externalSession);
+        bool internalIsPlaying =
+            internalEnabled && _playbackService.IsPlaying;
 
-        PlaybackSourceKind kind = PlaybackSourceResolver.ResolveKind(
-            internalEnabled,
-            internalIsPlaying,
-            internalHasTrack,
-            externalExists,
-            externalIsPlaying);
+        bool internalHasTrack =
+            internalEnabled && _playbackService.CurrentTrack != null;
+
+        MediaSession? externalSession =
+            _externalMediaService.GetPreferredSession();
+
+        bool externalExists =
+            externalSession != null;
+
+        bool externalIsPlaying =
+            _externalMediaService.IsSessionPlaying(externalSession);
+
+        PlaybackSourceKind kind =
+            PlaybackSourceResolver.ResolveKind(
+                internalEnabled,
+                internalIsPlaying,
+                internalHasTrack,
+                externalExists,
+                externalIsPlaying);
 
         return kind == PlaybackSourceKind.External
             ? new ResolvedPlaybackSource(kind, externalSession)
             : new ResolvedPlaybackSource(kind);
     }
+
+    #endregion
 }
+
+#endregion

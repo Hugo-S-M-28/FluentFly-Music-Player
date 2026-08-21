@@ -1,12 +1,17 @@
-using System;
 using System.Threading.Tasks;
 using System.Windows;
 
 namespace FluentFlyoutWPF.Services;
 
+#region Dialog Service
+
 public class DialogService : IDialogService
 {
-    public Task ShowErrorAsync(string title, string message)
+    #region Error Dialog Presentation
+
+    public Task ShowErrorAsync(
+        string title,
+        string message)
     {
         return Application.Current.Dispatcher.Invoke(async () =>
         {
@@ -14,13 +19,21 @@ public class DialogService : IDialogService
             {
                 Title = title,
                 Content = message,
-                CloseButtonText = Application.Current.TryFindResource("General_Ok")?.ToString() ?? "OK"
+                CloseButtonText =
+                    Application.Current.TryFindResource("General_Ok")?.ToString() ?? "OK"
             };
+
             await messageBox.ShowDialogAsync();
         });
     }
 
-    public Task ShowMessageAsync(string title, string message)
+    #endregion
+
+    #region Message Dialog Presentation
+
+    public Task ShowMessageAsync(
+        string title,
+        string message)
     {
         return Application.Current.Dispatcher.Invoke(async () =>
         {
@@ -28,13 +41,21 @@ public class DialogService : IDialogService
             {
                 Title = title,
                 Content = message,
-                CloseButtonText = Application.Current.TryFindResource("General_Ok")?.ToString() ?? "OK"
+                CloseButtonText =
+                    Application.Current.TryFindResource("General_Ok")?.ToString() ?? "OK"
             };
+
             await messageBox.ShowDialogAsync();
         });
     }
 
-    public Task<bool> ShowConfirmAsync(string title, string message)
+    #endregion
+
+    #region Confirmation Dialog Presentation
+
+    public Task<bool> ShowConfirmAsync(
+        string title,
+        string message)
     {
         return Application.Current.Dispatcher.Invoke(async () =>
         {
@@ -42,11 +63,20 @@ public class DialogService : IDialogService
             {
                 Title = title,
                 Content = message,
-                PrimaryButtonText = Application.Current.TryFindResource("General_Yes")?.ToString() ?? "Yes",
-                CloseButtonText = Application.Current.TryFindResource("General_No")?.ToString() ?? "No"
+                PrimaryButtonText =
+                    Application.Current.TryFindResource("General_Yes")?.ToString() ?? "Yes",
+                CloseButtonText =
+                    Application.Current.TryFindResource("General_No")?.ToString() ?? "No"
             };
-            var result = await confirmBox.ShowDialogAsync();
+
+            var result =
+                await confirmBox.ShowDialogAsync();
+
             return result == Wpf.Ui.Controls.MessageBoxResult.Primary;
         });
     }
+
+    #endregion
 }
+
+#endregion

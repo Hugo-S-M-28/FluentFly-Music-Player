@@ -17,6 +17,8 @@ namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
 public partial class HomePageViewModel : ObservableObject, IDisposable
 {
+    #region Home Page Dependencies & Initialization Lifecycle
+
     private readonly IPlaybackService _playbackService;
     private readonly ISettingsService _settingsService;
     private readonly ILibraryService _libraryService;
@@ -78,6 +80,10 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private Brush? subtleAccentBrush;
 
+    #endregion
+
+    #region View Activation & Visualizer Subscription
+
     public void Activate()
     {
         if (_isActive)
@@ -120,6 +126,10 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         VisualizerSource = null;
     }
 
+    #endregion
+
+    #region Accent Color Resolution & Theme Refresh
+
     public void RefreshAccent()
     {
         var palette = AccentColorResolver.ResolvePalette(Settings);
@@ -145,6 +155,10 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
                 palette.NeutralPrimaryBrush);
         }
     }
+
+    #endregion
+
+    #region Adaptive Layout Engine
 
     private bool _layoutQueued;
     private double _pendingWidth;
@@ -228,6 +242,10 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     private static Thickness ToThickness(LayoutInsets insets) =>
         new(insets.Left, insets.Top, insets.Right, insets.Bottom);
 
+    #endregion
+
+    #region Settings & Playback Event Handlers
+
     private void DispatchRefreshAccent()
     {
         _ = _uiDispatcher.InvokeAsync(RefreshAccent);
@@ -262,11 +280,19 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
         }
     }
 
+    #endregion
+
+    #region Resource Cleanup & Disposal
+
     public void Dispose()
     {
         Deactivate();
     }
+
+    #endregion
 }
+
+#region Supporting Records
 
 public sealed record HomePageLayout(
     bool IsCompact,
@@ -291,3 +317,5 @@ public sealed record HomePageLayout(
     Thickness LyricsMargin,
     Thickness LyricsPadding,
     double LyricsMinHeight);
+
+#endregion

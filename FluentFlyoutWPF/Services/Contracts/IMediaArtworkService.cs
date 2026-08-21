@@ -1,12 +1,24 @@
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using Windows.Storage.Streams;
 
 namespace FluentFlyoutWPF.Contracts;
 
-public readonly record struct MediaArtworkResult(BitmapImage? Image, int ContentHash);
+#region Media Artwork Result Definition
+
+public readonly record struct MediaArtworkResult(
+    BitmapImage? Image,
+    int ContentHash);
+
+#endregion
+
+#region Media Artwork Service Contract
 
 public interface IMediaArtworkService
 {
+    #region Artwork Ingestion Operations
+
     Task<MediaArtworkResult> LoadPathAsync(
         string? path,
         int decodeWidth,
@@ -18,4 +30,8 @@ public interface IMediaArtworkService
         CancellationToken cancellationToken);
 
     void Invalidate(string path);
+
+    #endregion
 }
+
+#endregion

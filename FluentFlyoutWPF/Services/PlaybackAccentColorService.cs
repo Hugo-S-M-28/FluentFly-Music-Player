@@ -18,6 +18,8 @@ using FluentFlyoutWPF.Contracts;
 
 namespace FluentFlyoutWPF.Services;
 
+#region Result Types & Models
+
 public sealed class PlaybackAccentColorResult
 {
     public SolidColorBrush? AccentBrush { get; }
@@ -34,8 +36,12 @@ public sealed class PlaybackAccentColorResult
     }
 }
 
+#endregion
+
 public sealed class PlaybackAccentColorService
 {
+    #region Accent Extraction State & Color Science Dependencies
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly object _stateLock = new();
     private readonly IMessenger _messenger;
@@ -52,6 +58,10 @@ public sealed class PlaybackAccentColorService
         _artworkService = artworkService;
         _analysisService = analysisService;
     }
+
+    #endregion
+
+    #region Accent Color Processing Pipeline
 
     public async Task<PlaybackAccentColorResult> ProcessPlaybackAccentColorAsync(
         PlaybackSourceKind sourceKind,
@@ -214,7 +224,11 @@ public sealed class PlaybackAccentColorService
 
         return new PlaybackAccentColorResult(accentBrush, isReliable && accentBrush != null, requestKey, true);
     }
+
+    #endregion
 }
+
+#region Static Album Art Accent State Storage
 
 public static class AccentColorState
 {
@@ -270,4 +284,6 @@ public static class AccentColorState
 
     public static void Clear() => SetAlbumArtAccent(null, false);
 }
+
+#endregion
 

@@ -8,6 +8,8 @@ namespace FluentFlyoutWPF.Services;
 
 public class SystemHookService : IDisposable
 {
+    #region System Hook State & Win32 Hook Initialization
+
     private int WM_TASKBARCREATED;
     private int WM_SHELLHOOK;
     
@@ -29,6 +31,10 @@ public class SystemHookService : IDisposable
         HwndSource source = HwndSource.FromHwnd(_hwnd);
         source?.AddHook(WndProc);
     }
+
+    #endregion
+
+    #region Window Procedure & Shell Hook Dispatcher
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
@@ -86,6 +92,10 @@ public class SystemHookService : IDisposable
         return 0;
     }
 
+    #endregion
+
+    #region Resource Cleanup & Disposal
+
     public void Dispose()
     {
         if (_isDisposed) return;
@@ -99,4 +109,6 @@ public class SystemHookService : IDisposable
         
         _isDisposed = true;
     }
+
+    #endregion
 }

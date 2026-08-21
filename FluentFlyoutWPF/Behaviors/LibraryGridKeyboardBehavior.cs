@@ -12,6 +12,8 @@ namespace FluentFlyoutWPF.Behaviors;
 
 public static class LibraryGridKeyboardBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
         "IsEnabled",
         typeof(bool),
@@ -23,6 +25,10 @@ public static class LibraryGridKeyboardBehavior
 
     public static void SetIsEnabled(DependencyObject element, bool value) =>
         element.SetValue(IsEnabledProperty, value);
+
+    #endregion
+
+    #region Behavior Attachment & Event Hooking
 
     private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -37,6 +43,10 @@ public static class LibraryGridKeyboardBehavior
             listView.PreviewKeyDown += OnPreviewKeyDown;
         }
     }
+
+    #endregion
+
+    #region Keyboard Navigation & Directional Index Resolution
 
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -166,34 +176,48 @@ public static class LibraryGridKeyboardBehavior
         }
     }
 
+    #endregion
+
+    #region Visual Tree Traversal Helpers
+
     private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
     {
-        while (current is not null)
+        while (current != null)
         {
-            if (current is T result)
+            if (current is T match)
             {
-                return result;
+                return match;
             }
             current = VisualTreeHelper.GetParent(current);
         }
         return null;
     }
 
-    private static T? FindDescendant<T>(DependencyObject root) where T : class
+    private static T? FindDescendant<T>(DependencyObject? current) where T : class
     {
-        int childCount = VisualTreeHelper.GetChildrenCount(root);
-        for (int i = 0; i < childCount; i++)
+        if (current == null)
         {
-            DependencyObject child = VisualTreeHelper.GetChild(root, i);
-            if (child is T result)
+            return null;
+        }
+
+        int count = VisualTreeHelper.GetChildrenCount(current);
+        for (int i = 0; i < count; i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(current, i);
+            if (child is T match)
             {
-                return result;
+                return match;
             }
-            if (FindDescendant<T>(child) is T descendant)
+
+            T? nested = FindDescendant<T>(child);
+            if (nested != null)
             {
-                return descendant;
+                return nested;
             }
         }
+
         return null;
     }
+
+    #endregion
 }

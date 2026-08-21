@@ -1,4 +1,8 @@
+using System;
+
 namespace FluentFlyoutWPF.Models.PagesModels;
+
+#region Taskbar Visualizer Page Model
 
 public sealed record TaskbarVisualizerPageModel(
     bool IsEnabled = true,
@@ -11,11 +15,36 @@ public sealed record TaskbarVisualizerPageModel(
     int MinimumAudioPeakLevel = 1,
     int MaximumAudioPeakLevel = 10)
 {
-    public int ClampBarCount(int value) => Math.Clamp(value, MinimumBarCount, MaximumBarCount);
+    #region Value Normalization
 
-    public int ClampAudioSensitivity(int value) =>
-        Math.Clamp(value, MinimumAudioSensitivity, MaximumAudioSensitivity);
+    public int ClampBarCount(
+        int value)
+    {
+        return Math.Clamp(
+            value,
+            MinimumBarCount,
+            MaximumBarCount);
+    }
 
-    public int ClampAudioPeakLevel(int value) =>
-        Math.Clamp(value, MinimumAudioPeakLevel, MaximumAudioPeakLevel);
+    public int ClampAudioSensitivity(
+        int value)
+    {
+        return Math.Clamp(
+            value,
+            MinimumAudioSensitivity,
+            MaximumAudioSensitivity);
+    }
+
+    public int ClampAudioPeakLevel(
+        int value)
+    {
+        return Math.Clamp(
+            value,
+            MinimumAudioPeakLevel,
+            MaximumAudioPeakLevel);
+    }
+
+    #endregion
 }
+
+#endregion

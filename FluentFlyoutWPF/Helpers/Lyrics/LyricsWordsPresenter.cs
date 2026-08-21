@@ -20,6 +20,8 @@ namespace FluentFlyoutWPF.Helpers.Lyrics;
 /// </summary>
 public class LyricsWordsPresenter : Panel
 {
+    #region Dependency Properties & Visual Styling Accessors
+
     private static readonly CubicEase OutEase = new() { EasingMode = EasingMode.EaseOut };
 
     public static readonly DependencyProperty WordsProperty = DependencyProperty.Register(
@@ -131,6 +133,10 @@ public class LyricsWordsPresenter : Panel
     }
 
     private int _activeWordIndex = -1;
+
+    #endregion
+
+    #region Visual Tree Rebuilding & Child Element Synchronization
 
     private static void OnWordsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -251,6 +257,10 @@ public class LyricsWordsPresenter : Panel
         }
     }
 
+    #endregion
+
+    #region Fast Binary Temporal Word Lookup Engine
+
     public static int ResolveActiveWordIndex(IList<LyricWord>? words, TimeSpan currentPosition, bool isLineActive)
     {
         if (!isLineActive || words == null || words.Count == 0)
@@ -279,6 +289,10 @@ public class LyricsWordsPresenter : Panel
 
         return best;
     }
+
+    #endregion
+
+    #region Word Transition & Scale Animation Engine
 
     private void UpdateActiveWord(bool animate)
     {
@@ -370,6 +384,10 @@ public class LyricsWordsPresenter : Panel
             }
         }
     }
+
+    #endregion
+
+    #region Centered Flow Wrap Layout Lifecycle (Measure & Arrange)
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -465,4 +483,6 @@ public class LyricsWordsPresenter : Panel
             startX += childSize.Width;
         }
     }
+
+    #endregion
 }

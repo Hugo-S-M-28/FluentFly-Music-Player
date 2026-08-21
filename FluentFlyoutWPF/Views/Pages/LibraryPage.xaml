@@ -1,535 +1,536 @@
-<Page x:Class="FluentFlyoutWPF.Views.Pages.LibraryPage"
-      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-      xmlns:models="clr-namespace:FluentFlyoutWPF.Models"
-      xmlns:helpers="clr-namespace:FluentFlyoutWPF.Helpers"
-      xmlns:controls="clr-namespace:FluentFlyoutWPF.Views.Controls"
-      xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
-      xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
-      xmlns:pageViewModels="clr-namespace:FluentFlyoutWPF.ViewModels.PagesViewsModels"
-      mc:Ignorable="d"
-      d:DesignHeight="800"
-      d:DesignWidth="1200"
-      Title="LibraryPage"
-      d:DataContext="{d:DesignInstance pageViewModels:LibraryPageViewModel}"
-      x:Name="PageRoot"
-      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-      behaviors:DisableAncestorScrollBehavior.DisableVerticalAncestorScroll="True"
-      behaviors:FrameworkElementCommandBehavior.LoadedCommand="{Binding InitializeViewCommand}"
-      behaviors:FrameworkElementCommandBehavior.ActualWidthChangedCommand="{Binding UpdateLayoutCommand}"
-      ScrollViewer.VerticalScrollBarVisibility="Disabled"
-      d:Background="White">
+<Page
+        x:Class="FluentFlyoutWPF.Views.Pages.LibraryPage"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:models="clr-namespace:FluentFlyoutWPF.Models"
+        xmlns:helpers="clr-namespace:FluentFlyoutWPF.Helpers"
+        xmlns:controls="clr-namespace:FluentFlyoutWPF.Views.Controls"
+        xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
+        xmlns:utils="clr-namespace:FluentFlyoutWPF.Helpers.Utils"
+        xmlns:pageViewModels="clr-namespace:FluentFlyoutWPF.ViewModels.PagesViewsModels"
+        mc:Ignorable="d"
+        d:DesignHeight="800"
+        d:DesignWidth="1200"
+        Title="LibraryPage"
+        d:DataContext="{d:DesignInstance pageViewModels:LibraryPageViewModel}"
+        x:Name="PageRoot"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+        behaviors:DisableAncestorScrollBehavior.DisableVerticalAncestorScroll="True"
+        behaviors:FrameworkElementCommandBehavior.LoadedCommand="{Binding InitializeViewCommand}"
+        behaviors:FrameworkElementCommandBehavior.ActualWidthChangedCommand="{Binding UpdateLayoutCommand}"
+        ScrollViewer.VerticalScrollBarVisibility="Disabled"
+        d:Background="White">
 
-    <Page.Background>
-        <SolidColorBrush Color="Transparent"/>
-    </Page.Background>
-    <Page.Resources>
-        <ResourceDictionary>
-            <utils:BindingProxy x:Key="PageViewModel"
-                    Data="{Binding}"/>
+        <Page.Background>
+                <SolidColorBrush Color="Transparent"/>
+        </Page.Background>
+        <Page.Resources>
+                <ResourceDictionary>
+                        <utils:BindingProxy x:Key="PageViewModel"
+                                            Data="{Binding}"/>
 
-            <!-- Global Styles -->
-            <Style TargetType="ContextMenu"
-                   BasedOn="{StaticResource {x:Type ContextMenu}}">
-                <Setter Property="Padding"
-                        Value="4"/>
-                <Setter Property="Background"
-                        Value="{DynamicResource MenuFlyoutPresenterBackground}"/>
-                <Setter Property="Foreground"
-                        Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-                <Setter Property="BorderBrush"
-                        Value="{DynamicResource SurfaceStrokeColorDefaultBrush}"/>
-                <Setter Property="BorderThickness"
-                        Value="1"/>
-            </Style>
+                        <!-- Global Styles -->
+                        <Style TargetType="ContextMenu"
+                               BasedOn="{StaticResource {x:Type ContextMenu}}">
+                                <Setter Property="Padding"
+                                        Value="4"/>
+                                <Setter Property="Background"
+                                        Value="{DynamicResource MenuFlyoutPresenterBackground}"/>
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                <Setter Property="BorderBrush"
+                                        Value="{DynamicResource SurfaceStrokeColorDefaultBrush}"/>
+                                <Setter Property="BorderThickness"
+                                        Value="1"/>
+                        </Style>
 
-            <Style TargetType="MenuItem"
-                   BasedOn="{StaticResource {x:Type MenuItem}}">
-                <Setter Property="Padding"
-                        Value="8,4"/>
-            </Style>
-        </ResourceDictionary>
-    </Page.Resources>
+                        <Style TargetType="MenuItem"
+                               BasedOn="{StaticResource {x:Type MenuItem}}">
+                                <Setter Property="Padding"
+                                        Value="8,4"/>
+                        </Style>
+                </ResourceDictionary>
+        </Page.Resources>
 
-    <Grid HorizontalAlignment="Stretch"
-          Margin="{Binding Layout.PageMargin, Converter={StaticResource DoubleToThicknessConverter}}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <!-- Controles Fijos (Header + Tabs + Search) -->
-        <StackPanel Grid.Row="0"
-                    Margin="0,0,0,16">
-
-            <!-- Header Level: Título, Búsqueda y Acciones Globales -->
-            <Grid x:Name="LibraryHeaderGrid"
-                  Margin="0,12,0,24">
+        <Grid HorizontalAlignment="Stretch"
+              Margin="{Binding Layout.PageMargin, Converter={StaticResource DoubleToThicknessConverter}}">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
 
-                <ui:TextBlock x:Name="LibraryTitle"
-                              FontTypography="Title"
-                              Text="{DynamicResource Lib_Title}"
-                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                              VerticalAlignment="Center"/>
+                <!-- Controles Fijos (Header + Tabs + Search) -->
+                <StackPanel Grid.Row="0"
+                            Margin="0,0,0,16">
 
-                <!-- Search Box centrado y espacioso -->
-                <ui:TextBox x:Name="SearchBox"
-                            PlaceholderText="{DynamicResource Lib_SearchPlaceholder}"
-                            Icon="{ui:SymbolIcon Search24}"
-                            Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                            MaxWidth="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveSearchWidthConverter}}"
-                            HorizontalAlignment="Left">
-                    <ui:TextBox.Style>
-                        <Style TargetType="ui:TextBox"
-                               BasedOn="{StaticResource {x:Type ui:TextBox}}">
-                            <Setter Property="Grid.Row"
-                                    Value="0"/>
-                            <Setter Property="Grid.Column"
-                                    Value="1"/>
-                            <Setter Property="Grid.ColumnSpan"
-                                    Value="1"/>
-                            <Setter Property="Margin"
-                                    Value="24,0,0,0"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}"
-                                        Value="True">
-                                    <Setter Property="Grid.Row"
-                                            Value="1"/>
-                                    <Setter Property="Grid.Column"
-                                            Value="0"/>
-                                    <Setter Property="Grid.ColumnSpan"
-                                            Value="5"/>
-                                    <Setter Property="Margin"
-                                            Value="0,12,0,0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ui:TextBox.Style>
-                </ui:TextBox>
+                        <!-- Header Level: Título, Búsqueda y Acciones Globales -->
+                        <Grid x:Name="LibraryHeaderGrid"
+                              Margin="0,12,0,24">
+                                <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                <WrapPanel x:Name="LibrarySortControls"
-                           Orientation="Horizontal">
-                    <WrapPanel.Style>
-                        <Style TargetType="WrapPanel">
-                            <Setter Property="Grid.Row"
-                                    Value="0"/>
-                            <Setter Property="Grid.Column"
-                                    Value="2"/>
-                            <Setter Property="Grid.ColumnSpan"
-                                    Value="1"/>
-                            <Setter Property="Margin"
-                                    Value="0,0,12,0"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}"
-                                        Value="True">
-                                    <Setter Property="Grid.Row"
-                                            Value="2"/>
-                                    <Setter Property="Grid.Column"
-                                            Value="0"/>
-                                    <Setter Property="Grid.ColumnSpan"
-                                            Value="5"/>
-                                    <Setter Property="Margin"
-                                            Value="0,10,0,0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </WrapPanel.Style>
-                    <ui:TextBlock Text="{DynamicResource Lib_SortBy}"
-                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                  VerticalAlignment="Center"
-                                  Margin="0,0,8,0"
-                                  Opacity="0.6"
-                                  FontSize="12"/>
-                    <ui:DropDownButton x:Name="SortButton"
-                                       Content="{Binding CurrentSortLabel}"
-                                       Margin="0,0,4,0">
-                        <ui:DropDownButton.Flyout>
-                            <ContextMenu>
-                                <MenuItem Header="{DynamicResource Lib_Sort_Title}"
-                                          Tag="Title"
-                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
-                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
-                                <MenuItem Header="{DynamicResource Lib_Sort_Artist}"
-                                          Tag="Artist"
-                                          Visibility="{Binding CanSortByArtist, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
-                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
-                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
-                                <MenuItem Header="{DynamicResource Lib_Sort_Album}"
-                                          Tag="Album"
-                                          Visibility="{Binding CanSortByAlbum, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
-                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
-                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
-                                <MenuItem Header="{DynamicResource Lib_Sort_Duration}"
-                                          Tag="Duration"
-                                          Visibility="{Binding CanSortByDuration, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
-                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
-                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
-                                <MenuItem Header="{DynamicResource Lib_Sort_PlayCount}"
-                                          Tag="PlayCount"
-                                          Visibility="{Binding CanSortByPlayCount, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
-                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
-                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
-                            </ContextMenu>
-                        </ui:DropDownButton.Flyout>
-                    </ui:DropDownButton>
+                                <ui:TextBlock x:Name="LibraryTitle"
+                                              FontTypography="Title"
+                                              Text="{DynamicResource Lib_Title}"
+                                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                              VerticalAlignment="Center"/>
 
-                    <ui:Button x:Name="SortDirectionBtn"
-                               Command="{Binding ToggleSortDirectionCommand}"
-                               Padding="0"
-                               Width="32"
-                               Height="32"
-                               Appearance="Transparent"
-                               ToolTip="{DynamicResource Lib_SortDirection}">
-                        <ui:SymbolIcon x:Name="SortDirectionIcon"
-                                       Symbol="{Binding SortDirectionSymbol}"/>
-                    </ui:Button>
+                                <!-- Search Box centrado y espacioso -->
+                                <ui:TextBox x:Name="SearchBox"
+                                            PlaceholderText="{DynamicResource Lib_SearchPlaceholder}"
+                                            Icon="{ui:SymbolIcon Search24}"
+                                            Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                            MaxWidth="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsiveSearchWidthConverter}}"
+                                            HorizontalAlignment="Left">
+                                        <ui:TextBox.Style>
+                                                <Style TargetType="ui:TextBox"
+                                                       BasedOn="{StaticResource {x:Type ui:TextBox}}">
+                                                        <Setter Property="Grid.Row"
+                                                                Value="0"/>
+                                                        <Setter Property="Grid.Column"
+                                                                Value="1"/>
+                                                        <Setter Property="Grid.ColumnSpan"
+                                                                Value="1"/>
+                                                        <Setter Property="Margin"
+                                                                Value="24,0,0,0"/>
+                                                        <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                                                             Value="True">
+                                                                        <Setter Property="Grid.Row"
+                                                                                Value="1"/>
+                                                                        <Setter Property="Grid.Column"
+                                                                                Value="0"/>
+                                                                        <Setter Property="Grid.ColumnSpan"
+                                                                                Value="5"/>
+                                                                        <Setter Property="Margin"
+                                                                                Value="0,12,0,0"/>
+                                                                </DataTrigger>
+                                                        </Style.Triggers>
+                                                </Style>
+                                        </ui:TextBox.Style>
+                                </ui:TextBox>
 
-                    <Separator Margin="8,0"
-                               Visibility="Visible"/>
+                                <WrapPanel x:Name="LibrarySortControls"
+                                           Orientation="Horizontal">
+                                        <WrapPanel.Style>
+                                                <Style TargetType="WrapPanel">
+                                                        <Setter Property="Grid.Row"
+                                                                Value="0"/>
+                                                        <Setter Property="Grid.Column"
+                                                                Value="2"/>
+                                                        <Setter Property="Grid.ColumnSpan"
+                                                                Value="1"/>
+                                                        <Setter Property="Margin"
+                                                                Value="0,0,12,0"/>
+                                                        <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                                                             Value="True">
+                                                                        <Setter Property="Grid.Row"
+                                                                                Value="2"/>
+                                                                        <Setter Property="Grid.Column"
+                                                                                Value="0"/>
+                                                                        <Setter Property="Grid.ColumnSpan"
+                                                                                Value="5"/>
+                                                                        <Setter Property="Margin"
+                                                                                Value="0,10,0,0"/>
+                                                                </DataTrigger>
+                                                        </Style.Triggers>
+                                                </Style>
+                                        </WrapPanel.Style>
+                                        <ui:TextBlock Text="{DynamicResource Lib_SortBy}"
+                                                      Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,8,0"
+                                                      Opacity="0.6"
+                                                      FontSize="12"/>
+                                        <ui:DropDownButton x:Name="SortButton"
+                                                           Content="{Binding CurrentSortLabel}"
+                                                           Margin="0,0,4,0">
+                                                <ui:DropDownButton.Flyout>
+                                                        <ContextMenu>
+                                                                <MenuItem Header="{DynamicResource Lib_Sort_Title}"
+                                                                          Tag="Title"
+                                                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
+                                                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                                                                <MenuItem Header="{DynamicResource Lib_Sort_Artist}"
+                                                                          Tag="Artist"
+                                                                          Visibility="{Binding CanSortByArtist, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
+                                                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
+                                                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                                                                <MenuItem Header="{DynamicResource Lib_Sort_Album}"
+                                                                          Tag="Album"
+                                                                          Visibility="{Binding CanSortByAlbum, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
+                                                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
+                                                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                                                                <MenuItem Header="{DynamicResource Lib_Sort_Duration}"
+                                                                          Tag="Duration"
+                                                                          Visibility="{Binding CanSortByDuration, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
+                                                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
+                                                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                                                                <MenuItem Header="{DynamicResource Lib_Sort_PlayCount}"
+                                                                          Tag="PlayCount"
+                                                                          Visibility="{Binding CanSortByPlayCount, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
+                                                                          Command="{Binding ApplySortPropertyFromMenuCommand}"
+                                                                          CommandParameter="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
+                                                        </ContextMenu>
+                                                </ui:DropDownButton.Flyout>
+                                        </ui:DropDownButton>
 
-                    <!-- Lyrics Filter -->
-                    <ToggleButton x:Name="LyricsFilterBtn"
-                                  IsChecked="{Binding Settings.LibraryLyricsFilterEnabled, Mode=TwoWay}"
-                                  Command="{Binding ToggleLyricsFilterCommand}"
-                                  Style="{StaticResource AccentIconToggleStyle}"
-                                  Width="32"
-                                  Height="32"
-                                  Padding="0"
-                                  Background="Transparent"
-                                  BorderThickness="0"
-                                  ToolTip="{DynamicResource Lib_LyricsFilterTooltip}">
-                        <ui:SymbolIcon Symbol="TextBulletListLtr24"
-                                       Opacity="{Binding Settings.LibraryLyricsFilterEnabled, Converter={StaticResource BoolToFullHalfOpacityConverter}}"/>
-                    </ToggleButton>
-                </WrapPanel>
+                                        <ui:Button x:Name="SortDirectionBtn"
+                                                   Command="{Binding ToggleSortDirectionCommand}"
+                                                   Padding="0"
+                                                   Width="32"
+                                                   Height="32"
+                                                   Appearance="Transparent"
+                                                   ToolTip="{DynamicResource Lib_SortDirection}">
+                                                <ui:SymbolIcon x:Name="SortDirectionIcon"
+                                                               Symbol="{Binding SortDirectionSymbol}"/>
+                                        </ui:Button>
 
-                <!-- View Settings (Appearance) -->
-                <ui:DropDownButton x:Name="LibraryViewSettingsButton"
-                                   Icon="{ui:SymbolIcon Settings24}"
-                                   ToolTip="{DynamicResource Lib_ViewSettingsTooltip}"
-                                   Appearance="Transparent">
-                    <ui:DropDownButton.Style>
-                        <Style TargetType="ui:DropDownButton"
-                               BasedOn="{StaticResource {x:Type ui:DropDownButton}}">
-                            <Setter Property="Grid.Row"
-                                    Value="0"/>
-                            <Setter Property="Grid.Column"
-                                    Value="3"/>
-                            <Setter Property="Grid.ColumnSpan"
-                                    Value="1"/>
-                            <Setter Property="Margin"
-                                    Value="0,0,8,0"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}"
-                                        Value="True">
-                                    <Setter Property="Grid.Row"
-                                            Value="3"/>
-                                    <Setter Property="Grid.Column"
-                                            Value="0"/>
-                                    <Setter Property="Margin"
-                                            Value="0,10,8,0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ui:DropDownButton.Style>
-                    <ui:DropDownButton.Flyout>
-                        <ContextMenu x:Name="ViewSettingsContextMenu"
-                                     Padding="8">
-                            <MenuItem StaysOpenOnClick="True"
-                                      Focusable="False">
-                                <MenuItem.Template>
-                                    <ControlTemplate TargetType="MenuItem">
-                                        <controls:LibraryAppearanceControl
-                                            Width="330"
-                                            Margin="4"
-                                            GridItemSize="{Binding Data.Settings.LibraryGridItemSize, Source={StaticResource PageViewModel}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
-                                            TrackIconSize="{Binding Data.Settings.LibraryTrackIconSize, Source={StaticResource PageViewModel}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
-                                            CornerRadius="{Binding Data.Settings.LibraryItemCornerRadius, Source={StaticResource PageViewModel}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
-                                            ResetCommand="{Binding Data.ResetAppearanceCommand, Source={StaticResource PageViewModel}}"/>
-                                    </ControlTemplate>
-                                </MenuItem.Template>
-                            </MenuItem>
-                        </ContextMenu>
-                    </ui:DropDownButton.Flyout>
-                </ui:DropDownButton>
+                                        <Separator Margin="8,0"
+                                                   Visibility="Visible"/>
 
-                <ui:Button x:Name="LibraryFoldersButton"
-                           Content="{DynamicResource Lib_Folders}"
-                           Icon="{ui:SymbolIcon FolderAdd24}"
-                           Command="{Binding OpenLibraryFoldersCommand}"
-                           Appearance="Secondary">
-                    <ui:Button.Style>
-                        <Style TargetType="ui:Button"
-                               BasedOn="{StaticResource {x:Type ui:Button}}">
-                            <Setter Property="Grid.Row"
-                                    Value="0"/>
-                            <Setter Property="Grid.Column"
-                                    Value="4"/>
-                            <Setter Property="Grid.ColumnSpan"
-                                    Value="1"/>
-                            <Setter Property="Margin"
-                                    Value="0"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Layout.IsCompact}"
-                                        Value="True">
-                                    <Setter Property="Grid.Row"
-                                            Value="3"/>
-                                    <Setter Property="Grid.Column"
-                                            Value="1"/>
-                                    <Setter Property="Grid.ColumnSpan"
-                                            Value="4"/>
-                                    <Setter Property="Margin"
-                                            Value="0,10,0,0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ui:Button.Style>
-                </ui:Button>
-            </Grid>
+                                        <!-- Lyrics Filter -->
+                                        <ToggleButton x:Name="LyricsFilterBtn"
+                                                      IsChecked="{Binding Settings.LibraryLyricsFilterEnabled, Mode=TwoWay}"
+                                                      Command="{Binding ToggleLyricsFilterCommand}"
+                                                      Style="{StaticResource AccentIconToggleStyle}"
+                                                      Width="32"
+                                                      Height="32"
+                                                      Padding="0"
+                                                      Background="Transparent"
+                                                      BorderThickness="0"
+                                                      ToolTip="{DynamicResource Lib_LyricsFilterTooltip}">
+                                                <ui:SymbolIcon Symbol="TextBulletListLtr24"
+                                                               Opacity="{Binding Settings.LibraryLyricsFilterEnabled, Converter={StaticResource BoolToFullHalfOpacityConverter}}"/>
+                                        </ToggleButton>
+                                </WrapPanel>
 
-            <!-- Navigation Card: Tabs and Playback Controls -->
-            <ui:Card Padding="5"
-                     Margin="0,0,0,8"
-                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                     BorderThickness="1">
-                <Grid x:Name="LibraryNavigationGrid">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                                <!-- View Settings (Appearance) -->
+                                <ui:DropDownButton x:Name="LibraryViewSettingsButton"
+                                                   Icon="{ui:SymbolIcon Settings24}"
+                                                   ToolTip="{DynamicResource Lib_ViewSettingsTooltip}"
+                                                   Appearance="Transparent">
+                                        <ui:DropDownButton.Style>
+                                                <Style TargetType="ui:DropDownButton"
+                                                       BasedOn="{StaticResource {x:Type ui:DropDownButton}}">
+                                                        <Setter Property="Grid.Row"
+                                                                Value="0"/>
+                                                        <Setter Property="Grid.Column"
+                                                                Value="3"/>
+                                                        <Setter Property="Grid.ColumnSpan"
+                                                                Value="1"/>
+                                                        <Setter Property="Margin"
+                                                                Value="0,0,8,0"/>
+                                                        <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                                                             Value="True">
+                                                                        <Setter Property="Grid.Row"
+                                                                                Value="3"/>
+                                                                        <Setter Property="Grid.Column"
+                                                                                Value="0"/>
+                                                                        <Setter Property="Margin"
+                                                                                Value="0,10,8,0"/>
+                                                                </DataTrigger>
+                                                        </Style.Triggers>
+                                                </Style>
+                                        </ui:DropDownButton.Style>
+                                        <ui:DropDownButton.Flyout>
+                                                <ContextMenu x:Name="ViewSettingsContextMenu"
+                                                             Padding="8">
+                                                        <MenuItem StaysOpenOnClick="True"
+                                                                  Focusable="False">
+                                                                <MenuItem.Template>
+                                                                        <ControlTemplate TargetType="MenuItem">
+                                                                                <controls:LibraryAppearanceControl
+                                                                                        Width="330"
+                                                                                        Margin="4"
+                                                                                        GridItemSize="{Binding Data.Settings.LibraryGridItemSize, Source={StaticResource PageViewModel}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                                                        TrackIconSize="{Binding Data.Settings.LibraryTrackIconSize, Source={StaticResource PageViewModel}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                                                        CornerRadius="{Binding Data.Settings.LibraryItemCornerRadius, Source={StaticResource PageViewModel}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Delay=90}"
+                                                                                        ResetCommand="{Binding Data.ResetAppearanceCommand, Source={StaticResource PageViewModel}}"/>
+                                                                        </ControlTemplate>
+                                                                </MenuItem.Template>
+                                                        </MenuItem>
+                                                </ContextMenu>
+                                        </ui:DropDownButton.Flyout>
+                                </ui:DropDownButton>
 
-                    <WrapPanel x:Name="LibraryTabsPanel"
-                               Orientation="Horizontal">
-                        <RadioButton x:Name="SongsTab"
-                                     Content="{DynamicResource Lib_Songs}"
-                                     IsChecked="{Binding Settings.LibrarySelectedTab, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=0, Mode=TwoWay}"
-                                     Style="{StaticResource AccentSegmentedTabStyle}"
-                                     Padding="16,6"
-                                     Margin="0,0,4,0"/>
-                        <RadioButton x:Name="AlbumsTab"
-                                     Content="{DynamicResource Lib_Albums}"
-                                     IsChecked="{Binding Settings.LibrarySelectedTab, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=1, Mode=TwoWay}"
-                                     Style="{StaticResource AccentSegmentedTabStyle}"
-                                     Padding="16,6"
-                                     Margin="0,0,4,0"/>
-                        <RadioButton x:Name="ArtistsTab"
-                                     Content="{DynamicResource Lib_Artists}"
-                                     IsChecked="{Binding Settings.LibrarySelectedTab, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=2, Mode=TwoWay}"
-                                     Style="{StaticResource AccentSegmentedTabStyle}"
-                                     Padding="16,6"/>
-                    </WrapPanel>
+                                <ui:Button x:Name="LibraryFoldersButton"
+                                           Content="{DynamicResource Lib_Folders}"
+                                           Icon="{ui:SymbolIcon FolderAdd24}"
+                                           Command="{Binding OpenLibraryFoldersCommand}"
+                                           Appearance="Secondary">
+                                        <ui:Button.Style>
+                                                <Style TargetType="ui:Button"
+                                                       BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                        <Setter Property="Grid.Row"
+                                                                Value="0"/>
+                                                        <Setter Property="Grid.Column"
+                                                                Value="4"/>
+                                                        <Setter Property="Grid.ColumnSpan"
+                                                                Value="1"/>
+                                                        <Setter Property="Margin"
+                                                                Value="0"/>
+                                                        <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                                                             Value="True">
+                                                                        <Setter Property="Grid.Row"
+                                                                                Value="3"/>
+                                                                        <Setter Property="Grid.Column"
+                                                                                Value="1"/>
+                                                                        <Setter Property="Grid.ColumnSpan"
+                                                                                Value="4"/>
+                                                                        <Setter Property="Margin"
+                                                                                Value="0,10,0,0"/>
+                                                                </DataTrigger>
+                                                        </Style.Triggers>
+                                                </Style>
+                                        </ui:Button.Style>
+                                </ui:Button>
+                        </Grid>
 
-                    <WrapPanel x:Name="LibraryPlaybackActions"
-                               Orientation="Horizontal">
-                        <WrapPanel.Style>
-                            <Style TargetType="WrapPanel">
-                                <Setter Property="Grid.Row"
-                                        Value="0"/>
-                                <Setter Property="Grid.Column"
-                                        Value="1"/>
-                                <Setter Property="Grid.ColumnSpan"
-                                        Value="1"/>
-                                <Setter Property="HorizontalAlignment"
-                                        Value="Right"/>
-                                <Setter Property="Margin"
-                                        Value="0"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Layout.IsCompact}"
-                                            Value="True">
-                                        <Setter Property="Grid.Row"
-                                                Value="1"/>
-                                        <Setter Property="Grid.Column"
-                                                Value="0"/>
-                                        <Setter Property="Grid.ColumnSpan"
-                                                Value="2"/>
-                                        <Setter Property="HorizontalAlignment"
-                                                Value="Left"/>
-                                        <Setter Property="Margin"
-                                                Value="0,8,0,0"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </WrapPanel.Style>
-                        <!-- Botón de Reproducir Todo -->
-                        <ui:Button x:Name="PlayAllButton"
-                                   Content="{DynamicResource Lib_PlayAll}"
-                                   Icon="{ui:SymbolIcon Play24}"
-                                   Command="{Binding PlayVisibleTracksCommand}"
-                                   Appearance="Primary"
-                                   Background="{DynamicResource AccentFillColorDefaultBrush}"
-                                   BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                                   Margin="0,0,8,0"/>
+                        <!-- Navigation Card: Tabs and Playback Controls -->
+                        <ui:Card Padding="5"
+                                 Margin="0,0,0,8"
+                                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                 BorderThickness="1">
+                                <Grid x:Name="LibraryNavigationGrid">
+                                        <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
 
-                        <!-- Botón de Cargar Lista -->
-                        <ui:Button Content="{DynamicResource Playlist_LoadQueue}"
-                                   Icon="{ui:SymbolIcon FolderOpen24}"
-                                   Command="{Binding LoadPlaylistCommand}"
-                                   Appearance="Secondary"
-                                   Margin="0,0,8,0"/>
+                                        <WrapPanel x:Name="LibraryTabsPanel"
+                                                   Orientation="Horizontal">
+                                                <RadioButton x:Name="SongsTab"
+                                                             Content="{DynamicResource Lib_Songs}"
+                                                             IsChecked="{Binding Settings.LibrarySelectedTab, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=0, Mode=TwoWay}"
+                                                             Style="{StaticResource AccentSegmentedTabStyle}"
+                                                             Padding="16,6"
+                                                             Margin="0,0,4,0"/>
+                                                <RadioButton x:Name="AlbumsTab"
+                                                             Content="{DynamicResource Lib_Albums}"
+                                                             IsChecked="{Binding Settings.LibrarySelectedTab, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=1, Mode=TwoWay}"
+                                                             Style="{StaticResource AccentSegmentedTabStyle}"
+                                                             Padding="16,6"
+                                                             Margin="0,0,4,0"/>
+                                                <RadioButton x:Name="ArtistsTab"
+                                                             Content="{DynamicResource Lib_Artists}"
+                                                             IsChecked="{Binding Settings.LibrarySelectedTab, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=2, Mode=TwoWay}"
+                                                             Style="{StaticResource AccentSegmentedTabStyle}"
+                                                             Padding="16,6"/>
+                                        </WrapPanel>
 
-                        <!-- Botón de Guardar Lista -->
-                        <ui:Button Content="{DynamicResource Playlist_SaveQueue}"
-                                   Icon="{ui:SymbolIcon Save24}"
-                                   Command="{Binding SavePlaylistCommand}"
-                                   Appearance="Secondary"
-                                   Margin="0,0,8,0"/>
+                                        <WrapPanel x:Name="LibraryPlaybackActions"
+                                                   Orientation="Horizontal">
+                                                <WrapPanel.Style>
+                                                        <Style TargetType="WrapPanel">
+                                                                <Setter Property="Grid.Row"
+                                                                        Value="0"/>
+                                                                <Setter Property="Grid.Column"
+                                                                        Value="1"/>
+                                                                <Setter Property="Grid.ColumnSpan"
+                                                                        Value="1"/>
+                                                                <Setter Property="HorizontalAlignment"
+                                                                        Value="Right"/>
+                                                                <Setter Property="Margin"
+                                                                        Value="0"/>
+                                                                <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Layout.IsCompact}"
+                                                                                     Value="True">
+                                                                                <Setter Property="Grid.Row"
+                                                                                        Value="1"/>
+                                                                                <Setter Property="Grid.Column"
+                                                                                        Value="0"/>
+                                                                                <Setter Property="Grid.ColumnSpan"
+                                                                                        Value="2"/>
+                                                                                <Setter Property="HorizontalAlignment"
+                                                                                        Value="Left"/>
+                                                                                <Setter Property="Margin"
+                                                                                        Value="0,8,0,0"/>
+                                                                        </DataTrigger>
+                                                                </Style.Triggers>
+                                                        </Style>
+                                                </WrapPanel.Style>
+                                                <!-- Botón de Reproducir Todo -->
+                                                <ui:Button x:Name="PlayAllButton"
+                                                           Content="{DynamicResource Lib_PlayAll}"
+                                                           Icon="{ui:SymbolIcon Play24}"
+                                                           Command="{Binding PlayVisibleTracksCommand}"
+                                                           Appearance="Primary"
+                                                           Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                                           BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                                                           Margin="0,0,8,0"/>
 
-                        <!-- Botón de Aleatorio (Toggle de estado) -->
-                        <ui:Button x:Name="ShuffleBtn"
-                                   Command="{Binding PlayShuffledCommand}"
-                                   ToolTip="{DynamicResource Lib_Shuffle}"
-                                   Width="36"
-                                   Height="36"
-                                   Padding="0"
-                                   Appearance="Transparent"
-                                   Margin="0,0,4,0">
-                            <ui:Button.Style>
-                                <Style TargetType="ui:Button"
-                                        BasedOn="{StaticResource IconButtonStyle}">
-                                    <Setter Property="Foreground"
-                                            Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsShuffleEnabled}"
-                                                Value="True">
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource AccentFillColorDefaultBrush}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ui:Button.Style>
-                            <ui:SymbolIcon Symbol="ArrowShuffle24"/>
-                        </ui:Button>
+                                                <!-- Botón de Cargar Lista -->
+                                                <ui:Button Content="{DynamicResource Playlist_LoadQueue}"
+                                                           Icon="{ui:SymbolIcon FolderOpen24}"
+                                                           Command="{Binding LoadPlaylistCommand}"
+                                                           Appearance="Secondary"
+                                                           Margin="0,0,8,0"/>
 
-                        <!-- Botón de Reproducir en Orden -->
-                        <ui:Button x:Name="OrderBtn"
-                                   Command="{Binding PlayInOrderCommand}"
-                                   ToolTip="{DynamicResource Lib_PlayInOrder}"
-                                   Width="36"
-                                   Height="36"
-                                   Padding="0"
-                                   Margin="0,0,4,0">
-                            <ui:Button.Style>
-                                <Style TargetType="ui:Button"
-                                        BasedOn="{StaticResource IconButtonStyle}">
-                                    <Setter Property="Foreground"
-                                            Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsShuffleEnabled}"
-                                                Value="False">
-                                            <Setter Property="Foreground"
-                                                    Value="{DynamicResource AccentFillColorDefaultBrush}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ui:Button.Style>
-                            <ui:SymbolIcon Symbol="ArrowSort24"/>
-                        </ui:Button>
+                                                <!-- Botón de Guardar Lista -->
+                                                <ui:Button Content="{DynamicResource Playlist_SaveQueue}"
+                                                           Icon="{ui:SymbolIcon Save24}"
+                                                           Command="{Binding SavePlaylistCommand}"
+                                                           Appearance="Secondary"
+                                                           Margin="0,0,8,0"/>
 
-                        <!-- Toggle Playlist Button -->
-                        <ToggleButton x:Name="TogglePlaylistBtn"
-                                      IsChecked="{Binding Settings.LibraryPlaylistVisible, Mode=TwoWay}"
-                                      Style="{StaticResource AccentIconToggleStyle}"
-                                      Width="36"
-                                      Height="36"
-                                      Padding="0"
-                                      Margin="0,0,4,0"
-                                      ToolTip="{DynamicResource Lib_ToggleList}">
-                            <ui:SymbolIcon Symbol="Collections24"/>
-                        </ToggleButton>
-                    </WrapPanel>
+                                                <!-- Botón de Aleatorio (Toggle de estado) -->
+                                                <ui:Button x:Name="ShuffleBtn"
+                                                           Command="{Binding PlayShuffledCommand}"
+                                                           ToolTip="{DynamicResource Lib_Shuffle}"
+                                                           Width="36"
+                                                           Height="36"
+                                                           Padding="0"
+                                                           Appearance="Transparent"
+                                                           Margin="0,0,4,0">
+                                                        <ui:Button.Style>
+                                                                <Style TargetType="ui:Button"
+                                                                       BasedOn="{StaticResource IconButtonStyle}">
+                                                                        <Setter Property="Foreground"
+                                                                                Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                                        <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsShuffleEnabled}"
+                                                                                             Value="True">
+                                                                                        <Setter Property="Foreground"
+                                                                                                Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                                                                </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                </Style>
+                                                        </ui:Button.Style>
+                                                        <ui:SymbolIcon Symbol="ArrowShuffle24"/>
+                                                </ui:Button>
+
+                                                <!-- Botón de Reproducir en Orden -->
+                                                <ui:Button x:Name="OrderBtn"
+                                                           Command="{Binding PlayInOrderCommand}"
+                                                           ToolTip="{DynamicResource Lib_PlayInOrder}"
+                                                           Width="36"
+                                                           Height="36"
+                                                           Padding="0"
+                                                           Margin="0,0,4,0">
+                                                        <ui:Button.Style>
+                                                                <Style TargetType="ui:Button"
+                                                                       BasedOn="{StaticResource IconButtonStyle}">
+                                                                        <Setter Property="Foreground"
+                                                                                Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                                                        <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsShuffleEnabled}"
+                                                                                             Value="False">
+                                                                                        <Setter Property="Foreground"
+                                                                                                Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                                                                </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                </Style>
+                                                        </ui:Button.Style>
+                                                        <ui:SymbolIcon Symbol="ArrowSort24"/>
+                                                </ui:Button>
+
+                                                <!-- Toggle Playlist Button -->
+                                                <ToggleButton x:Name="TogglePlaylistBtn"
+                                                              IsChecked="{Binding Settings.LibraryPlaylistVisible, Mode=TwoWay}"
+                                                              Style="{StaticResource AccentIconToggleStyle}"
+                                                              Width="36"
+                                                              Height="36"
+                                                              Padding="0"
+                                                              Margin="0,0,4,0"
+                                                              ToolTip="{DynamicResource Lib_ToggleList}">
+                                                        <ui:SymbolIcon Symbol="Collections24"/>
+                                                </ToggleButton>
+                                        </WrapPanel>
+                                </Grid>
+                        </ui:Card>
+                </StackPanel>
+
+                <!-- Área de Contenido Scrolleable -->
+                <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <ui:InfoBar x:Name="AlphabetNotification"
+                                    Grid.ColumnSpan="3"
+                                    Margin="16,0,16,20"
+                                    MaxWidth="520"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Bottom"
+                                    Panel.ZIndex="20"
+                                    IsOpen="{Binding IsAlphabetNotificationVisible}"
+                                    Message="{Binding AlphabetNotificationMessage}"
+                                    Severity="Informational"
+                                    IsClosable="False"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    AutomationProperties.Name="{Binding AlphabetNotificationMessage}"/>
+
+                        <Grid Grid.Column="0"
+                              Margin="0,0,8,0"
+                              Visibility="{Binding Layout.ShowPlaylistExclusively, Converter={StaticResource BoolToCollapsedVisibleConverter}}">
+                                <!-- SONGS VIEW (Interfaz de lista de canciones) -->
+                                <controls:LibrarySongsControl
+                                        Visibility="{Binding IsChecked, ElementName=SongsTab, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
+
+                                <!-- CARDS VIEW (Interfaz de cuadros para álbumes y artistas) -->
+                                <controls:LibraryCardsControl
+                                        Visibility="{Binding IsChecked, ElementName=SongsTab, Converter={StaticResource BoolToCollapsedVisibleConverter}}"/>
+                        </Grid>
+
+                        <!-- Alphabetical Index Sidebar -->
+                        <ItemsControl x:Name="AlphabetIndex"
+                                      Grid.Column="1"
+                                      ItemsSource="{Binding AlphabetIndex}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,8,0"
+                                      Visibility="{Binding ShowAlphabetIndex, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
+                                <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                                <ui:Button Content="{Binding}"
+                                                           Appearance="Transparent"
+                                                           Padding="4,1"
+                                                           Margin="0,1"
+                                                           MinHeight="18"
+                                                           MinWidth="24"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                           Cursor="Hand"
+                                                           Command="{Binding Data.ScrollToLetterCommand, Source={StaticResource PageViewModel}}"
+                                                           CommandParameter="{Binding}"/>
+                                        </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Playlist Sidebar -->
+                        <controls:PlaylistControl x:Name="PlaylistControl"
+                                                  ViewModel="{Binding DataContext.Playlist, ElementName=PageRoot}"
+                                                  Grid.Column="2"
+                                                  Width="{Binding Layout.PlaylistWidth}"
+                                                  VerticalAlignment="Stretch"
+                                                  Visibility="{Binding Settings.LibraryPlaylistVisible, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
+                                                  CloseCommand="{Binding HidePlaylistCommand}"/>
                 </Grid>
-            </ui:Card>
-        </StackPanel>
-
-        <!-- Área de Contenido Scrolleable -->
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <ui:InfoBar x:Name="AlphabetNotification"
-                        Grid.ColumnSpan="3"
-                        Margin="16,0,16,20"
-                        MaxWidth="520"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Bottom"
-                        Panel.ZIndex="20"
-                        IsOpen="{Binding IsAlphabetNotificationVisible}"
-                        Message="{Binding AlphabetNotificationMessage}"
-                        Severity="Informational"
-                        IsClosable="False"
-                        AutomationProperties.LiveSetting="Polite"
-                        AutomationProperties.Name="{Binding AlphabetNotificationMessage}"/>
-
-            <Grid Grid.Column="0"
-                  Margin="0,0,8,0"
-                  Visibility="{Binding Layout.ShowPlaylistExclusively, Converter={StaticResource BoolToCollapsedVisibleConverter}}">
-                <!-- SONGS VIEW (Interfaz de lista de canciones) -->
-                <controls:LibrarySongsControl
-                    Visibility="{Binding IsChecked, ElementName=SongsTab, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
-
-                <!-- CARDS VIEW (Interfaz de cuadros para álbumes y artistas) -->
-                <controls:LibraryCardsControl
-                    Visibility="{Binding IsChecked, ElementName=SongsTab, Converter={StaticResource BoolToCollapsedVisibleConverter}}"/>
-            </Grid>
-
-            <!-- Alphabetical Index Sidebar -->
-            <ItemsControl x:Name="AlphabetIndex"
-                          Grid.Column="1"
-                          ItemsSource="{Binding AlphabetIndex}"
-                          VerticalAlignment="Center"
-                          Margin="0,0,8,0"
-                          Visibility="{Binding ShowAlphabetIndex, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <ui:Button Content="{Binding}"
-                                   Appearance="Transparent"
-                                   Padding="4,1"
-                                   Margin="0,1"
-                                   MinHeight="18"
-                                   MinWidth="24"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                   Cursor="Hand"
-                                   Command="{Binding Data.ScrollToLetterCommand, Source={StaticResource PageViewModel}}"
-                                   CommandParameter="{Binding}"/>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <!-- Playlist Sidebar -->
-            <controls:PlaylistControl x:Name="PlaylistControl"
-                                      ViewModel="{Binding DataContext.Playlist, ElementName=PageRoot}"
-                                      Grid.Column="2"
-                                      Width="{Binding Layout.PlaylistWidth}"
-                                      VerticalAlignment="Stretch"
-                                      Visibility="{Binding Settings.LibraryPlaylistVisible, Converter={StaticResource BoolToVisibleCollapsedConverter}}"
-                                      CloseCommand="{Binding HidePlaylistCommand}"/>
         </Grid>
-    </Grid>
 </Page>

@@ -5,6 +5,8 @@ using System.Windows.Data;
 
 namespace FluentFlyoutWPF.Helpers.Converters;
 
+#region Cover Art & Typography Responsive Converters
+
 public class ResponsiveCoverSizeConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
@@ -127,6 +129,10 @@ public class ResponsiveLyricsContentWidthConverter : IValueConverter
     }
 }
 
+#endregion
+
+#region Layout Container & Shell Width Converters
+
 public class ResponsivePageContentMaxWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -231,7 +237,6 @@ public class ResponsiveSearchWidthConverter : IValueConverter
     }
 }
 
-
 public class ResponsiveInlineControlWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -274,6 +279,10 @@ public class ResponsiveInlineControlWidthConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+#endregion
+
+#region Visibility & Grid Metric Adapters
 
 public class ResponsiveCompactVisibilityConverter : IValueConverter
 {
@@ -321,6 +330,10 @@ public class ResponsiveColumnsConverter : IValueConverter
     }
 }
 
+#endregion
+
+#region Responsive Layout Metric Calculations
+
 public static class ResponsiveLayoutMetrics
 {
     public static double GetPageMargin(double width) => width switch
@@ -351,3 +364,5 @@ public static class ResponsiveLayoutMetrics
     private static double NormalizeDimension(double value, double fallback)
         => double.IsFinite(value) && value > 0 ? value : Math.Max(1, fallback);
 }
+
+#endregion

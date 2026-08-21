@@ -8,7 +8,7 @@ namespace FluentFlyoutWPF.Helpers.Native;
 /// </summary>
 public static partial class NativeMethods
 {
-    #region Constants
+    #region Win32 Window Styles, Positioning & Hook Constants
 
     // Window Styles
     internal const int GWL_STYLE = -16;
@@ -56,7 +56,7 @@ public static partial class NativeMethods
 
     #endregion
 
-    #region Enums
+    #region Monitor, DPI & Device Capability Enumerations
 
     public enum MonitorFromWindowFlags : uint
     {
@@ -115,7 +115,7 @@ public static partial class NativeMethods
 
     #endregion
 
-    #region Structs
+    #region Win32 Geometry, Monitor Info & Hook Data Structures
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct POINT
@@ -192,7 +192,7 @@ public static partial class NativeMethods
 
     #endregion
 
-    #region Delegates
+    #region Low-Level Hook & Window Enumeration Delegates
 
     internal delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     internal delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref RECT lprcMonitor, IntPtr dwData);
@@ -200,7 +200,7 @@ public static partial class NativeMethods
 
     #endregion
 
-    #region user32.dll
+    #region Win32 User32 Interop (Windowing, Monitors & Hooks)
 
     [LibraryImport("user32.dll", EntryPoint = "FindWindowW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial IntPtr FindWindow(string lpClassName, string? lpWindowName);
@@ -305,7 +305,7 @@ public static partial class NativeMethods
     internal static partial IntPtr GetForegroundWindow();
     #endregion
 
-    #region gdi32.dll
+    #region Win32 Gdi32 Interop (Device Contexts & Clipping Regions)
 
     [LibraryImport("gdi32.dll")]
     internal static partial IntPtr CreateRectRgn(int left, int top, int right, int bottom);
@@ -319,25 +319,21 @@ public static partial class NativeMethods
 
     #endregion
 
-    #region dwmapi.dll
-
-    #endregion
-
-    #region shcore.dll
+    #region Win32 Shcore Interop (Per-Monitor DPI)
 
     [LibraryImport("shcore.dll")]
     internal static partial int GetDpiForMonitor(IntPtr hMonitor, MonitorDpiType dpiType, out uint dpiX, out uint dpiY);
 
     #endregion
 
-    #region kernel32.dll
+    #region Win32 Kernel32 Interop (Module Handles)
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial IntPtr GetModuleHandle(string lpModuleName);
 
     #endregion
 
-    #region shell32.dll
+    #region Win32 Shell32 Interop (Taskbar & User Notifications)
 
     [LibraryImport("shell32.dll")]
     internal static partial int SHQueryUserNotificationState(out QUERY_USER_NOTIFICATION_STATE pquns);

@@ -1,7 +1,18 @@
 namespace FluentFlyoutWPF.Contracts;
 
+#region System Shell Service Contract
+
 public interface ISystemShellService
 {
-    void RevealInFileExplorer(string filePath);
-    void OpenUrl(string url);
+    #region Shell Exploration Operations
+
+    void RevealInFileExplorer(
+        string filePath);
+
+    void OpenUrl(
+        string url);
+
+    #endregion
 }
+
+#endregion

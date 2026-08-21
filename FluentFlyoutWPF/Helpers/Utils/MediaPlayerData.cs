@@ -7,6 +7,8 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 
 public static class MediaPlayerData
 {
+    #region Cache Models & Process State Storage
+
     private class CachedMediaPlayerInfo
     {
         public string Title { get; set; } = string.Empty;
@@ -19,6 +21,10 @@ public static class MediaPlayerData
     private static Process[]? cachedProcesses = null;
     private static DateTime lastCacheTime = DateTime.MinValue;
     private const int CACHE_DURATION_SECONDS = 5;
+
+    #endregion
+
+    #region Process Lookup, Title Sanitization & Associated Icon Extraction
 
     public static (string, ImageSource?) getMediaPlayerData(string mediaPlayerId)
     {
@@ -133,4 +139,6 @@ public static class MediaPlayerData
 
         return (mediaTitle, mediaIcon);
     }
+
+    #endregion
 }

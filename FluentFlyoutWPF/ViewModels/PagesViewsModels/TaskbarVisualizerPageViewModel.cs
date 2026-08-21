@@ -4,11 +4,19 @@ using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
 namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
+#region Taskbar Visualizer Page ViewModel
+
 public sealed class TaskbarVisualizerPageViewModel : SettingsPageViewModel
 {
+    #region Dependencies & Lifetime
+
     private readonly IAudioVisualizerSource? _visualizer;
 
     public TaskbarVisualizerPageModel PageModel { get; }
+
+    #endregion
+
+    #region Constructor & Initialization
 
     public TaskbarVisualizerPageViewModel(
         SettingsWindowViewModel shell,
@@ -20,10 +28,17 @@ public sealed class TaskbarVisualizerPageViewModel : SettingsPageViewModel
         _visualizer?.AddClient();
     }
 
+    #endregion
+
+    #region Disposal
+
     public override void Dispose()
     {
         _visualizer?.RemoveClient();
         base.Dispose();
     }
+
+    #endregion
 }
 
+#endregion

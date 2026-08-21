@@ -3,9 +3,14 @@ using System.Windows.Forms;
 
 namespace FluentFlyoutWPF.Services;
 
+#region Folder Picker Service
+
 public class FolderPickerService : IFolderPickerService
 {
-    public string? PickFolder(string description)
+    #region Folder Browser Dialog
+
+    public string? PickFolder(
+        string description)
     {
         return System.Windows.Application.Current.Dispatcher.Invoke(() =>
         {
@@ -21,4 +26,8 @@ public class FolderPickerService : IFolderPickerService
                 : null;
         });
     }
+
+    #endregion
 }
+
+#endregion

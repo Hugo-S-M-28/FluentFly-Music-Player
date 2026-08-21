@@ -1,21 +1,33 @@
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
+using System;
+using System.Threading;
+using System.Windows;
 using Windows.Media.Control;
 
 namespace FluentFlyoutWPF.Services.Coordinators;
 
+#region Playback Timeline Coordinator
+
 public sealed class PlaybackTimelineCoordinator : IDisposable
 {
+    #region Dependencies & Coordinator State
+
     private readonly IPlaybackService _playbackService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly ISettingsService _settingsService;
     private readonly TaskbarIntegrationCoordinator _taskbarCoordinator;
     private readonly TimeProvider _timeProvider;
+
     private ITimer? _timer;
     private MainWindowViewModel? _viewModel;
     private Func<bool>? _isFlyoutVisible;
     private DateTimeOffset _lastPushedUpdate = DateTimeOffset.MinValue;
     private bool _isActive;
+
+    #endregion
+
+    #region Constructor & Initialization
 
     public PlaybackTimelineCoordinator(
         IPlaybackService playbackService,
@@ -31,17 +43,29 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         _timeProvider = timeProvider;
     }
 
-    public void Attach(MainWindowViewModel viewModel, Func<bool> isFlyoutVisible)
+    #endregion
+
+    #region View Model Attachment & Timer Setup
+
+    public void Attach(
+        MainWindowViewModel viewModel,
+        Func<bool> isFlyoutVisible)
     {
         _viewModel = viewModel;
         _isFlyoutVisible = isFlyoutVisible;
+
         _timer = _timeProvider.CreateTimer(
             static state => ((PlaybackTimelineCoordinator)state!).RefreshInterpolatedTimeline(),
             this,
             Timeout.InfiniteTimeSpan,
             Timeout.InfiniteTimeSpan);
+
         RefreshCurrentTimeline();
     }
+
+    #endregion
+
+    #region Playback State & Polling Loop
 
     public void SetPlaybackState(
         GlobalSystemMediaTransportControlsSessionPlaybackStatus? status)
@@ -52,8 +76,12 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
             {
                 return;
             }
+
             _isActive = true;
-            _timer?.Change(TimeSpan.Zero, TimeSpan.FromMilliseconds(300));
+            _timer?.Change(
+                TimeSpan.Zero,
+                TimeSpan.FromMilliseconds(300));
+
             return;
         }
 
@@ -61,8 +89,11 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         {
             return;
         }
+
         _isActive = false;
-        _timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _timer?.Change(
+            Timeout.InfiniteTimeSpan,
+            Timeout.InfiniteTimeSpan);
     }
 
     public void NotifyTimelineChanged()
@@ -71,7 +102,12 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         RefreshCurrentTimeline();
     }
 
-    public void UpdateTimeline(TimeSpan position)
+    #endregion
+
+    #region Timeline Position Dispatching
+
+    public void UpdateTimeline(
+        TimeSpan position)
     {
         if (_viewModel is null)
         {
@@ -80,14 +116,19 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
 
         void Apply()
         {
-            var maximum = TimeSpan.FromSeconds(_viewModel.NowPlaying.SeekMaximum);
-            _viewModel.NowPlaying.UpdateTimeline(position, maximum);
+            var maximum =
+                TimeSpan.FromSeconds(_viewModel.NowPlaying.SeekMaximum);
+
+            _viewModel.NowPlaying.UpdateTimeline(
+                position,
+                maximum);
+
             _taskbarCoordinator.TaskbarWindow?.UpdateProgress(
                 position.TotalSeconds,
                 _viewModel.NowPlaying.SeekMaximum);
         }
 
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is null || dispatcher.CheckAccess())
         {
             Apply();
@@ -98,12 +139,17 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region Timeline Interpolation & Source Resolution
+
     private void RefreshInterpolatedTimeline()
     {
         if (_timeProvider.GetUtcNow() - _lastPushedUpdate < TimeSpan.FromSeconds(1.5))
         {
             return;
         }
+
         RefreshCurrentTimeline();
     }
 
@@ -118,39 +164,57 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         }
 
         var resolved = _playbackSourceResolver.Resolve();
+
         if (resolved.Kind == PlaybackSourceKind.Internal)
         {
             UpdateTimeline(_playbackService.CurrentPosition);
+
             if (_playbackService.TotalDuration > TimeSpan.Zero &&
                 _playbackService.CurrentPosition >= _playbackService.TotalDuration)
             {
-                SetPlaybackState(GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+                SetPlaybackState(
+                    GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
             }
+
             return;
         }
 
-        if (resolved.Kind != PlaybackSourceKind.External || resolved.ExternalSession is null)
+        if (resolved.Kind != PlaybackSourceKind.External ||
+            resolved.ExternalSession is null)
         {
             return;
         }
 
-        var controlSession = resolved.ExternalSession.ControlSession;
-        var timeline = controlSession.GetTimelineProperties();
+        var controlSession =
+            resolved.ExternalSession.ControlSession;
+
+        var timeline =
+            controlSession.GetTimelineProperties();
+
         var position = timeline.Position;
+
         if (controlSession.GetPlaybackInfo().PlaybackStatus ==
             GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
         {
-            position += _timeProvider.GetUtcNow().LocalDateTime - timeline.LastUpdatedTime.DateTime;
+            position +=
+                _timeProvider.GetUtcNow().LocalDateTime -
+                timeline.LastUpdatedTime.DateTime;
         }
 
         if (position > timeline.EndTime)
         {
-            SetPlaybackState(GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+            SetPlaybackState(
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+
             return;
         }
 
         UpdateTimeline(position);
     }
+
+    #endregion
+
+    #region Coordinator Disposal
 
     public void Dispose()
     {
@@ -159,4 +223,8 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         _viewModel = null;
         _isFlyoutVisible = null;
     }
+
+    #endregion
 }
+
+#endregion

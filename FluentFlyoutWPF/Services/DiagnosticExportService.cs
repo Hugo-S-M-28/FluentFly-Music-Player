@@ -10,6 +10,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class DiagnosticExportService
 {
+    #region Diagnostic Export Dependencies & Initialization Lifecycle
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly IFileDialogService _fileDialogService;
     private readonly IDialogService _dialogService;
@@ -28,6 +30,10 @@ public sealed class DiagnosticExportService
         _systemShellService = systemShellService;
         _systemInfoProvider = systemInfoProvider;
     }
+
+    #endregion
+
+    #region Public Export Pipeline
 
     public bool IsExporting => Volatile.Read(ref _isExporting) != 0;
 
@@ -109,6 +115,10 @@ public sealed class DiagnosticExportService
         }
     }
 
+    #endregion
+
+    #region Archive Packaging & Validation
+
     private void CreateAndValidatePackage(
         string temporaryPath,
         CancellationToken cancellationToken)
@@ -183,6 +193,10 @@ public sealed class DiagnosticExportService
         writer.Write(content);
     }
 
+    #endregion
+
+    #region File System & Localization Helpers
+
     private static void TryDeleteTemporaryFile(string path)
     {
         try
@@ -205,4 +219,6 @@ public sealed class DiagnosticExportService
             ? fallback
             : value;
     }
+
+    #endregion
 }

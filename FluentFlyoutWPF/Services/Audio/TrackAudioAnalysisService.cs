@@ -7,14 +7,24 @@ namespace FluentFlyoutWPF.Services.Audio;
 
 public sealed class TrackAudioAnalysisService : ITrackAudioAnalysisService
 {
+    #region FFT Windowing Parameters & Hann Filter Table
+
     private const int FftSize = 1024;
     private const int HopSize = FftSize / 2;
     private static readonly float[] HannWindow = BuildHannWindow();
+
+    #endregion
+
+    #region Vocal Onset Detection Task Execution
 
     public Task<double> DetectFirstVocalOnsetAsync(
         string filePath,
         CancellationToken cancellationToken = default) =>
         Task.Run(() => DetectFirstVocalOnset(filePath, cancellationToken), cancellationToken);
+
+    #endregion
+
+    #region Offline Audio Decoding & Spectral Flux FFT Engine
 
     private static double DetectFirstVocalOnset(
         string filePath,
@@ -133,6 +143,10 @@ public sealed class TrackAudioAnalysisService : ITrackAudioAnalysisService
         }
     }
 
+    #endregion
+
+    #region Hann Window Math Helper
+
     private static float[] BuildHannWindow()
     {
         var window = new float[FftSize];
@@ -143,4 +157,6 @@ public sealed class TrackAudioAnalysisService : ITrackAudioAnalysisService
         }
         return window;
     }
+
+    #endregion
 }

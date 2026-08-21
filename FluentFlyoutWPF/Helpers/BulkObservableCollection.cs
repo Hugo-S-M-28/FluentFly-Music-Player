@@ -10,6 +10,8 @@ public class BulkObservableCollection<T> : ObservableCollection<T>
 {
     private bool _isNotificationSuspended;
 
+    #region Initialization & Batch Mutation API
+
     public BulkObservableCollection() : base() { }
     public BulkObservableCollection(IEnumerable<T> collection) : base(collection) { }
 
@@ -72,6 +74,10 @@ public class BulkObservableCollection<T> : ObservableCollection<T>
         }
     }
 
+    #endregion
+
+    #region Suspended Notification Event Interceptor
+
     protected override void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
     {
         if (!_isNotificationSuspended)
@@ -87,4 +93,6 @@ public class BulkObservableCollection<T> : ObservableCollection<T>
             base.OnPropertyChanged(e);
         }
     }
+
+    #endregion
 }

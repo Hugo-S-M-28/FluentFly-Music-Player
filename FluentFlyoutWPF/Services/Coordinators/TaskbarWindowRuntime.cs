@@ -1,19 +1,20 @@
-using FluentFlyoutWPF;
-using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Behaviors;
+using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Helpers.Utils;
+using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.WindowsModels;
+using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
-using System.Windows.Threading;
-using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
-using FluentFlyoutWPF.Contracts;
-using FluentFlyoutWPF.Models;
-using FluentFlyoutWPF.Models.WindowsModels;
 using System.Windows.Media.Imaging;
 using Windows.Media.Control;
 using static FluentFlyoutWPF.Helpers.Native.NativeMethods;
@@ -25,7 +26,10 @@ namespace FluentFlyoutWPF.Views.Windows;
 /// </summary>
 public partial class TaskbarWindow : Window, ITaskbarWindowHost
 {
-    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+    #region Host Window State & Automation Fields
+
+    private static readonly NLog.Logger Logger =
+        NLog.LogManager.GetCurrentClassLogger();
 
     private IntPtr _trayHandle;
     private AutomationElement? _widgetElement;
@@ -34,8 +38,12 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
     private int _lastSelectedMonitor = -1;
     private bool _positionUpdateInProgress;
     private readonly ConcurrentDictionary<string, Task> _pendingAutomationTasks = new();
-    
+
     public TaskbarWindowViewModel ViewModel { get; private set; } = null!;
+
+    #endregion
+
+    #region Constructor & Initialization
 
     public TaskbarWindow(
         TaskbarWindowViewModel viewModel,
@@ -46,16 +54,31 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         WindowHelper.SetNoActivate(this);
         WindowHelper.SetTopmost(this);
 
-        MediaBackdropBehavior.SetSpectrumSource(TaskbarBackgroundImage, spectrumSource);
-        MediaBackdropBehavior.SetFrameScheduler(TaskbarBackgroundImage, frameScheduler);
-        MediaBackdropBehavior.SetSpectrumSource(this, spectrumSource);
-        MediaBackdropBehavior.SetFrameScheduler(this, frameScheduler);
+        MediaBackdropBehavior.SetSpectrumSource(
+            TaskbarBackgroundImage,
+            spectrumSource);
 
-        // Set DataContext for bindings
+        MediaBackdropBehavior.SetFrameScheduler(
+            TaskbarBackgroundImage,
+            frameScheduler);
+
+        MediaBackdropBehavior.SetSpectrumSource(
+            this,
+            spectrumSource);
+
+        MediaBackdropBehavior.SetFrameScheduler(
+            this,
+            frameScheduler);
+
         DataContext = ViewModel;
     }
 
-    public bool HasThreadAccess() => Dispatcher.CheckAccess();
+    #endregion
+
+    #region ITaskbarWindowHost Implementation
+
+    public bool HasThreadAccess() =>
+        Dispatcher.CheckAccess();
 
     public Task InvokeAsync(Func<Task> callback) =>
         Dispatcher.InvokeAsync(callback).Task.Unwrap();
@@ -77,18 +100,28 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         ViewModel.IsExplorerRestarting = isRestarting;
 
     public void UpdateProgress(double currentSeconds, double totalSeconds) =>
-        ViewModel.Widget.UpdateProgress(currentSeconds, totalSeconds);
+        ViewModel.UpdateProgress(currentSeconds, totalSeconds);
+
+    #endregion
+
+    #region Native Message Hook & Interop
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+
         if (PresentationSource.FromDependencyObject(this) is HwndSource source)
         {
             source.AddHook(WindowProc);
         }
     }
 
-    private static IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private static IntPtr WindowProc(
+        IntPtr hwnd,
+        int msg,
+        IntPtr wParam,
+        IntPtr lParam,
+        ref bool handled)
     {
         // Some interface mods may collect information from all windows associated with the taskbar,
         // causing the widget and the entire taskbar to freeze.
@@ -97,7 +130,7 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         // Also prevents the widget from blocking taskbar's message processing, which is another source of freezes.
         switch (msg)
         {
-            case 0x003D: // WM_GETOBJECT (Sent by Microsoft UI Automation to obtain information about an accessible object contained in a server application)
+            case 0x003D: // WM_GETOBJECT
             case 0x0018: // WM_SHOWWINDOW
             case 0x0046: // WM_WINDOWPOSCHANGING - Triggers during alt-tabs, window changes
             case 0x0083: // WM_NCCALCSIZE - Can trigger layout storms
@@ -110,7 +143,13 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         return IntPtr.Zero;
     }
 
-    private void Window_Loaded(object sender, RoutedEventArgs e)
+    #endregion
+
+    #region Window Lifetime & Event Subscriptions
+
+    private void Window_Loaded(
+        object sender,
+        RoutedEventArgs e)
     {
         ViewModel.PositionRefreshRequested -= ViewModelOnPositionRefreshRequested;
         ViewModel.PositionRefreshRequested += ViewModelOnPositionRefreshRequested;
@@ -120,23 +159,54 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         ViewModel.PlaybackVisualRefreshRequested += ViewModelOnPlaybackVisualRefreshRequested;
         ViewModel.VisibilityRequested -= ViewModelOnVisibilityRequested;
         ViewModel.VisibilityRequested += ViewModelOnVisibilityRequested;
+
         ViewModel.ActivateWindowMessaging();
         ViewModel.StartPositionPolling();
+
         SetupWindow();
         RefreshTaskbarBackdrops();
     }
 
-    private void ViewModelOnPositionRefreshRequested(object? sender, EventArgs e)
+    private void ViewModelOnPositionRefreshRequested(
+        object? sender,
+        EventArgs e)
     {
         _ = Dispatcher.InvokeAsync(UpdatePositionAsync);
     }
 
-    private void ViewModelOnThemeRefreshRequested(object? sender, EventArgs e)
+    private void ViewModelOnThemeRefreshRequested(
+        object? sender,
+        EventArgs e)
     {
-        Dispatcher.Invoke(() =>
+        Dispatcher.Invoke(RefreshTaskbarBackdrops);
+    }
+
+    private void ViewModelOnPlaybackVisualRefreshRequested(
+        object? sender,
+        TaskbarPlaybackVisualEventArgs e)
+    {
+        _ = Dispatcher.InvokeAsync(() =>
         {
+            Widget.PlayEntranceAnimation(e.TrackChanged);
+            TaskbarVisualizer.UpdateBackground(e.Icon);
             RefreshTaskbarBackdrops();
+            UpdatePosition();
         });
+    }
+
+    private void ViewModelOnVisibilityRequested(
+        object? sender,
+        bool isVisible)
+    {
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+        });
+    }
+
+    private void RefreshTaskbarBackdrops()
+    {
+        MediaBackdropBehavior.Refresh(TaskbarBackgroundImage);
     }
 
     protected override void OnClosed(EventArgs e)
@@ -146,21 +216,32 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         ViewModel.PlaybackVisualRefreshRequested -= ViewModelOnPlaybackVisualRefreshRequested;
         ViewModel.VisibilityRequested -= ViewModelOnVisibilityRequested;
         ViewModel.Dispose();
+
         base.OnClosed(e);
     }
 
+    #endregion
+
+    #region Taskbar Handle & Monitor Resolution
+
     private IntPtr GetSelectedTaskbarHandle(out bool isMainTaskbarSelected)
     {
-        string selectedMonitorDeviceId = ViewModel.SelectedMonitorDeviceId;
+        string selectedMonitorDeviceId =
+            ViewModel.SelectedMonitorDeviceId;
+
         isMainTaskbarSelected = true;
 
         // Get the main taskbar and check if it is on the selected monitor.
         var mainHwnd = FindWindow("Shell_TrayWnd", null);
         if (MonitorUtil.GetMonitor(mainHwnd).deviceId == selectedMonitorDeviceId)
+        {
             return mainHwnd;
+        }
 
         if (ViewModel.MonitorCount == 1)
+        {
             return mainHwnd;
+        }
 
         isMainTaskbarSelected = false;
         if (ViewModel.MonitorCount == 2)
@@ -170,68 +251,61 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
             {
                 return hwnd;
             }
-            else
-            {
-                isMainTaskbarSelected = true;
-                return mainHwnd;
-            }
+
+            isMainTaskbarSelected = true;
+            return mainHwnd;
         }
 
-        // If there are more than two monitors, we will need to enumerate all existing windows
+        // If there are more than two monitors, enumerate all existing windows
         // to find all Shell_SecondaryTrayWnd among them.
-
         IntPtr secondHwnd = IntPtr.Zero;
-        StringBuilder className = new(256); // 256 is the maximum class name length
-        IntPtr checkWindowClass(IntPtr wnd)
+        StringBuilder className = new(256);
+
+        IntPtr CheckWindowClass(IntPtr wnd)
         {
-            var len = GetClassName(wnd, className, className.Capacity);
-            if (className.ToString() == "Shell_SecondaryTrayWnd")
+            GetClassName(wnd, className, className.Capacity);
+            if (className.ToString() == "Shell_SecondaryTrayWnd" &&
+                MonitorUtil.GetMonitor(wnd).deviceId == selectedMonitorDeviceId)
             {
-                if (MonitorUtil.GetMonitor(wnd).deviceId == selectedMonitorDeviceId)
-                {
-                    return wnd;
-                }
+                return wnd;
             }
+
             return IntPtr.Zero;
         }
 
-        // Get the threadId of the main taskbar and check all windows created in the same thread.
-        // This is very fast, but in some cases Shell_TrayWnd and other Shell_SecondaryTrayWnd's may be created in different threads.
-        // Actually, I couldn't achieve that kind of behavior.
         if (mainHwnd != IntPtr.Zero)
         {
             uint threadId = GetWindowThreadProcessId(mainHwnd, IntPtr.Zero);
             EnumThreadWindows(threadId, (wnd, param) =>
             {
-                secondHwnd = checkWindowClass(wnd);
-                if (secondHwnd != IntPtr.Zero)
-                    return false; // stop
-
-                return true;
+                secondHwnd = CheckWindowClass(wnd);
+                return secondHwnd == IntPtr.Zero;
             }, IntPtr.Zero);
 
             if (secondHwnd != IntPtr.Zero)
+            {
                 return secondHwnd;
+            }
         }
 
-        // If for some reason the taskbars were created in different threads or simply could not be found,
-        // we try to find them among all existing windows.
         EnumWindows((wnd, param) =>
         {
-            secondHwnd = checkWindowClass(wnd);
-            if (secondHwnd != IntPtr.Zero)
-                return false; // stop
-
-            return true;
+            secondHwnd = CheckWindowClass(wnd);
+            return secondHwnd == IntPtr.Zero;
         }, IntPtr.Zero);
 
         if (secondHwnd != IntPtr.Zero)
+        {
             return secondHwnd;
+        }
 
-        // Logger.Debug($"No taskbar found on the selected monitor. Using the main taskbar.");
         isMainTaskbarSelected = true;
         return mainHwnd;
     }
+
+    #endregion
+
+    #region Window Shell Embedding & Setup
 
     private void SetupWindow()
     {
@@ -240,9 +314,8 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
             var interop = new WindowInteropHelper(this);
             IntPtr taskbarWindowHandle = interop.Handle;
 
-            //Background = _hitTestTransparent; // ensures that non-content areas also trigger MouseEnter event
-
-            IntPtr taskbarHandle = GetSelectedTaskbarHandle(out bool isMainTaskbarSelected);
+            IntPtr taskbarHandle =
+                GetSelectedTaskbarHandle(out bool isMainTaskbarSelected);
 
             // This prevents the window from trying to float above the taskbar as a separate entity
             int style = GetWindowLong(taskbarWindowHandle, GWL_STYLE);
@@ -258,7 +331,10 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
                 Logger.Warn("Taskbar handle is NULL during setup — the Taskbar may not be loaded yet.");
             }
 
-            _ = CalculateAndSetPositionAsync(taskbarHandle, taskbarWindowHandle, isMainTaskbarSelected);
+            _ = CalculateAndSetPositionAsync(
+                taskbarHandle,
+                taskbarWindowHandle,
+                isMainTaskbarSelected);
         }
         catch (Exception ex)
         {
@@ -266,16 +342,30 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         }
     }
 
-    private void UpdateWindowRegion(IntPtr windowHandle, params Rect[] rects)
+    #endregion
+
+    #region Window Region Clipping
+
+    private void UpdateWindowRegion(
+        IntPtr windowHandle,
+        params Rect[] rects)
     {
         IntPtr rgn = CreateRectRgn(0, 0, 0, 0);
+
         foreach (var r in rects)
         {
-            // make sure rect is not empty - happens when setting elements to collapsed
             if (r == Rect.Empty)
+            {
                 continue;
+            }
 
-            IntPtr newRgn = CreateRectRgn((int)r.Left, (int)r.Top, (int)r.Right, (int)r.Bottom);
+            IntPtr newRgn =
+                CreateRectRgn(
+                    (int)r.Left,
+                    (int)r.Top,
+                    (int)r.Right,
+                    (int)r.Bottom);
+
             if (newRgn == IntPtr.Zero)
             {
                 Logger.Error($"Taskbar Widget error during CreateRectRgn({(int)r.Left}, {(int)r.Top}, {(int)r.Right}, {(int)r.Bottom}).");
@@ -294,31 +384,23 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
 
         if (SetWindowRgn(windowHandle, rgn, true) == 0)
         {
-            Logger.Error($"Taskbar Widget error during SetWindowRgn.");
+            Logger.Error("Taskbar Widget error during SetWindowRgn.");
             goto on_error;
         }
-
-        // Simple debugging to display the window region:
-#if false
-        var whiteRect = WidgetCanvas.Children.Cast<FrameworkElement>().FirstOrDefault(e => e.Name == "test_border");
-        if (whiteRect == null)
-        {
-            whiteRect = new System.Windows.Shapes.Rectangle() { Name = "test_border", Width = 20000, Height = 20000, Fill = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.Black) };
-            WidgetCanvas.Children.Add(whiteRect);
-            Canvas.SetLeft(whiteRect, -10000);
-            Canvas.SetTop(whiteRect, -10000);
-        }
-#endif
 
         return;
 
     on_error:
-
-        // All regions that were not sent without errors to SetWindowRgn must be destroyed manually
         DeleteObject(rgn);
         if (SetWindowRgn(windowHandle, IntPtr.Zero, true) == 0)
+        {
             Logger.Error("Taskbar Widget error during window region reset.");
+        }
     }
+
+    #endregion
+
+    #region Taskbar Positioning Engine
 
     private void UpdatePosition()
     {
@@ -329,17 +411,19 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
     {
         if (ViewModel.IsExplorerRestarting)
         {
-            // Explorer is restarting -- do NOTHING
             return;
         }
 
         if (!ViewModel.TaskbarWidgetEnabled)
+        {
             return;
+        }
 
         try
         {
             var interop = new WindowInteropHelper(this);
-            IntPtr taskbarHandle = GetSelectedTaskbarHandle(out bool isMainTaskbarSelected);
+            IntPtr taskbarHandle =
+                GetSelectedTaskbarHandle(out bool isMainTaskbarSelected);
 
             if (interop.Handle == IntPtr.Zero)
             {
@@ -363,8 +447,6 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
                 return;
             }
 
-            // If the Taskbar was not found during initialization or another taskbar was selected,
-            // then we need to set the Taskbar as the Parent here.
             if (GetParent(interop.Handle) != taskbarHandle && taskbarHandle != IntPtr.Zero)
             {
                 SetParent(interop.Handle, taskbarHandle);
@@ -372,7 +454,10 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
 
             if (taskbarHandle != IntPtr.Zero && interop.Handle != IntPtr.Zero)
             {
-                await CalculateAndSetPositionAsync(taskbarHandle, interop.Handle, isMainTaskbarSelected);
+                await CalculateAndSetPositionAsync(
+                    taskbarHandle,
+                    interop.Handle,
+                    isMainTaskbarSelected);
             }
         }
         catch (Exception ex)
@@ -381,34 +466,38 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         }
     }
 
-    private async Task CalculateAndSetPositionAsync(IntPtr taskbarHandle, IntPtr taskbarWindowHandle, bool isMainTaskbarSelected)
+    private async Task CalculateAndSetPositionAsync(
+        IntPtr taskbarHandle,
+        IntPtr taskbarWindowHandle,
+        bool isMainTaskbarSelected)
     {
-        // Prevent overlapping updates - if a previous update is still running
-        // (e.g. waiting for an automation query timeout), skip this tick.
         if (_positionUpdateInProgress)
+        {
             return;
+        }
+
         _positionUpdateInProgress = true;
 
         try
         {
-            // get DPI scaling
-            double dpiScale = GetDpiForWindow(taskbarHandle) / 96.0;
+            double dpiScale =
+                GetDpiForWindow(taskbarHandle) / 96.0;
 
-            // Guard against invalid DPI (e.g. during explorer restart when handle is stale)
             if (dpiScale <= 0)
+            {
                 return;
+            }
 
             if (_lastSelectedMonitor != ViewModel.TaskbarWidgetSelectedMonitor)
             {
                 ResetTaskbarElementCaches();
             }
 
-            // Get Taskbar dimensions
             RECT taskbarRect;
 
-            // first, try to find the Taskbar.TaskbarFrame element in the XAML
-            // this should give us the actual bounds of the taskbar, excluding invisible margins on some Windows configurations
-            (bool success, Rect result) = await GetTaskbarFrameRectAsync(taskbarHandle);
+            (bool success, Rect result) =
+                await GetTaskbarFrameRectAsync(taskbarHandle);
+
             if (success)
             {
                 taskbarRect = new RECT
@@ -421,7 +510,6 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
             }
             else
             {
-                // fallback to GetWindowRect if we fail to get the frame bounds for some reason
                 GetWindowRect(taskbarHandle, out taskbarRect);
             }
 
@@ -431,35 +519,48 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
             int containerWidth = taskbarWidth;
             int containerHeight = taskbarHeight;
 
-            // Following SetWindowPos will set the position relative to the parent window,
-            // so those coordinates need to be converted.
-            POINT containerPos = new() { X = taskbarRect.Left, Y = taskbarRect.Top };
+            POINT containerPos = new()
+            {
+                X = taskbarRect.Left,
+                Y = taskbarRect.Top
+            };
+
             ScreenToClient(taskbarHandle, ref containerPos);
 
-            // Apply using SetWindowPos (Bypassing WPF layout engine)
-            SetWindowPos(taskbarWindowHandle, 0,
-                     containerPos.X, containerPos.Y,
-                     containerWidth, containerHeight,
-                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS | SWP_SHOWWINDOW);
+            SetWindowPos(
+                taskbarWindowHandle,
+                0,
+                containerPos.X,
+                containerPos.Y,
+                containerWidth,
+                containerHeight,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS | SWP_SHOWWINDOW);
 
-            TaskbarLayoutPlan layoutPlan = await CreateLayoutPlanAsync(
-                taskbarHandle,
-                taskbarRect,
-                dpiScale,
-                isMainTaskbarSelected);
+            TaskbarLayoutPlan layoutPlan =
+                await CreateLayoutPlanAsync(
+                    taskbarHandle,
+                    taskbarRect,
+                    dpiScale,
+                    isMainTaskbarSelected);
+
             ApplyLayoutPlan(layoutPlan, dpiScale);
+
             UpdateWindowRegion(
                 taskbarWindowHandle,
-                ToRect(layoutPlan.WidgetBounds),
-                ToRect(layoutPlan.VisualizerBounds));
+                GetBackdropBounds(layoutPlan));
 
-            _lastSelectedMonitor = ViewModel.TaskbarWidgetSelectedMonitor;
+            _lastSelectedMonitor =
+                ViewModel.TaskbarWidgetSelectedMonitor;
         }
         finally
         {
             _positionUpdateInProgress = false;
         }
     }
+
+    #endregion
+
+    #region Layout Plan Execution & Bounds Updates
 
     private async Task<TaskbarLayoutPlan> CreateLayoutPlanAsync(
         IntPtr taskbarHandle,
@@ -472,10 +573,13 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
 
         try
         {
-            (bool foundWidget, Rect widgetRect) = await GetTaskbarWidgetRectAsync(taskbarHandle);
+            (bool foundWidget, Rect widgetRect) =
+                await GetTaskbarWidgetRectAsync(taskbarHandle);
+
             if (foundWidget)
             {
-                nativeWidgetBounds = ToRelativeTaskbarLayoutRect(widgetRect, taskbarRect);
+                nativeWidgetBounds =
+                    ToRelativeTaskbarLayoutRect(widgetRect, taskbarRect);
             }
         }
         catch (Exception ex)
@@ -488,10 +592,13 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         {
             if (!isMainTaskbarSelected)
             {
-                (bool foundTray, Rect secondaryTrayRect) = await GetSystemTrayRectAsync(taskbarHandle);
+                (bool foundTray, Rect secondaryTrayRect) =
+                    await GetSystemTrayRectAsync(taskbarHandle);
+
                 if (foundTray)
                 {
-                    trayBounds = ToRelativeTaskbarLayoutRect(secondaryTrayRect, taskbarRect);
+                    trayBounds =
+                        ToRelativeTaskbarLayoutRect(secondaryTrayRect, taskbarRect);
                 }
             }
             else
@@ -499,19 +606,25 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
                 if (_trayHandle == IntPtr.Zero ||
                     _lastSelectedMonitor != ViewModel.TaskbarWidgetSelectedMonitor)
                 {
-                    _trayHandle = FindWindowEx(taskbarHandle, IntPtr.Zero, "TrayNotifyWnd", null);
+                    _trayHandle =
+                        FindWindowEx(
+                            taskbarHandle,
+                            IntPtr.Zero,
+                            "TrayNotifyWnd",
+                            null);
                 }
 
                 if (_trayHandle != IntPtr.Zero)
                 {
                     GetWindowRect(_trayHandle, out RECT trayRect);
-                    trayBounds = ToRelativeTaskbarLayoutRect(
-                        new Rect(
-                            trayRect.Left,
-                            trayRect.Top,
-                            trayRect.Right - trayRect.Left,
-                            trayRect.Bottom - trayRect.Top),
-                        taskbarRect);
+                    trayBounds =
+                        ToRelativeTaskbarLayoutRect(
+                            new Rect(
+                                trayRect.Left,
+                                trayRect.Top,
+                                trayRect.Right - trayRect.Left,
+                                trayRect.Bottom - trayRect.Top),
+                            taskbarRect);
                 }
             }
         }
@@ -522,20 +635,25 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
             _trayHandle = IntPtr.Zero;
         }
 
-        var (logicalWidth, logicalHeight) = Widget.CalculateSize(dpiScale);
-        return ViewModel.CalculateLayout(new TaskbarLayoutInput(
-            taskbarRect.Right - taskbarRect.Left,
-            taskbarRect.Bottom - taskbarRect.Top,
-            dpiScale,
-            logicalWidth,
-            logicalHeight,
-            TaskbarVisualizer.Width,
-            TaskbarVisualizer.Height,
-            nativeWidgetBounds,
-            trayBounds));
+        var (logicalWidth, logicalHeight) =
+            Widget.CalculateSize(dpiScale);
+
+        return ViewModel.CalculateLayout(
+            new TaskbarLayoutInput(
+                taskbarRect.Right - taskbarRect.Left,
+                taskbarRect.Bottom - taskbarRect.Top,
+                dpiScale,
+                logicalWidth,
+                logicalHeight,
+                TaskbarVisualizer.Width,
+                TaskbarVisualizer.Height,
+                nativeWidgetBounds,
+                trayBounds));
     }
 
-    private static LayoutRect ToRelativeTaskbarLayoutRect(Rect absoluteRect, RECT taskbarRect)
+    private static LayoutRect ToRelativeTaskbarLayoutRect(
+        Rect absoluteRect,
+        RECT taskbarRect)
     {
         return new LayoutRect(
             absoluteRect.Left - taskbarRect.Left,
@@ -553,7 +671,9 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         _pendingAutomationTasks.Clear();
     }
 
-    private void ApplyLayoutPlan(TaskbarLayoutPlan plan, double dpiScale)
+    private void ApplyLayoutPlan(
+        TaskbarLayoutPlan plan,
+        double dpiScale)
     {
         ApplyBackdropBounds(
             TaskbarBackgroundHost,
@@ -592,9 +712,10 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         return ToRect(plan.WidgetBounds.Union(plan.VisualizerBounds));
     }
 
-    private static Rect ToRect(LayoutRect rect) => rect.IsEmpty
-        ? Rect.Empty
-        : new Rect(rect.Left, rect.Top, rect.Width, rect.Height);
+    private static Rect ToRect(LayoutRect rect) =>
+        rect.IsEmpty
+            ? Rect.Empty
+            : new Rect(rect.Left, rect.Top, rect.Width, rect.Height);
 
     private static void ApplyBackdropBounds(
         FrameworkElement backdropHost,
@@ -616,59 +737,45 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         backdropHost.Visibility = Visibility.Visible;
     }
 
-    private void ViewModelOnPlaybackVisualRefreshRequested(
-        object? sender,
-        TaskbarPlaybackVisualEventArgs e)
-    {
-        _ = Dispatcher.InvokeAsync(() =>
-        {
-            Widget.PlayEntranceAnimation(e.TrackChanged);
-            TaskbarVisualizer.UpdateBackground(e.Icon);
-            RefreshTaskbarBackdrops();
-            UpdatePosition();
-        });
-    }
+    #endregion
 
-    private void RefreshTaskbarBackdrops()
-    {
-        MediaBackdropBehavior.Refresh(TaskbarBackgroundImage);
-    }
+    #region UI Automation Tree Discovery & Query Engine
 
-    private void ViewModelOnVisibilityRequested(object? sender, bool isVisible)
-    {
-        _ = Dispatcher.InvokeAsync(() =>
-        {
-            Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
-        });
-    }
-
-    private async Task<(bool, Rect)> GetTaskbarXamlElementRectAsync(IntPtr taskbarHandle, AutomationElement? elementCache, string elementName, Action<AutomationElement?> updateCache)
+    private async Task<(bool, Rect)> GetTaskbarXamlElementRectAsync(
+        IntPtr taskbarHandle,
+        AutomationElement? elementCache,
+        string elementName,
+        Action<AutomationElement?> updateCache)
     {
         if (taskbarHandle == IntPtr.Zero)
+        {
             return (false, Rect.Empty);
+        }
 
         try
         {
-            // reset if monitor changed
             if (_lastSelectedMonitor != ViewModel.TaskbarWidgetSelectedMonitor)
             {
                 updateCache(null);
                 elementCache = null;
             }
 
-            // find widget in XAML
             if (elementCache == null)
             {
                 if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask) && !pendingTask.IsCompleted)
+                {
                     return (false, Rect.Empty);
+                }
 
                 AutomationElement? found = null;
                 var findTask = Task.Run(() =>
                 {
                     var root = AutomationElement.FromHandle(taskbarHandle);
-                    found = root.FindFirst(TreeScope.Descendants,
+                    found = root.FindFirst(
+                        TreeScope.Descendants,
                         new PropertyCondition(AutomationElement.AutomationIdProperty, elementName));
                 });
+
                 _pendingAutomationTasks[elementName] = findTask;
 
                 if (!await WaitForCompletionAsync(findTask, TimeSpan.FromMilliseconds(1000)))
@@ -683,8 +790,10 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
                 updateCache(found);
             }
 
-            if (elementCache == null) // widget most likely disabled
+            if (elementCache == null)
+            {
                 return (false, Rect.Empty);
+            }
 
             try
             {
@@ -707,9 +816,9 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
 
                 Rect elementRect = await boundsTask;
 
-                if (elementRect == Rect.Empty) // widget shown before but most likely disabled now
+                if (elementRect == Rect.Empty)
                 {
-                    updateCache(null); // reset cache
+                    updateCache(null);
                     return (false, Rect.Empty);
                 }
 
@@ -717,7 +826,6 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
             }
             catch (ElementNotAvailableException)
             {
-                // element became stale, reset cache
                 Logger.Warn("Taskbar XAML element became stale, resetting cache: " + elementName);
                 updateCache(null);
                 return (false, Rect.Empty);
@@ -726,7 +834,7 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         catch (COMException ex)
         {
             Logger.Warn(ex, "COM error retrieving taskbar XAML element Rect: " + elementName);
-            updateCache(null); // reset cache on error
+            updateCache(null);
             return (false, Rect.Empty);
         }
         catch (ElementNotAvailableException)
@@ -738,29 +846,54 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         catch (Exception ex)
         {
             Logger.Error(ex, "Error retrieving taskbar XAML element Rect: " + elementName);
-            updateCache(null); // reset cache on error
+            updateCache(null);
             return (false, Rect.Empty);
         }
     }
 
-    private static async Task<bool> WaitForCompletionAsync(Task task, TimeSpan timeout)
+    private static async Task<bool> WaitForCompletionAsync(
+        Task task,
+        TimeSpan timeout)
     {
-        Task completedTask = await Task.WhenAny(task, Task.Delay(timeout));
+        Task completedTask =
+            await Task.WhenAny(task, Task.Delay(timeout));
+
         return ReferenceEquals(completedTask, task);
     }
 
-    private Task<(bool, Rect)> GetTaskbarWidgetRectAsync(IntPtr taskbarHandle)
+    #endregion
+
+    #region XAML Element Rect Query Operations
+
+    private Task<(bool, Rect)> GetTaskbarWidgetRectAsync(
+        IntPtr taskbarHandle)
     {
-        return GetTaskbarXamlElementRectAsync(taskbarHandle, _widgetElement, "WidgetsButton", (e) => _widgetElement = e);
+        return GetTaskbarXamlElementRectAsync(
+            taskbarHandle,
+            _widgetElement,
+            "WidgetsButton",
+            e => _widgetElement = e);
     }
 
-    private Task<(bool, Rect)> GetSystemTrayRectAsync(IntPtr taskbarHandle)
+    private Task<(bool, Rect)> GetSystemTrayRectAsync(
+        IntPtr taskbarHandle)
     {
-        return GetTaskbarXamlElementRectAsync(taskbarHandle, _trayElement, "SystemTrayIcon", (e) => _trayElement = e);
+        return GetTaskbarXamlElementRectAsync(
+            taskbarHandle,
+            _trayElement,
+            "SystemTrayIcon",
+            e => _trayElement = e);
     }
 
-    private Task<(bool, Rect)> GetTaskbarFrameRectAsync(IntPtr taskbarHandle)
+    private Task<(bool, Rect)> GetTaskbarFrameRectAsync(
+        IntPtr taskbarHandle)
     {
-        return GetTaskbarXamlElementRectAsync(taskbarHandle, _taskbarFrameElement, "TaskbarFrame", (e) => _taskbarFrameElement = e);
+        return GetTaskbarXamlElementRectAsync(
+            taskbarHandle,
+            _taskbarFrameElement,
+            "TaskbarFrame",
+            e => _taskbarFrameElement = e);
     }
+
+    #endregion
 }

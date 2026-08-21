@@ -8,6 +8,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class SettingsService : ISettingsService
 {
+    #region Settings File Persistence Dependencies & Initialization Lifecycle
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly object _fileLock = new();
     private readonly string _defaultPath;
@@ -26,8 +28,28 @@ public sealed class SettingsService : ISettingsService
         Current = initialSettings ?? new UserSettings();
     }
 
+    #endregion
+
+    #region Settings State & Change Events
+
     public UserSettings Current { get; private set; }
     public event EventHandler? CurrentChanged;
+
+    public void Replace(UserSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (ReferenceEquals(Current, settings))
+        {
+            return;
+        }
+
+        Current = settings;
+        CurrentChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    #endregion
+
+    #region Deserialization & Loading Engine
 
     public UserSettings Load(string? filePath = null)
     {
@@ -50,17 +72,32 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
-    public void Replace(UserSettings settings)
+    private static bool TryDeserialize(string path, out UserSettings? settings)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        if (ReferenceEquals(Current, settings))
+        settings = null;
+        if (!File.Exists(path))
         {
-            return;
+            return false;
         }
 
-        Current = settings;
-        CurrentChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            using var reader = new StreamReader(path);
+            var serializer = new XmlSerializer(typeof(UserSettings));
+            settings = serializer.Deserialize(reader) as UserSettings;
+            settings?.CompleteInitialization(ResolveDefaultLibraryFolders());
+            return settings is not null;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to load settings from {0}.", path);
+            return false;
+        }
     }
+
+    #endregion
+
+    #region Serialization & Atomic Persistence
 
     public void Save() => Save(null);
 
@@ -120,28 +157,9 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
-    private static bool TryDeserialize(string path, out UserSettings? settings)
-    {
-        settings = null;
-        if (!File.Exists(path))
-        {
-            return false;
-        }
+    #endregion
 
-        try
-        {
-            using var reader = new StreamReader(path);
-            var serializer = new XmlSerializer(typeof(UserSettings));
-            settings = serializer.Deserialize(reader) as UserSettings;
-            settings?.CompleteInitialization(ResolveDefaultLibraryFolders());
-            return settings is not null;
-        }
-        catch (Exception ex)
-        {
-            Logger.Warn(ex, "Failed to load settings from {0}.", path);
-            return false;
-        }
-    }
+    #region Default Library Path Resolution & Cleanup
 
     private static void TryDeleteTemporaryFile(string path)
     {
@@ -191,4 +209,6 @@ public sealed class SettingsService : ISettingsService
 
         return folders;
     }
+
+    #endregion
 }

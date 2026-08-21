@@ -14,6 +14,8 @@ namespace FluentFlyoutWPF.ViewModels;
 
 public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IViewLifecycleAware
 {
+    #region Service Dependencies, Navigation State & Initialization Lifecycle
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly IFileDialogService _fileDialogService;
     private readonly IDialogService _dialogService;
@@ -65,6 +67,12 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IV
         _acrylicSupportService.SupportChanged += OnAcrylicSupportChanged;
     }
 
+
+
+    #endregion
+
+    #region Section Navigation Routing & Activation Handlers
+
     public void ActivateNavigation(SettingsSection requestedSection)
     {
         if (!_isNavigationActive)
@@ -112,6 +120,12 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IV
     {
         CurrentSection = section;
     }
+
+
+
+    #endregion
+
+    #region Settings Property Subscriptions & Acrylic Guard
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -162,6 +176,12 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IV
     }
 
     [RelayCommand]
+
+
+    #endregion
+
+    #region Settings Import, Export & Reset Commands
+
     public async Task ExportSettingsAsync()
     {
         var filePath = _fileDialogService.SaveFile(
@@ -296,6 +316,12 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IV
         OnPropertyChanged(nameof(AcrylicUnsupportedToolTip));
     }
 
+
+
+    #endregion
+
+    #region Resource Cleanup & Navigation Disposal
+
     public void Dispose()
     {
         DeactivateNavigation();
@@ -303,4 +329,5 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IV
         _acrylicSupportService.SupportChanged -= OnAcrylicSupportChanged;
         GC.SuppressFinalize(this);
     }
+    #endregion
 }

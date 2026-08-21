@@ -1,15 +1,26 @@
+using FluentFlyoutWPF.Models.PagesModels;
+using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
-using FluentFlyoutWPF.Models.PagesModels;
 
 namespace FluentFlyoutWPF.Helpers.Converters;
 
+#region Library Appearance Preview Value Converter
+
 public sealed class LibraryAppearancePreviewValueConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    #region Preview Sizing Math
+
+    public object Convert(
+        object value,
+        Type targetType,
+        object parameter,
+        CultureInfo culture)
     {
-        double numericValue = value is double candidate ? candidate : double.NaN;
+        double numericValue =
+            value is double candidate ? candidate : double.NaN;
+
         return (parameter as string) switch
         {
             "Grid" => LibraryAppearanceRules.GetGridPreviewSize(numericValue),
@@ -19,13 +30,29 @@ public sealed class LibraryAppearancePreviewValueConverter : IValueConverter
         };
     }
 
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+    public object ConvertBack(
+        object value,
+        Type targetType,
+        object parameter,
+        CultureInfo culture) =>
         throw new NotSupportedException();
+
+    #endregion
 }
+
+#endregion
+
+#region Library Appearance Profile Modified Converter
 
 public sealed class LibraryAppearanceIsModifiedConverter : IMultiValueConverter
 {
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    #region Profile Modification Check
+
+    public object Convert(
+        object[] values,
+        Type targetType,
+        object parameter,
+        CultureInfo culture)
     {
         if (values.Length < 3 ||
             values[0] is not double gridItemSize ||
@@ -35,22 +62,43 @@ public sealed class LibraryAppearanceIsModifiedConverter : IMultiValueConverter
             return false;
         }
 
-        return !LibraryAppearanceRules.IsDefault(new LibraryAppearanceProfile(
-            gridItemSize,
-            trackIconSize,
-            cornerRadius));
+        return !LibraryAppearanceRules.IsDefault(
+            new LibraryAppearanceProfile(
+                gridItemSize,
+                trackIconSize,
+                cornerRadius));
     }
 
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+    public object[] ConvertBack(
+        object value,
+        Type[] targetTypes,
+        object parameter,
+        CultureInfo culture) =>
         throw new NotSupportedException();
+
+    #endregion
 }
+
+#endregion
+
+#region Proportional Corner Radius Converter
 
 public sealed class ProportionalCornerRadiusConverter : IMultiValueConverter
 {
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    #region Proportional Radius Scaling Math
+
+    public object Convert(
+        object[] values,
+        Type targetType,
+        object parameter,
+        CultureInfo culture)
     {
-        double cornerRadius = LibraryAppearanceRules.DefaultCornerRadius;
-        double referenceSize = LibraryAppearanceRules.DefaultTrackIconSize;
+        double cornerRadius =
+            LibraryAppearanceRules.DefaultCornerRadius;
+
+        double referenceSize =
+            LibraryAppearanceRules.DefaultTrackIconSize;
+
         double targetSize = double.NaN;
 
         if (values.Length >= 1 && values[0] is double cr && double.IsFinite(cr))
@@ -61,6 +109,7 @@ public sealed class ProportionalCornerRadiusConverter : IMultiValueConverter
         if (values.Length >= 3 && values[1] is double refSize && double.IsFinite(refSize))
         {
             referenceSize = refSize;
+
             if (values[2] is double ts && double.IsFinite(ts))
             {
                 targetSize = ts;
@@ -73,13 +122,30 @@ public sealed class ProportionalCornerRadiusConverter : IMultiValueConverter
 
         if (!double.IsFinite(targetSize) || targetSize <= 0)
         {
-            return targetType == typeof(CornerRadius) ? new CornerRadius(0) : 0.0;
+            return targetType == typeof(CornerRadius)
+                ? new CornerRadius(0)
+                : 0.0;
         }
 
-        double scaled = LibraryAppearanceRules.ScaleCornerRadius(cornerRadius, referenceSize, targetSize);
-        return targetType == typeof(CornerRadius) ? new CornerRadius(scaled) : scaled;
+        double scaled =
+            LibraryAppearanceRules.ScaleCornerRadius(
+                cornerRadius,
+                referenceSize,
+                targetSize);
+
+        return targetType == typeof(CornerRadius)
+            ? new CornerRadius(scaled)
+            : scaled;
     }
 
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+    public object[] ConvertBack(
+        object value,
+        Type[] targetTypes,
+        object parameter,
+        CultureInfo culture) =>
         throw new NotSupportedException();
+
+    #endregion
 }
+
+#endregion

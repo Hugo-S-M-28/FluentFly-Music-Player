@@ -15,6 +15,8 @@ namespace FluentFlyoutWPF.Services.Audio;
 /// </summary>
 public class PitchSpeedSampleProvider : ISampleProvider, IDisposable
 {
+    #region State Fields, Buffer Allocation & SoundTouch Initialization
+
     private readonly ISampleProvider _source;
     private readonly int _channels;
     private readonly int _sampleRate;
@@ -31,6 +33,41 @@ public class PitchSpeedSampleProvider : ISampleProvider, IDisposable
     private readonly float[] _receiveBuffer;
     private bool _endOfStream;
     private bool _hasFlushed;
+
+    public PitchSpeedSampleProvider(ISampleProvider source)
+    {
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+        _channels = Math.Max(1, source.WaveFormat.Channels);
+        _sampleRate = Math.Max(8000, source.WaveFormat.SampleRate);
+
+        _soundTouch = new SoundTouchProcessor
+        {
+            Channels = _channels,
+            SampleRate = _sampleRate,
+            Tempo = 1.0f,
+            PitchSemiTones = 0.0f,
+            Rate = 1.0f
+        };
+
+        // Configure SoundTouch for maximum audio fidelity with music material:
+        // Set dynamic adaptive windowing (0 = auto-calculate based on tempo/samplerate)
+        // to prevent rhythmic echo / stutter artifacts at slow speeds (0.25x - 0.5x).
+        _soundTouch.SetSetting(SettingId.UseAntiAliasFilter, 1);
+        _soundTouch.SetSetting(SettingId.AntiAliasFilterLength, 64);
+        _soundTouch.SetSetting(SettingId.UseQuickSeek, 0);
+        _soundTouch.SetSetting(SettingId.SequenceDurationMs, 0);
+        _soundTouch.SetSetting(SettingId.SeekWindowDurationMs, 0);
+        _soundTouch.SetSetting(SettingId.OverlapDurationMs, 0);
+
+        // Source buffer (frames * channels)
+        _sourceBuffer = new float[_channels * 2048];
+        _receiveBuffer = new float[_channels * 2048];
+        _wasProcessingActive = false;
+    }
+
+    #endregion
+
+    #region Playback Tempo & Pitch Shift Parameters
 
     public WaveFormat WaveFormat => _source.WaveFormat;
 
@@ -98,36 +135,9 @@ public class PitchSpeedSampleProvider : ISampleProvider, IDisposable
         }
     }
 
-    public PitchSpeedSampleProvider(ISampleProvider source)
-    {
-        _source = source ?? throw new ArgumentNullException(nameof(source));
-        _channels = Math.Max(1, source.WaveFormat.Channels);
-        _sampleRate = Math.Max(8000, source.WaveFormat.SampleRate);
+    #endregion
 
-        _soundTouch = new SoundTouchProcessor
-        {
-            Channels = _channels,
-            SampleRate = _sampleRate,
-            Tempo = 1.0f,
-            PitchSemiTones = 0.0f,
-            Rate = 1.0f
-        };
-
-        // Configure SoundTouch for maximum audio fidelity with music material:
-        // Set dynamic adaptive windowing (0 = auto-calculate based on tempo/samplerate)
-        // to prevent rhythmic echo / stutter artifacts at slow speeds (0.25x - 0.5x).
-        _soundTouch.SetSetting(SettingId.UseAntiAliasFilter, 1);
-        _soundTouch.SetSetting(SettingId.AntiAliasFilterLength, 64);
-        _soundTouch.SetSetting(SettingId.UseQuickSeek, 0);
-        _soundTouch.SetSetting(SettingId.SequenceDurationMs, 0);
-        _soundTouch.SetSetting(SettingId.SeekWindowDurationMs, 0);
-        _soundTouch.SetSetting(SettingId.OverlapDurationMs, 0);
-
-        // Source buffer (frames * channels)
-        _sourceBuffer = new float[_channels * 2048];
-        _receiveBuffer = new float[_channels * 2048];
-        _wasProcessingActive = false;
-    }
+    #region WSOLA DSP Pipeline & Sample Transformation Engine
 
     public int Read(Span<float> buffer)
     {
@@ -244,6 +254,10 @@ public class PitchSpeedSampleProvider : ISampleProvider, IDisposable
         return totalSamplesRead;
     }
 
+    #endregion
+
+    #region Soft-Limiter Anti-Clipping Guard & Mathematical Helpers
+
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static float SoftLimit(float x)
     {
@@ -265,6 +279,10 @@ public class PitchSpeedSampleProvider : ISampleProvider, IDisposable
         }
     }
 
+    #endregion
+
+    #region State Reset & Resource Teardown
+
     /// <summary>Resets the DSP processor state. Call when seeking or changing track.</summary>
     public void Reset()
     {
@@ -284,4 +302,6 @@ public class PitchSpeedSampleProvider : ISampleProvider, IDisposable
             _soundTouch.Clear();
         }
     }
+
+    #endregion
 }

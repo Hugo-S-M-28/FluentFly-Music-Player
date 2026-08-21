@@ -11,6 +11,8 @@ namespace FluentFlyoutWPF.Services.Coordinators;
 
 public class TrayIconCoordinator
 {
+    #region Tray Icon Coordinator State & Dependencies
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private const string DefaultIconUri = "pack://application:,,,/Resources/FluentFlyout2.ico";
     private readonly Func<string, ImageSource> _buildIcon;
@@ -28,6 +30,10 @@ public class TrayIconCoordinator
         _settingsService = settingsService;
         _buildIcon = buildIcon;
     }
+
+    #endregion
+
+    #region Tray Icon Registration & Retries
 
     /// <summary>
     /// Recreates or updates the tray icon based on current settings and theme with retry/fallback.
@@ -99,6 +105,10 @@ public class TrayIconCoordinator
         Logger.Error($"Failed to register tray icon after {maxAttempts} attempts");
     }
 
+    #endregion
+
+    #region Icon URI & Bitmap Resolvers
+
     internal static string ResolveIconUri(bool allowSymbolIcon)
     {
         if (allowSymbolIcon)
@@ -124,7 +134,10 @@ public class TrayIconCoordinator
         return image;
     }
 
+    #endregion
 }
+
+#region Supporting Adapter Interfaces & Types
 
 internal interface ITrayNotifyIcon
 {
@@ -168,3 +181,5 @@ internal sealed class NotifyIconAdapter : ITrayNotifyIcon
 
     public void Unregister() => _notifyIcon.Unregister();
 }
+
+#endregion

@@ -25,6 +25,8 @@ public enum ExternalHomeState
 
 public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycleAware, IDisposable
 {
+    #region External Media Dependencies & Initialization Lifecycle
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IExternalPlaybackCatalog _catalog;
     private readonly IUiDispatcher _uiDispatcher;
@@ -54,6 +56,10 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
         Layout = ProjectLayout(Model.CalculateLayout(1200, 800));
         UpdatePageState();
     }
+
+    #endregion
+
+    #region External Session State & Derived Visibility Properties
 
     public ExternalHomePageModel Model { get; }
     public NowPlayingViewModel Player { get; }
@@ -127,6 +133,10 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
     public void OnDeactivated() => Deactivate();
     public void OnClosed() => Deactivate();
 
+    #endregion
+
+    #region Adaptive Layout Geometry Calculation
+
     public void UpdateLayout(double availableWidth, double availableHeight)
     {
         Layout = ProjectLayout(Model.CalculateLayout(availableWidth, availableHeight));
@@ -183,6 +193,10 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
     private static Thickness ToThickness(LayoutInsets insets) =>
         new(insets.Left, insets.Top, insets.Right, insets.Bottom);
 
+    #endregion
+
+    #region Suggested Applications & Quick Launchers
+
     [RelayCommand]
     private void ClearManualSelection()
     {
@@ -204,6 +218,10 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
             Logger.Warn(ex, "Failed to launch suggested app {AppName}", app.Name);
         }
     }
+
+    #endregion
+
+    #region View Activation, SMTC Session Subscription & Async Refresh
 
     public void Activate()
     {
@@ -484,11 +502,19 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
         }
     }
 
+    #endregion
+
+    #region Resource Cleanup & Disposal
+
     public void Dispose()
     {
         Deactivate();
     }
+
+    #endregion
 }
+
+#region Supporting Records & Layout Types
 
 public sealed record SuggestedAppPresentation(
     SuggestedAppModel Model,
@@ -531,3 +557,5 @@ public sealed record ExternalHomePageLayout(
     int PlaybackDetailsRow,
     int PlaybackDetailsColumn,
     Thickness PlaybackDetailsMargin);
+
+#endregion

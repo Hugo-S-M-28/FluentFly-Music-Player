@@ -38,28 +38,36 @@
         <Canvas
             Name="WidgetCanvas"
             Background="Transparent">
-            <!--
-                TaskbarWindow spans the native taskbar, but its widget and
-                visualizer form one visible media surface. The runtime sizes
-                this host to their combined bounds so every preset is rendered
-                once at the actual group size.
-            -->
+            
             <Border
                 x:Name="TaskbarBackgroundHost"
-                CornerRadius="{Binding Settings.TaskbarWidgetCornerRadius, Converter={StaticResource DoubleToCornerRadiusConverter}}"
                 behaviors:RoundedClipBehavior.Radius="{Binding Settings.TaskbarWidgetCornerRadius}"
                 ClipToBounds="True"
                 IsHitTestVisible="False">
-                <Image
-                    x:Name="TaskbarBackgroundImage"
-                    behaviors:RoundedClipBehavior.Radius="{Binding Settings.TaskbarWidgetCornerRadius}"
-                    Stretch="{x:Static services:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
-                    IsHitTestVisible="False"
-                    behaviors:MediaBackdropBehavior.Source="{Binding BackdropImage}"
-                    behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
-                    behaviors:MediaBackdropBehavior.Surface="Taskbar"
-                    behaviors:MediaBackdropBehavior.AdditionalBlurEnabled="{Binding Settings.TaskbarWidgetBackgroundBlur}"
-                    behaviors:MediaBackdropBehavior.AdditionalBlurRadius="12"/>
+                <Grid>
+                    <Image
+                        x:Name="TaskbarBackgroundImage"
+                        Stretch="{x:Static services:PageBackdropPositionService.CenteredRenderedBackdropStretch}"
+                        IsHitTestVisible="False"
+                        behaviors:MediaBackdropBehavior.Source="{Binding BackdropImage}"
+                        behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
+                        behaviors:MediaBackdropBehavior.Surface="Taskbar"
+                        behaviors:MediaBackdropBehavior.AdditionalBlurEnabled="{Binding Settings.TaskbarWidgetBackgroundBlur}"
+                        behaviors:MediaBackdropBehavior.AdditionalBlurRadius="12"/>
+
+                    <Rectangle
+                        x:Name="ProgressLine"
+                        Height="2"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Stretch"
+                        RenderTransformOrigin="0,0.5"
+                        Fill="{Binding ProgressForeground}"
+                        Visibility="{Binding ProgressVisibility}">
+                        <Rectangle.RenderTransform>
+                            <ScaleTransform ScaleX="{Binding ProgressRatio}"/>
+                        </Rectangle.RenderTransform>
+                    </Rectangle>
+                </Grid>
             </Border>
 
             <controls:TaskbarVisualizerControl

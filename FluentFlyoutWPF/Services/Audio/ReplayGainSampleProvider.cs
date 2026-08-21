@@ -4,6 +4,8 @@ using NAudio.Wave;
 
 namespace FluentFlyoutWPF.Services.Audio;
 
+#region Types & Modes
+
 /// <summary>
 /// Mode for ReplayGain calculation.
 /// </summary>
@@ -14,11 +16,15 @@ public enum ReplayGainMode
     Album = 2
 }
 
+#endregion
+
 /// <summary>
 /// SampleProvider that applies ReplayGain loudness normalization with configurable preamp and anti-clipping protection.
 /// </summary>
 public sealed class ReplayGainSampleProvider : ISampleProvider
 {
+    #region ReplayGain Target State & Smoothing Dependencies
+
     private readonly ISampleProvider _source;
 
     private float _trackGainDb;
@@ -33,6 +39,17 @@ public sealed class ReplayGainSampleProvider : ISampleProvider
     private float _targetGainLinear = 1.0f;
 
     public WaveFormat WaveFormat => _source.WaveFormat;
+
+    public ReplayGainSampleProvider(ISampleProvider source)
+    {
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+        UpdateTargetGain();
+        _currentGainLinear = _targetGainLinear;
+    }
+
+    #endregion
+
+    #region Gain Target Configuration (Track & Album)
 
     public ReplayGainMode Mode
     {
@@ -73,13 +90,6 @@ public sealed class ReplayGainSampleProvider : ISampleProvider
         }
     }
 
-    public ReplayGainSampleProvider(ISampleProvider source)
-    {
-        _source = source ?? throw new ArgumentNullException(nameof(source));
-        UpdateTargetGain();
-        _currentGainLinear = _targetGainLinear;
-    }
-
     public void SetTrackGain(float gainDb, float peakLinear = 1.0f)
     {
         _trackGainDb = gainDb;
@@ -93,6 +103,10 @@ public sealed class ReplayGainSampleProvider : ISampleProvider
         _albumPeakLinear = peakLinear > 0.0001f ? peakLinear : 1.0f;
         UpdateTargetGain();
     }
+
+    #endregion
+
+    #region Anti-Clipping Preamp Calculation
 
     private void UpdateTargetGain()
     {
@@ -116,6 +130,10 @@ public sealed class ReplayGainSampleProvider : ISampleProvider
 
         _targetGainLinear = Math.Clamp(linear, 0.01f, 10.0f);
     }
+
+    #endregion
+
+    #region ISampleProvider Implementation & Gain Smoothing
 
     public int Read(float[] buffer, int offset, int count)
     {
@@ -144,4 +162,6 @@ public sealed class ReplayGainSampleProvider : ISampleProvider
         _currentGainLinear = target;
         return samplesRead;
     }
+
+    #endregion
 }

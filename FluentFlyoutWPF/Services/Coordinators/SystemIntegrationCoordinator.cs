@@ -13,6 +13,8 @@ namespace FluentFlyoutWPF.Services.Coordinators;
 
 public sealed class SystemIntegrationCoordinator : IDisposable
 {
+    #region Coordinator Dependencies, State & Initialization Lifecycle
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IWindowManager _windowManager;
     private readonly ISettingsService _settingsService;
@@ -79,6 +81,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _asyncTaskRunner = asyncTaskRunner;
     }
 
+    #endregion
+
+    #region Host Window Attachment & Sub-Coordinator Wiring
+
     public void Attach(MainWindow window, MainWindowViewModel viewModel)
     {
         _viewModel = viewModel;
@@ -105,6 +111,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _host.Closed += OnMainWindowClosed;
         _host.TrayLeftClicked += OnTrayLeftClicked;
     }
+
+    #endregion
+
+    #region Flyout Display Commands & System Media Control Facade
 
     public bool Initialize()
     {
@@ -202,6 +212,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         Application.Current.Shutdown();
     }
 
+    #endregion
+
+    #region Messenger Event Subscriptions & Global State Relays
+
     private void RegisterMessages()
     {
         _messenger.Register<ShowMediaFlyoutMessage>(this, static (recipient, message) =>
@@ -279,6 +293,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
     private void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers) =>
         _host?.ApplyAccentColor(brush, notifyOthers);
 
+    #endregion
+
+    #region Window Event Handlers & Tray Interaction
+
     private void OnMainWindowLoaded(object? sender, EventArgs e)
     {
         if (_host is null)
@@ -300,6 +318,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         HandleTrayLeftClick();
 
     private void OnMainWindowClosed(object? sender, EventArgs e) => Dispose();
+
+    #endregion
+
+    #region Windows Shell Startup & Single-Instance IPC Listener
 
     private void EnsureStartupRegistration()
     {
@@ -366,6 +388,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         });
     }
 
+    #endregion
+
+    #region Global Hotkeys & Hardware Media Key Processing
+
     private void OnHotKeyPressed(object? sender, HotKeyEventArgs e) =>
         _asyncTaskRunner.Run(
             _ => HandleHotKeyAsync(e),
@@ -393,6 +419,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             _mediaFlyoutCoordinator.TryShowDebounced();
         }
     }
+
+    #endregion
+
+    #region Windows Explorer Restart & System Hook Resiliency
 
     private void OnThemeChanged(object? sender, EventArgs e) =>
         _themeService.RefreshTaskbarWidget();
@@ -433,6 +463,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             ? Task.CompletedTask
             : _host.RecreateTrayIconAsync(maxAttempts, delayMs);
 
+    #endregion
+
+    #region UI Thread Dispatching Helpers
+
     private void Dispatch(Action action)
     {
         if (_host is null)
@@ -450,6 +484,10 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         }
         _host.InvokeAsync(action);
     }
+
+    #endregion
+
+    #region Resource Cleanup & Coordinator Teardown
 
     public void Dispose()
     {
@@ -491,4 +529,5 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _viewModel = null;
         NLog.LogManager.Shutdown();
     }
+    #endregion
 }

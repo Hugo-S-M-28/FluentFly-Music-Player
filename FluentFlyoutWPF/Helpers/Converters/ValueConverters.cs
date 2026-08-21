@@ -5,6 +5,8 @@ using System.Windows.Data;
 
 namespace FluentFlyoutWPF.Helpers.Converters;
 
+#region Boolean To Opacity & Visibility Converters
+
 public class BoolToFullHalfOpacityConverter : IValueConverter
 {
     public double TrueValue { get; set; } = 1;
@@ -61,6 +63,10 @@ public class BoolToVisibleCollapsedConverter : IValueConverter
     }
 }
 
+#endregion
+
+#region Nullability To Visibility Converters
+
 public class NullToVisibilityConverter : IValueConverter
 {
     public Visibility NullValue { get; set; } = Visibility.Collapsed;
@@ -76,6 +82,10 @@ public class NullToVisibilityConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+#endregion
+
+#region Equality Comparison & Enum Converters
 
 public class EqualityToBoolConverter : IValueConverter
 {
@@ -110,3 +120,5 @@ public class EqualityToBoolConverter : IValueConverter
         return Binding.DoNothing;
     }
 }
+
+#endregion

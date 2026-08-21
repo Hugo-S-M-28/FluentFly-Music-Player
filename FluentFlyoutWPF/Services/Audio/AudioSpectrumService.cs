@@ -3,6 +3,8 @@ using System.Threading;
 
 namespace FluentFlyoutWPF.Services.Audio;
 
+#region Types & Frame Records
+
 /// <summary>
 /// Source tap mode for spectrum visualization and DSP analysis.
 /// </summary>
@@ -19,8 +21,12 @@ public readonly record struct AudioSpectrumFrame(
     long Sequence,
     long TimestampUtcTicks);
 
+#endregion
+
 public sealed class AudioSpectrumService : Contracts.IAudioSpectrumSource
 {
+    #region Audio Spectrum State & FFT Sample Properties
+
     private int _bassBits;
     private int _midBits;
     private int _trebleBits;
@@ -49,6 +55,10 @@ public sealed class AudioSpectrumService : Contracts.IAudioSpectrumSource
         Volatile.Read(ref _sequence),
         Volatile.Read(ref _timestampUtcTicks));
 
+    #endregion
+
+    #region Multi-Client Lease Acquisition & Ref Counting
+
     public IDisposable AcquireClient()
     {
         if (Interlocked.Increment(ref _clientCount) == 1)
@@ -58,6 +68,24 @@ public sealed class AudioSpectrumService : Contracts.IAudioSpectrumSource
 
         return new ClientLease(this);
     }
+
+    private void ReleaseClient()
+    {
+        int remaining = Interlocked.Decrement(ref _clientCount);
+        if (remaining <= 0)
+        {
+            if (remaining < 0)
+            {
+                Interlocked.Exchange(ref _clientCount, 0);
+            }
+
+            ClientActivityChanged?.Invoke(false);
+        }
+    }
+
+    #endregion
+
+    #region Spectrum Level Publishing & Reset
 
     internal void Publish(float bass, float mid, float treble)
     {
@@ -82,19 +110,9 @@ public sealed class AudioSpectrumService : Contracts.IAudioSpectrumSource
 
     internal void Reset() => Publish(0f, 0f, 0f);
 
-    private void ReleaseClient()
-    {
-        int remaining = Interlocked.Decrement(ref _clientCount);
-        if (remaining <= 0)
-        {
-            if (remaining < 0)
-            {
-                Interlocked.Exchange(ref _clientCount, 0);
-            }
+    #endregion
 
-            ClientActivityChanged?.Invoke(false);
-        }
-    }
+    #region Nested ClientLease Class
 
     private sealed class ClientLease : IDisposable
     {
@@ -110,4 +128,6 @@ public sealed class AudioSpectrumService : Contracts.IAudioSpectrumSource
             Interlocked.Exchange(ref _owner, null)?.ReleaseClient();
         }
     }
+
+    #endregion
 }

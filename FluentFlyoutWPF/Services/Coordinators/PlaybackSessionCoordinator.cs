@@ -10,6 +10,8 @@ namespace FluentFlyoutWPF.Services.Coordinators;
 
 public sealed class PlaybackSessionCoordinator : IDisposable
 {
+    #region Coordinator Dependencies, State & Initialization Lifecycle
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IPlaybackService _playbackService;
     private readonly IExternalMediaService _externalMediaService;
@@ -56,6 +58,10 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _mediaFlyoutCoordinator = mediaFlyoutCoordinator;
     }
 
+    #endregion
+
+    #region Host & Accent Binding Attachment
+
     public void Attach(
         IMainWindowHost host,
         MainWindowViewModel viewModel,
@@ -84,6 +90,10 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _playbackService.PropertyChanged += OnInternalPropertyChanged;
         _isInitialized = true;
     }
+
+    #endregion
+
+    #region Internal vs External Unified Playback State Synchronization
 
     public async Task RefreshMediaStateAsync()
     {
@@ -170,6 +180,10 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region Internal Playback Engine Event Handlers
+
     private void OnInternalTrackChanged(object? sender, EventArgs e)
     {
         if (!_settingsService.Current.InternalPlayerEnabled)
@@ -181,10 +195,12 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         {
             _taskbarCoordinator.UpdateTaskbar();
             _nextUpCoordinator.CloseIfOpen();
+            // Start/stop timeline timer independently of flyout visibility
+            // so the taskbar progress bar always reflects the actual playback state.
+            SetInternalPlaybackState();
             if (_host?.IsVisible == true)
             {
                 await RefreshMediaStateAsync();
-                SetInternalPlaybackState();
             }
         });
     }
@@ -210,13 +226,19 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         Dispatch(async () =>
         {
             _taskbarCoordinator.UpdateTaskbar();
+            // Activate/deactivate timeline timer regardless of flyout visibility
+            // so the taskbar widget always tracks the current playback state.
+            SetInternalPlaybackState();
             if (_host?.IsVisible == true)
             {
-                SetInternalPlaybackState();
                 await RefreshMediaStateAsync();
             }
         });
     }
+
+    #endregion
+
+    #region External SMTC Session Event Handlers & Media Processing
 
     private void OnExternalPlaybackStateChanged(
         MediaSession mediaSession,
@@ -275,9 +297,11 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             selectedPlaybackInfo?.PlaybackStatus ??
                 GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
 
+        // Activate/deactivate the timeline polling timer regardless of flyout visibility
+        // so the taskbar progress bar always reflects external session playback state.
+        _timelineCoordinator.SetPlaybackState(selectedPlaybackInfo?.PlaybackStatus);
         if (_host?.IsVisible == true)
         {
-            _timelineCoordinator.SetPlaybackState(selectedPlaybackInfo?.PlaybackStatus);
             await RefreshMediaStateAsync();
         }
     }
@@ -351,9 +375,11 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             playbackInfo.PlaybackStatus,
             allowPending: true);
 
+        // Sync timeline timer with actual playback state regardless of flyout visibility
+        // so the taskbar widget progress bar is always up to date.
+        _timelineCoordinator.SetPlaybackState(playbackInfo.PlaybackStatus);
         if (_host?.IsVisible == true)
         {
-            _timelineCoordinator.SetPlaybackState(playbackInfo.PlaybackStatus);
             await RefreshMediaStateAsync();
         }
     }
@@ -388,6 +414,10 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region Session Arbitration, Multi-Session Concurrency & Filtering
+
     private bool ShouldHandleExternalSession(MediaSession mediaSession) =>
         !_externalMediaService.IsInternalSession(mediaSession) &&
         _settingsService.Current.SystemMediaControlEnabled;
@@ -409,6 +439,10 @@ public sealed class PlaybackSessionCoordinator : IDisposable
                 ? GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing
                 : GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused);
     }
+
+    #endregion
+
+    #region Async Execution & Dispatcher Helpers
 
     private void Dispatch(Func<Task> action)
     {
@@ -433,6 +467,10 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region Resource Cleanup & Event Teardown
+
     public void Dispose()
     {
         if (_isInitialized)
@@ -451,4 +489,5 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _viewModel = null;
         _applyAccent = static (_, _) => { };
     }
+    #endregion
 }

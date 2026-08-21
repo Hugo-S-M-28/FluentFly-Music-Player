@@ -9,9 +9,15 @@ namespace FluentFlyoutWPF.Services.Audio;
 /// </summary>
 public static class CompositeEqResponseCalculator
 {
+    #region Frequency Grid & Logarithmic Interpolation Constants
+
     private const int DefaultEvaluationPoints = 2048;
     private const float MinFrequency = 20.0f;
     private const float MaxFrequency = 20000.0f;
+
+    #endregion
+
+    #region Peak Gain Analysis Algorithms
 
     /// <summary>
     /// Calculates the maximum composite gain in dB across the audible spectrum (20 Hz - 20 kHz).
@@ -78,6 +84,10 @@ public static class CompositeEqResponseCalculator
         return Math.Max(0.0f, maxGainDb);
     }
 
+    #endregion
+
+    #region Auto-Preamp Headroom Calculation
+
     /// <summary>
     /// Calculates the required Auto-Preamp attenuation in dB to prevent clipping on full-scale input.
     /// targetPreampDb = min(0, -maxGainDb - safetyMarginDb)
@@ -92,6 +102,10 @@ public static class CompositeEqResponseCalculator
 
         return MathF.Min(0.0f, -maxGainDb - safetyMarginDb);
     }
+
+    #endregion
+
+    #region Frequency Response Curve Interpolation
 
     /// <summary>
     /// Generates composite frequency response data for plotting the EQ curve in UI.
@@ -146,4 +160,6 @@ public static class CompositeEqResponseCalculator
             outputGainsDb[i] = 10.0f * MathF.Log10(Math.Max(1e-12f, totalMagSq));
         }
     }
+
+    #endregion
 }

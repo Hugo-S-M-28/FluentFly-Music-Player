@@ -14,15 +14,14 @@ namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 
 public sealed partial class AdvancedPageViewModel : SettingsPageViewModel
 {
+    #region Advanced Page Dependencies & Initialization Lifecycle
+
     private readonly LogViewerController _logViewerController;
     private readonly DiagnosticExportService _diagnosticExportService;
     private readonly IAppShellService _appShellService;
     private readonly IUiDispatcher _uiDispatcher;
 
     public AdvancedPageModel PageModel { get; }
-
-    [ObservableProperty]
-    private bool _isExporting;
 
     public AdvancedPageViewModel(
         SettingsWindowViewModel shell,
@@ -41,7 +40,24 @@ public sealed partial class AdvancedPageViewModel : SettingsPageViewModel
         Settings.PropertyChanged += OnSettingsPropertyChanged;
     }
 
+    #endregion
+
+    #region Diagnostic & Logging State
+
     public bool IsDevelopmentBuild => DeveloperModePolicy.IsAvailable;
+
+    [ObservableProperty]
+    private bool _isExporting;
+
+    partial void OnIsExportingChanged(bool value) =>
+        ExportDiagnosticsCommand.NotifyCanExecuteChanged();
+
+    private bool CanExportDiagnostics() =>
+        PageModel.CanExportDiagnostics(IsDevelopmentBuild, Settings.DeveloperModeEnabled, IsExporting);
+
+    #endregion
+
+    #region Diagnostics Commands & Actions
 
     [RelayCommand]
     private void OpenLogsFolder()
@@ -107,11 +123,9 @@ public sealed partial class AdvancedPageViewModel : SettingsPageViewModel
         });
     }
 
-    private bool CanExportDiagnostics() =>
-        PageModel.CanExportDiagnostics(IsDevelopmentBuild, Settings.DeveloperModeEnabled, IsExporting);
+    #endregion
 
-    partial void OnIsExportingChanged(bool value) =>
-        ExportDiagnosticsCommand.NotifyCanExecuteChanged();
+    #region Settings Handlers & Disposal
 
     private void OnSettingsPropertyChanged(
         object? sender,
@@ -128,4 +142,6 @@ public sealed partial class AdvancedPageViewModel : SettingsPageViewModel
         Settings.PropertyChanged -= OnSettingsPropertyChanged;
         base.Dispose();
     }
+
+    #endregion
 }

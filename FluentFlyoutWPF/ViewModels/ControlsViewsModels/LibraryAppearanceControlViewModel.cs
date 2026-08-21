@@ -1,17 +1,25 @@
-using System;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models.ControlsModels;
 using FluentFlyoutWPF.Models.PagesModels;
+using System;
+using System.Windows.Input;
 
 namespace FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
+#region Library Appearance Control ViewModel
+
 public partial class LibraryAppearanceControlViewModel : ObservableObject
 {
+    #region Dependencies & Lifetime
+
     private readonly LibraryAppearanceControlModel _model;
     private readonly ISettingsService _settingsService;
+
+    #endregion
+
+    #region Constructor & Initialization
 
     public LibraryAppearanceControlViewModel(
         LibraryAppearanceControlModel model,
@@ -22,6 +30,10 @@ public partial class LibraryAppearanceControlViewModel : ObservableObject
 
         ResetAppearanceCommand = new RelayCommand(ResetAppearance);
     }
+
+    #endregion
+
+    #region Profile Properties
 
     public double GridItemSize
     {
@@ -68,7 +80,15 @@ public partial class LibraryAppearanceControlViewModel : ObservableObject
         }
     }
 
-    public bool IsModified => _model.IsModified(GridItemSize, TrackIconSize, CornerRadius);
+    public bool IsModified =>
+        _model.IsModified(
+            GridItemSize,
+            TrackIconSize,
+            CornerRadius);
+
+    #endregion
+
+    #region Commands
 
     public ICommand ResetAppearanceCommand { get; }
 
@@ -78,4 +98,8 @@ public partial class LibraryAppearanceControlViewModel : ObservableObject
         TrackIconSize = LibraryAppearanceRules.DefaultTrackIconSize;
         CornerRadius = LibraryAppearanceRules.DefaultCornerRadius;
     }
+
+    #endregion
 }
+
+#endregion

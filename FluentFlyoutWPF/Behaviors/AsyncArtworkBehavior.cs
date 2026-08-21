@@ -9,6 +9,8 @@ namespace FluentFlyoutWPF.Behaviors;
 
 public static class AsyncArtworkBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty SourcePathProperty = DependencyProperty.RegisterAttached(
         "SourcePath",
         typeof(string),
@@ -50,6 +52,10 @@ public static class AsyncArtworkBehavior
     public static void SetLoader(DependencyObject element, IMediaArtworkService? value) =>
         element.SetValue(LoaderProperty, value);
 
+    #endregion
+
+    #region Behavior Attachment & Element Lifecycle
+
     private static void OnLoadPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not Image image)
@@ -83,11 +89,21 @@ public static class AsyncArtworkBehavior
         }
     }
 
+    #endregion
+
+    #region Nested LoadState Class
+
     private sealed class LoadState(Image image)
     {
+        #region State Fields
+
         private readonly Image _image = image;
         private CancellationTokenSource? _cancellation;
         private int _generation;
+
+        #endregion
+
+        #region Loading Lifecycle & Cancellation
 
         public void Restart()
         {
@@ -121,6 +137,10 @@ public static class AsyncArtworkBehavior
                 _image.Source = null;
             }
         }
+
+        #endregion
+
+        #region Asynchronous Artwork Retrieval & Image Binding
 
         private async Task LoadAsync(
             string path,
@@ -160,5 +180,9 @@ public static class AsyncArtworkBehavior
                 }
             }
         }
+
+        #endregion
     }
+
+    #endregion
 }

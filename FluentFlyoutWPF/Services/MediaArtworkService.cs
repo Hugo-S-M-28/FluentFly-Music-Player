@@ -11,6 +11,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class MediaArtworkService : IMediaArtworkService, IMediaArtworkAnalysisService
 {
+    #region Constants & Cache State
+
     public const long DefaultBudgetBytes = 24L * 1024 * 1024;
 
     private readonly ConcurrentDictionary<string, Lazy<Task<MediaArtworkResult>>> _inflight =
@@ -19,6 +21,10 @@ public sealed class MediaArtworkService : IMediaArtworkService, IMediaArtworkAna
     private readonly Dictionary<CacheKey, LinkedListNode<CacheEntry>> _cache = new();
     private readonly LinkedList<CacheEntry> _lru = new();
     private long _retainedBytes;
+
+    #endregion
+
+    #region Artwork Service Initialization & Budget Properties
 
     public MediaArtworkService() : this(DefaultBudgetBytes)
     {
@@ -33,6 +39,10 @@ public sealed class MediaArtworkService : IMediaArtworkService, IMediaArtworkAna
     internal long BudgetBytes { get; }
     internal long RetainedBytes { get { lock (_cacheSync) return _retainedBytes; } }
     internal int CacheCount { get { lock (_cacheSync) return _cache.Count; } }
+
+    #endregion
+
+    #region Public Loading API (Path & Thumbnail)
 
     public Task<MediaArtworkResult> LoadPathAsync(
         string? path,
@@ -110,6 +120,10 @@ public sealed class MediaArtworkService : IMediaArtworkService, IMediaArtworkAna
         }
     }
 
+    #endregion
+
+    #region In-Flight Task Coalescing
+
     private async Task<MediaArtworkResult> AwaitSharedAsync(
         string requestKey,
         Func<Task<MediaArtworkResult>> factory,
@@ -157,6 +171,10 @@ public sealed class MediaArtworkService : IMediaArtworkService, IMediaArtworkAna
             }
         }
     }
+
+    #endregion
+
+    #region Core Decoding & Hash Computation
 
     private async Task<MediaArtworkResult> LoadPathCoreAsync(string path, int decodeWidth)
     {
@@ -247,6 +265,10 @@ public sealed class MediaArtworkService : IMediaArtworkService, IMediaArtworkAna
         return BitConverter.ToInt32(hash);
     }
 
+    #endregion
+
+    #region LRU Cache Management
+
     private bool TryGetCached(CacheKey key, out MediaArtworkResult result)
     {
         lock (_cacheSync)
@@ -300,8 +322,14 @@ public sealed class MediaArtworkService : IMediaArtworkService, IMediaArtworkAna
         _retainedBytes -= node.Value.RetainedBytes;
     }
 
+    #endregion
+
+    #region Internal Types & Cache Records
+
     private readonly record struct CacheKey(string Origin, int DecodeWidth, long Version);
     private sealed record CacheEntry(CacheKey Key, MediaArtworkResult Result, long RetainedBytes);
+
+    #endregion
 
     #region IMediaArtworkAnalysisService Implementation
 

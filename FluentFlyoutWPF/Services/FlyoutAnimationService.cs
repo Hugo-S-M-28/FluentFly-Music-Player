@@ -12,6 +12,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class FlyoutAnimationService : IFlyoutAnimationService
 {
+    #region Animation Timing & Easing Curves Configuration
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly ISettingsService _settingsService;
 
@@ -52,6 +54,10 @@ public sealed class FlyoutAnimationService : IFlyoutAnimationService
         return MonitorUtil.GetSelectedMonitor(_settingsService.Current.FlyoutSelectedMonitor);
     }
 
+    #endregion
+
+    #region Storyboard Inspection & Extraction Helpers
+
     private static bool TryGetStoryboardAnimations(
         Storyboard storyboard,
         out DoubleAnimation? moveAnimation,
@@ -85,6 +91,10 @@ public sealed class FlyoutAnimationService : IFlyoutAnimationService
 
         return true;
     }
+
+    #endregion
+
+    #region Multi-Monitor Geometry & Window Placement Math
 
     /// <summary>
     /// Computes the flyout window placement coordinates (in physical screen pixels).
@@ -224,6 +234,10 @@ public sealed class FlyoutAnimationService : IFlyoutAnimationService
         }
     }
 
+    #endregion
+
+    #region Window Open Transition Orchestration
+
     public void Open(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
     {
         var eventTriggers = window.Triggers.Count > 0 ? window.Triggers[0] as EventTrigger : null;
@@ -295,6 +309,10 @@ public sealed class FlyoutAnimationService : IFlyoutAnimationService
         WindowHelper.SetTopmost(window);
     }
 
+    #endregion
+
+    #region Window Close Transition Orchestration
+
     public void Close(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null)
     {
         var eventTriggers = window.Triggers.Count > 0 ? window.Triggers[0] as EventTrigger : null;
@@ -356,4 +374,6 @@ public sealed class FlyoutAnimationService : IFlyoutAnimationService
         AnimationHelper.ApplyDesiredFrameRate(storyboard, _settingsService.Current.EffectiveTargetFps);
         storyboard.Begin(window);
     }
+
+    #endregion
 }

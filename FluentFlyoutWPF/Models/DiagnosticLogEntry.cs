@@ -2,6 +2,8 @@ using System;
 
 namespace FluentFlyoutWPF.Models;
 
+#region Diagnostic Log Entry
+
 public sealed record DiagnosticLogEntry(
     DateTimeOffset Timestamp,
     string Level,
@@ -10,10 +12,16 @@ public sealed record DiagnosticLogEntry(
     string? FormattedException,
     int ProcessId,
     int ThreadId,
-    string SessionId
-)
+    string SessionId)
 {
-    public string Details => string.IsNullOrWhiteSpace(FormattedException)
-        ? Message
-        : $"{Message}{Environment.NewLine}{FormattedException}";
+    #region Detailed Message Presentation
+
+    public string Details =>
+        string.IsNullOrWhiteSpace(FormattedException)
+            ? Message
+            : $"{Message}{Environment.NewLine}{FormattedException}";
+
+    #endregion
 }
+
+#endregion

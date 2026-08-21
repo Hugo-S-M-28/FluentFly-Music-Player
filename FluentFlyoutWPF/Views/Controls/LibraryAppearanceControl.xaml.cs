@@ -7,40 +7,54 @@ namespace FluentFlyoutWPF.Views.Controls;
 
 public partial class LibraryAppearanceControl : UserControl
 {
-    public static readonly DependencyProperty GridItemSizeProperty = DependencyProperty.Register(
-        nameof(GridItemSize),
-        typeof(double),
-        typeof(LibraryAppearanceControl),
-        new FrameworkPropertyMetadata(
-            LibraryAppearanceRules.DefaultGridItemSize,
-            FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+    #region Dependency Properties
 
-    public static readonly DependencyProperty TrackIconSizeProperty = DependencyProperty.Register(
-        nameof(TrackIconSize),
-        typeof(double),
-        typeof(LibraryAppearanceControl),
-        new FrameworkPropertyMetadata(
-            LibraryAppearanceRules.DefaultTrackIconSize,
-            FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+    public static readonly DependencyProperty GridItemSizeProperty =
+        DependencyProperty.Register(
+            nameof(GridItemSize),
+            typeof(double),
+            typeof(LibraryAppearanceControl),
+            new FrameworkPropertyMetadata(
+                LibraryAppearanceRules.DefaultGridItemSize,
+                FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
-    public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
-        nameof(CornerRadius),
-        typeof(double),
-        typeof(LibraryAppearanceControl),
-        new FrameworkPropertyMetadata(
-            LibraryAppearanceRules.DefaultCornerRadius,
-            FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+    public static readonly DependencyProperty TrackIconSizeProperty =
+        DependencyProperty.Register(
+            nameof(TrackIconSize),
+            typeof(double),
+            typeof(LibraryAppearanceControl),
+            new FrameworkPropertyMetadata(
+                LibraryAppearanceRules.DefaultTrackIconSize,
+                FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
-    public static readonly DependencyProperty ResetCommandProperty = DependencyProperty.Register(
-        nameof(ResetCommand),
-        typeof(ICommand),
-        typeof(LibraryAppearanceControl),
-        new PropertyMetadata(null));
+    public static readonly DependencyProperty CornerRadiusProperty =
+        DependencyProperty.Register(
+            nameof(CornerRadius),
+            typeof(double),
+            typeof(LibraryAppearanceControl),
+            new FrameworkPropertyMetadata(
+                LibraryAppearanceRules.DefaultCornerRadius,
+                FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+
+    public static readonly DependencyProperty ResetCommandProperty =
+        DependencyProperty.Register(
+            nameof(ResetCommand),
+            typeof(ICommand),
+            typeof(LibraryAppearanceControl),
+            new PropertyMetadata(null));
+
+    #endregion
+
+    #region Construction & View Lifecycle
 
     public LibraryAppearanceControl()
     {
         InitializeComponent();
     }
+
+    #endregion
+
+    #region Appearance Properties
 
     public double GridItemSize
     {
@@ -60,9 +74,15 @@ public partial class LibraryAppearanceControl : UserControl
         set => SetValue(CornerRadiusProperty, value);
     }
 
+    #endregion
+
+    #region Commands
+
     public ICommand? ResetCommand
     {
         get => (ICommand?)GetValue(ResetCommandProperty);
         set => SetValue(ResetCommandProperty, value);
     }
+
+    #endregion
 }

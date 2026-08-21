@@ -1,4 +1,8 @@
+using System;
+
 namespace FluentFlyoutWPF.Models.PagesModels;
+
+#region System Page Model
 
 public sealed record SystemPageModel(
     int DefaultVolumeStep = 2,
@@ -12,6 +16,18 @@ public sealed record SystemPageModel(
     double MinimumLibraryCornerRadius = LibraryAppearanceRules.MinimumCornerRadius,
     double MaximumLibraryCornerRadius = LibraryAppearanceRules.MaximumCornerRadius)
 {
-    public uint ClampAcrylicBlurOpacity(uint value) =>
-        (uint)Math.Clamp((long)value, MinimumAcrylicBlurOpacity, MaximumAcrylicBlurOpacity);
+    #region Value Normalization
+
+    public uint ClampAcrylicBlurOpacity(
+        uint value)
+    {
+        return (uint)Math.Clamp(
+            (long)value,
+            MinimumAcrylicBlurOpacity,
+            MaximumAcrylicBlurOpacity);
+    }
+
+    #endregion
 }
+
+#endregion

@@ -9,13 +9,12 @@ using Windows.Media.Control;
 using WindowsMediaController;
 using static WindowsMediaController.MediaManager;
 
-using FluentFlyoutWPF.Services;
-
 namespace FluentFlyoutWPF.Services;
-
 
 public class ExternalMediaService : IExternalMediaService
 {
+    #region External Session State & Service Dependencies
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly ISettingsService _settingsService;
     private readonly IMessenger _messenger;
@@ -63,6 +62,10 @@ public class ExternalMediaService : IExternalMediaService
         _settingsService = settingsService;
         _messenger = messenger;
     }
+
+    #endregion
+
+    #region Service Lifecycle (Start, Stop, Initialize)
 
     public void Initialize()
     {
@@ -140,6 +143,10 @@ public class ExternalMediaService : IExternalMediaService
             Logger.Warn(ex, "Error while disposing MediaManager");
         }
     }
+
+    #endregion
+
+    #region Preferred Session Selection & Scoring Logic
 
     public MediaSession? GetPreferredSession()
     {
@@ -223,78 +230,6 @@ public class ExternalMediaService : IExternalMediaService
         return bestSession;
     }
 
-    public bool IsInternalSession(MediaSession session)
-    {
-        return IsOwnSessionId(session.Id);
-    }
-
-    public bool IsSessionPlaying(MediaSession? session)
-    {
-        if (session == null)
-        {
-            return false;
-        }
-
-        try
-        {
-            return session.ControlSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "Failed to inspect external session playback status for {SessionId}", session.Id);
-            return false;
-        }
-    }
-
-    public async Task PauseOtherSessions(MediaSession currentMediaSession)
-    {
-        if (MediaManager == null || !_settingsService.Current.PauseOtherSessionsEnabled)
-        {
-            return;
-        }
-
-        var tasks = MediaManager.CurrentMediaSessions.Values
-            .Where(session => session.Id != currentMediaSession.Id &&
-                              !IsInternalSession(session) &&
-                              session.ControlSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-            .Select(session => session.ControlSession.TryPauseAsync().AsTask());
-
-        await Task.WhenAll(tasks);
-    }
-
-    internal IReadOnlyList<MediaSession> GetExternalSessions()
-    {
-        if (MediaManager == null || !_isStarted)
-        {
-            return Array.Empty<MediaSession>();
-        }
-
-        return MediaManager.CurrentMediaSessions.Values
-            .Where(session => !IsIgnoredSessionId(session.Id))
-            .ToList();
-    }
-
-    private void OnAnyMediaPropertyChanged(
-        MediaSession session,
-        GlobalSystemMediaTransportControlsSessionMediaProperties properties) =>
-        MediaPropertyChanged?.Invoke(session, properties);
-
-    private void OnAnyPlaybackStateChanged(
-        MediaSession session,
-        GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo) =>
-        PlaybackStateChanged?.Invoke(session, playbackInfo);
-
-    private void OnAnyTimelinePropertyChanged(
-        MediaSession session,
-        GlobalSystemMediaTransportControlsSessionTimelineProperties properties) =>
-        TimelinePropertyChanged?.Invoke(session, properties);
-
-    private void OnAnySessionOpened(MediaSession session) =>
-        SessionOpened?.Invoke(session);
-
-    private void OnAnySessionClosed(MediaSession session) =>
-        SessionClosed?.Invoke(session);
-
     internal bool SelectPreferredSession(string sessionId)
     {
         MediaSession? session = GetExternalSessions().FirstOrDefault(candidate =>
@@ -317,31 +252,6 @@ public class ExternalMediaService : IExternalMediaService
 
         _manuallySelectedSessionId = null;
         PreferredSessionChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    internal static bool IsOwnSessionId(string? sessionId)
-    {
-        if (string.IsNullOrWhiteSpace(sessionId))
-        {
-            return false;
-        }
-
-        return _ownSessionKeywords.Any(keyword => sessionId.Contains(keyword, StringComparison.OrdinalIgnoreCase));
-    }
-
-    internal static bool IsIgnoredSessionId(string? sessionId)
-    {
-        if (string.IsNullOrWhiteSpace(sessionId))
-        {
-            return true;
-        }
-
-        if (IsOwnSessionId(sessionId))
-        {
-            return true;
-        }
-
-        return _ignoredSessionKeywords.Any(keyword => sessionId.Contains(keyword, StringComparison.OrdinalIgnoreCase));
     }
 
     internal static int CalculateSessionScore(
@@ -409,8 +319,119 @@ public class ExternalMediaService : IExternalMediaService
         }
     }
 
+    #endregion
+
+    #region Session Queries & Playback Controls
+
+    public bool IsInternalSession(MediaSession session)
+    {
+        return IsOwnSessionId(session.Id);
+    }
+
+    public bool IsSessionPlaying(MediaSession? session)
+    {
+        if (session == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return session.ControlSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        }
+        catch (Exception ex)
+        {
+            Logger.Debug(ex, "Failed to inspect external session playback status for {SessionId}", session.Id);
+            return false;
+        }
+    }
+
+    public async Task PauseOtherSessions(MediaSession currentMediaSession)
+    {
+        if (MediaManager == null || !_settingsService.Current.PauseOtherSessionsEnabled)
+        {
+            return;
+        }
+
+        var tasks = MediaManager.CurrentMediaSessions.Values
+            .Where(session => session.Id != currentMediaSession.Id &&
+                              !IsInternalSession(session) &&
+                              session.ControlSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            .Select(session => session.ControlSession.TryPauseAsync().AsTask());
+
+        await Task.WhenAll(tasks);
+    }
+
+    internal IReadOnlyList<MediaSession> GetExternalSessions()
+    {
+        if (MediaManager == null || !_isStarted)
+        {
+            return Array.Empty<MediaSession>();
+        }
+
+        return MediaManager.CurrentMediaSessions.Values
+            .Where(session => !IsIgnoredSessionId(session.Id))
+            .ToList();
+    }
+
+    internal static bool IsOwnSessionId(string? sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            return false;
+        }
+
+        return _ownSessionKeywords.Any(keyword => sessionId.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal static bool IsIgnoredSessionId(string? sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            return true;
+        }
+
+        if (IsOwnSessionId(sessionId))
+        {
+            return true;
+        }
+
+        return _ignoredSessionKeywords.Any(keyword => sessionId.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    #endregion
+
+    #region MediaManager Event Relays
+
+    private void OnAnyMediaPropertyChanged(
+        MediaSession session,
+        GlobalSystemMediaTransportControlsSessionMediaProperties properties) =>
+        MediaPropertyChanged?.Invoke(session, properties);
+
+    private void OnAnyPlaybackStateChanged(
+        MediaSession session,
+        GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo) =>
+        PlaybackStateChanged?.Invoke(session, playbackInfo);
+
+    private void OnAnyTimelinePropertyChanged(
+        MediaSession session,
+        GlobalSystemMediaTransportControlsSessionTimelineProperties properties) =>
+        TimelinePropertyChanged?.Invoke(session, properties);
+
+    private void OnAnySessionOpened(MediaSession session) =>
+        SessionOpened?.Invoke(session);
+
+    private void OnAnySessionClosed(MediaSession session) =>
+        SessionClosed?.Invoke(session);
+
+    #endregion
+
+    #region Resource Cleanup & MediaManager Teardown
+
     public void Dispose()
     {
         Stop();
     }
+
+    #endregion
 }

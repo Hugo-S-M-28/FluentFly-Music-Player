@@ -12,6 +12,8 @@ using MicaWPF.Core.Enums;
 
 namespace FluentFlyoutWPF.Services;
 
+#region Domain Models & Types
+
 public enum MediaBackdropMaskKind
 {
     None,
@@ -69,8 +71,12 @@ internal readonly record struct BackdropArtworkComposition(
     double ContainedOpacity,
     double ContainedScale);
 
+#endregion
+
 public static class MediaBackdropStyleService
 {
+    #region Style Definitions & Presets
+
     private const int RenderWidth = 720;
     private const int RenderHeight = 420;
     private const int TaskbarRenderWidth = 360;
@@ -170,6 +176,10 @@ public static class MediaBackdropStyleService
             scale,
             GetOpacityMask(definition.MaskKind, surface, targetWidth, targetHeight));
     }
+
+    #endregion
+
+    #region Backdrop Image Creation & Composition Pipeline
 
     public static ImageSource? CreateBackdropImageSource(
         int optionIndex,
@@ -492,6 +502,10 @@ public static class MediaBackdropStyleService
         return brush;
     }
 
+    #endregion
+
+    #region Glow & Soft Blur Renderers
+
     private static ImageSource CreateCoverGlowImageSource(ImageSource? imageSource, MediaBackdropSurface surface, int width, int height)
     {
         var colors = ExtractBackdropColors(imageSource);
@@ -594,6 +608,10 @@ public static class MediaBackdropStyleService
 
         return RenderVisual(drawingVisual, width, height);
     }
+
+    #endregion
+
+    #region Alchemy Kaleidoscope & Fractal Algorithms
 
     private static ImageSource CreateAlchemyFractalImageSource(
         ImageSource imageSource,
@@ -745,10 +763,10 @@ public static class MediaBackdropStyleService
         // Layer 3: Dynamic Direct3D Attractor Ribbons & Particle System Layer
         var ribbonParticleLayer = new DrawingGroup();
         root.Children.Add(ribbonParticleLayer);
-
-        return new DrawingImage(root);
+        return new DrawingImage(root);
     }
 
+    #region Cover Art Pixel Extraction & Caching
 
     private static readonly uint[] FallbackCoverPixels = [0xFF406090u];
     private static (
@@ -804,6 +822,10 @@ public static class MediaBackdropStyleService
             return FallbackCoverPixels;
         }
     }
+
+    #endregion
+
+    #region Cover Art Julia Fractal Frame Computation
 
     /// <summary>
     /// Renderiza un fractal caleidoscópico de tipo Julia Set/Mandala animado para la Capa 2 de Alquimia.
@@ -996,6 +1018,10 @@ public static class MediaBackdropStyleService
 
     }
 
+    #endregion
+
+    #region Cover Art Julia Fractal Tunnel Computation
+
     /// <summary>
     /// Renderiza un fractal Caleidoscópico en túnel 3D continuo en movimiento para la Capa 0 de Alquimia.
     /// Utiliza coordenadas log-polares inversas (1 / r), simetría caleidoscópica y perturbación Julia.
@@ -1160,8 +1186,9 @@ public static class MediaBackdropStyleService
 
     }
 
+    #endregion
 
-
+    #region Alchemy Mandala Vector Geometry
 
     private static void DrawAlchemyGeometry(
         DrawingContext dc,
@@ -1289,6 +1316,9 @@ public static class MediaBackdropStyleService
             Math.Max(2, minimumDimension * 0.012));
     }
 
+    #endregion
+
+    #region Geometry & Drawing Math Helpers
 
     private static Point PointOnCircle(
         Point center,
@@ -1458,6 +1488,12 @@ public static class MediaBackdropStyleService
 
         return swatches;
     }
+
+    #endregion
+
+    #endregion
+
+    #region Color Extraction & Palette Analysis
 
     private static (WeakReference<ImageSource>? SourceRef, BackdropColors Colors) _extractedColorsCache;
 
@@ -1780,6 +1816,10 @@ public static class MediaBackdropStyleService
         return (width, height);
     }
 
+    #endregion
+
+    #region Opacity Mask Builders
+
     private static Brush BuildCoverGlowFlyoutOpacityMask()
     {
         var mask = new RadialGradientBrush
@@ -1816,6 +1856,10 @@ public static class MediaBackdropStyleService
         mask.Freeze();
         return mask;
     }
+
+    #endregion
+
+    #region Fallback Image & Color Utilities
 
     public static Brush GetFallbackBrush()
     {
@@ -1871,7 +1915,11 @@ public static class MediaBackdropStyleService
             return null;
         }
     }
+
+    #endregion
 }
+
+#region Supporting Services
 
 public sealed class AcrylicSupportService : FluentFlyoutWPF.Contracts.IAcrylicSupportService
 {
@@ -1884,4 +1932,6 @@ public sealed class AcrylicSupportService : FluentFlyoutWPF.Contracts.IAcrylicSu
         remove => FluentFlyoutWPF.Helpers.Native.WindowBlurHelper.AcrylicSupportChanged -= value;
     }
 }
+
+#endregion
 

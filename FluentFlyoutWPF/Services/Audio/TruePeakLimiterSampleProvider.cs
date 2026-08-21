@@ -10,6 +10,8 @@ namespace FluentFlyoutWPF.Services.Audio;
 /// </summary>
 public sealed class TruePeakLimiterSampleProvider : ISampleProvider
 {
+    #region True-Peak Limiter State & DSP Dependencies
+
     private readonly ISampleProvider _source;
     private readonly int _channels;
     private readonly float _sampleRate;
@@ -82,6 +84,10 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
         _historyX1 = new float[_channels];
         _historyX2 = new float[_channels];
     }
+
+    #endregion
+
+    #region ISampleProvider Implementation & 4x Oversampled DSP Pipeline
 
     public int Read(float[] buffer, int offset, int count)
     {
@@ -192,4 +198,6 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
 
         return samplesRead;
     }
+
+    #endregion
 }

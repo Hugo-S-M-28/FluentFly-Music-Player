@@ -14,6 +14,8 @@ namespace FluentFlyoutWPF.Services.Audio;
 /// </summary>
 public class OpusWaveStream : WaveStream
 {
+    #region Decoder Initialization & Stream Metadata
+
     private const int OpusSampleRate = 48000;
     private const int OpusChannels = 2;
     private readonly RawSourceWaveStream _rawStream;
@@ -70,6 +72,10 @@ public class OpusWaveStream : WaveStream
 
     public override long Length => _rawStream.Length;
 
+    #endregion
+
+    #region WaveStream Timeline Position & Seeking Logic
+
     public override long Position
     {
         get => _rawStream.Position;
@@ -82,6 +88,10 @@ public class OpusWaveStream : WaveStream
             }
         }
     }
+
+    #endregion
+
+    #region Sample Decoding & Stream Reading
 
     public override int Read(byte[] buffer, int offset, int count)
     {
@@ -99,14 +109,9 @@ public class OpusWaveStream : WaveStream
         }
     }
 
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _rawStream.Dispose();
-        }
-        base.Dispose(disposing);
-    }
+    #endregion
+
+    #region File Stream Access & Alignment Helpers
 
     private static FileStream OpenRead(string filePath)
     {
@@ -119,4 +124,19 @@ public class OpusWaveStream : WaveStream
         int blockAlign = Math.Max(1, WaveFormat.BlockAlign);
         return value - (value % blockAlign);
     }
+
+    #endregion
+
+    #region Resource Disposal & Stream Teardown
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _rawStream.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
+    #endregion
 }

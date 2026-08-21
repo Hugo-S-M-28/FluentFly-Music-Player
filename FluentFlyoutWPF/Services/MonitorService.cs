@@ -1,11 +1,16 @@
 using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace FluentFlyoutWPF.Services;
 
+#region Monitor Service
+
 public sealed class MonitorService : IMonitorService
 {
+    #region Monitor Options & Enumeration
+
     public IReadOnlyList<MonitorOption> GetMonitorOptions()
     {
         return MonitorUtil.GetMonitors()
@@ -26,6 +31,10 @@ public sealed class MonitorService : IMonitorService
         return MonitorUtil.GetMonitors();
     }
 
+    #endregion
+
+    #region Monitor Query Operations
+
     public MonitorUtil.MonitorInfo GetSelectedMonitor(int index)
     {
         return MonitorUtil.GetSelectedMonitor(index);
@@ -40,4 +49,8 @@ public sealed class MonitorService : IMonitorService
     {
         return MonitorUtil.GetMonitorWithCursor();
     }
+
+    #endregion
 }
+
+#endregion

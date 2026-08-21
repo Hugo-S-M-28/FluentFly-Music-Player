@@ -7,6 +7,8 @@ using FluentFlyoutWPF.Contracts;
 
 namespace FluentFlyoutWPF.Services;
 
+#region WPF UI Dispatcher Implementation
+
 public sealed class WpfUiDispatcher : IUiDispatcher
 {
     private static Dispatcher Dispatcher => Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
@@ -30,6 +32,10 @@ public sealed class WpfUiDispatcher : IUiDispatcher
         return Dispatcher.InvokeAsync(action).Task;
     }
 }
+
+#endregion
+
+#region UI Delayed & Periodic Work Scheduler
 
 public sealed class UiScheduler(IUiDispatcher dispatcher) : IUiScheduler
 {
@@ -93,6 +99,10 @@ public sealed class UiScheduler(IUiDispatcher dispatcher) : IUiScheduler
     }
 }
 
+#endregion
+
+#region Asynchronous Task Runner with Cancellation & Diagnostics
+
 public sealed class AsyncTaskRunner : IAsyncTaskRunner
 {
     private static readonly NLog.Logger Logger =
@@ -128,3 +138,5 @@ public sealed class AsyncTaskRunner : IAsyncTaskRunner
         }
     }
 }
+
+#endregion

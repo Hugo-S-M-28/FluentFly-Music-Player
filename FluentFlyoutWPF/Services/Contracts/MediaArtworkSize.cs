@@ -1,10 +1,14 @@
 namespace FluentFlyoutWPF.Contracts;
 
+#region Media Artwork Sizing Specifications
+
 /// <summary>
 /// Standardized pixel decode widths for media artwork across the application.
 /// </summary>
 public static class MediaArtworkSize
 {
+    #region Standard Dimension Constants
+
     /// <summary> Track items in queue and lists (160 px). </summary>
     public const int TrackItem = 160;
 
@@ -25,4 +29,8 @@ public static class MediaArtworkSize
 
     /// <summary> Visualizer panoramic preview (720 px). </summary>
     public const int VisualizerPanorama = 720;
+
+    #endregion
 }
+
+#endregion

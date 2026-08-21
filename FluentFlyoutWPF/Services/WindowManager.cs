@@ -16,6 +16,8 @@ namespace FluentFlyoutWPF.Services;
 
 public sealed class WindowManager : IWindowManager, IDisposable
 {
+    #region Window Factory Dependencies & Managed State
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly PerformanceMeasurementSession _performanceSession;
     private readonly Dictionary<Window, IServiceScope> _windowScopes = [];
@@ -32,6 +34,10 @@ public sealed class WindowManager : IWindowManager, IDisposable
         _scopeFactory = scopeFactory;
         _performanceSession = performanceSession;
     }
+
+    #endregion
+
+    #region Settings & Feature Dialog Factories
 
     public void ShowSettings(SettingsSection section = SettingsSection.Home)
     {
@@ -104,6 +110,10 @@ public sealed class WindowManager : IWindowManager, IDisposable
         });
     }
 
+    #endregion
+
+    #region Taskbar & Notification Windows
+
     public ITaskbarWindowHost ShowTaskbarWindow()
     {
         return Application.Current.Dispatcher.Invoke(() =>
@@ -157,6 +167,10 @@ public sealed class WindowManager : IWindowManager, IDisposable
             return _lockWindow;
         });
     }
+
+    #endregion
+
+    #region Scoped Window Management & Activation
 
     private SettingsWindow CreateSettingsWindow()
     {
@@ -260,6 +274,10 @@ public sealed class WindowManager : IWindowManager, IDisposable
         }
     }
 
+    #endregion
+
+    #region Window Lifecycle Teardown & Scope Disposal
+
     public void Dispose()
     {
         foreach ((Window window, IServiceScope scope) in _windowScopes.ToArray())
@@ -279,4 +297,6 @@ public sealed class WindowManager : IWindowManager, IDisposable
         }
         _windowScopes.Clear();
     }
+
+    #endregion
 }

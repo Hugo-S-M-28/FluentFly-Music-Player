@@ -12,6 +12,8 @@ namespace FluentFlyoutWPF.Helpers.Native;
 
 public static class WindowBlurHelper
 {
+    #region Acrylic Compatibility & Support State
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private static bool? _isAcrylicSupported;
     private static bool _acrylicFailedInSession = false;
@@ -44,6 +46,10 @@ public static class WindowBlurHelper
         }
     }
 
+    #endregion
+
+    #region Managed Window Tracking
+
     private static void TrackAcrylicWindow(IntPtr hwnd, Window window)
     {
         if (!_activeAcrylicWindows.ContainsKey(hwnd))
@@ -74,6 +80,10 @@ public static class WindowBlurHelper
             }
         }
     }
+
+    #endregion
+
+    #region Acrylic Blur Application & Composition Attribute
 
     public static void ApplyWindowBackdrop(
         Window window,
@@ -253,6 +263,10 @@ public static class WindowBlurHelper
         RefreshAllWindowBackdrops(settings);
     }
 
+    #endregion
+
+    #region Window Resolution & Theme Color Resolver
+
     private static bool ShouldHaveAcrylicBlur(Window window, UserSettings settings)
     {
         var windowType = window.GetType().Name;
@@ -280,10 +294,14 @@ public static class WindowBlurHelper
         var currentTheme = ApplicationThemeManager.GetAppTheme();
         return currentTheme == ApplicationTheme.Light ? 0xFFFFFFu : 0x000000u;
     }
+
+    #endregion
 }
 
 public static class WindowHelper
 {
+    #region Win32 Window Positioning & Topmost Operations
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
     public static void SetTopmost(Window window)
@@ -320,9 +338,11 @@ public static class WindowHelper
             int error = Marshal.GetLastWin32Error();
             Logger.Warn($"SetPosition failed for '{window.GetType().Name}' (HWND=0x{handle.ToInt64():X}, X={x}, Y={y}, Flags=0x{flags:X}), Win32Error={error}");
         }
-
-        return;
     }
+
+    #endregion
+
+    #region Win32 Window Activation & Extended Style Policies
 
     public static void SetNoActivate(Window window)
     {
@@ -338,10 +358,14 @@ public static class WindowHelper
             SetWindowLong(helper.Handle, GWL_EXSTYLE, currentStyle | WS_EX_NOACTIVATE);
         };
     }
+
+    #endregion
 }
 
 internal class FullscreenDetector
 {
+    #region DirectX Fullscreen Detection
+
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
     public static bool IsFullscreenApplicationRunning(bool disableIfFullscreen)
@@ -367,5 +391,6 @@ internal class FullscreenDetector
             return false;
         }
     }
-}
 
+    #endregion
+}

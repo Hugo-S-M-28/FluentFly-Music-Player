@@ -12,145 +12,174 @@ using FluentFlyoutWPF.Services;
 namespace FluentFlyoutWPF.Behaviors;
 
 public static class MediaBackdropBehavior
-
 {
     private const double SizeRefreshThreshold = 8.0;
-    public static readonly DependencyProperty SourceProperty =
-    DependencyProperty.RegisterAttached(
-    "Source",
-    typeof(ImageSource),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null, OnBackdropPropertyChanged));
-    public static readonly DependencyProperty PresetProperty =
-    DependencyProperty.RegisterAttached(
-    "Preset",
-    typeof(int),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(0, OnBackdropPropertyChanged));
-    public static readonly DependencyProperty SurfaceProperty =
-    DependencyProperty.RegisterAttached(
-    "Surface",
-    typeof(MediaBackdropSurface),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(MediaBackdropSurface.Flyout, OnBackdropPropertyChanged));
-    public static readonly DependencyProperty IsEnabledProperty =
 
-    DependencyProperty.RegisterAttached(
-    "IsEnabled",
-    typeof(bool),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(true, OnBackdropPropertyChanged));
+    #region Attached Dependency Properties & Accessors
+
+    public static readonly DependencyProperty SourceProperty =
+        DependencyProperty.RegisterAttached(
+            "Source",
+            typeof(ImageSource),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null, OnBackdropPropertyChanged));
+
+    public static readonly DependencyProperty PresetProperty =
+        DependencyProperty.RegisterAttached(
+            "Preset",
+            typeof(int),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(0, OnBackdropPropertyChanged));
+
+    public static readonly DependencyProperty SurfaceProperty =
+        DependencyProperty.RegisterAttached(
+            "Surface",
+            typeof(MediaBackdropSurface),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(MediaBackdropSurface.Flyout, OnBackdropPropertyChanged));
+
+    public static readonly DependencyProperty IsEnabledProperty =
+        DependencyProperty.RegisterAttached(
+            "IsEnabled",
+            typeof(bool),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(true, OnBackdropPropertyChanged));
+
     public static readonly DependencyProperty AdditionalBlurEnabledProperty =
-    DependencyProperty.RegisterAttached(
-    "AdditionalBlurEnabled",
-    typeof(bool),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(false, OnBackdropPropertyChanged));
+        DependencyProperty.RegisterAttached(
+            "AdditionalBlurEnabled",
+            typeof(bool),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(false, OnBackdropPropertyChanged));
+
     public static readonly DependencyProperty AdditionalBlurRadiusProperty =
-    DependencyProperty.RegisterAttached(
-    "AdditionalBlurRadius",
-    typeof(double),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(12.0, OnBackdropPropertyChanged));
+        DependencyProperty.RegisterAttached(
+            "AdditionalBlurRadius",
+            typeof(double),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(12.0, OnBackdropPropertyChanged));
+
     private static readonly DependencyProperty LastRenderWidthProperty =
-    DependencyProperty.RegisterAttached(
-    "LastRenderWidth",
-    typeof(double),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(0.0));
+        DependencyProperty.RegisterAttached(
+            "LastRenderWidth",
+            typeof(double),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(0.0));
+
     private static readonly DependencyProperty LastRenderHeightProperty =
-    DependencyProperty.RegisterAttached(
-    "LastRenderHeight",
-    typeof(double),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(0.0));
+        DependencyProperty.RegisterAttached(
+            "LastRenderHeight",
+            typeof(double),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(0.0));
+
     private static readonly DependencyProperty AlchemySpectrumLeaseProperty =
-    DependencyProperty.RegisterAttached(
-    "AlchemySpectrumLease",
-    typeof(IDisposable),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
+        DependencyProperty.RegisterAttached(
+            "AlchemySpectrumLease",
+            typeof(IDisposable),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
     private static readonly DependencyProperty AlchemyRenderingHandlerProperty =
-    DependencyProperty.RegisterAttached(
-    "AlchemyRenderingHandler",
-    typeof(EventHandler),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
+        DependencyProperty.RegisterAttached(
+            "AlchemyRenderingHandler",
+            typeof(EventHandler),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
     // Spectrum source and frame scheduler are injected per-window via these attached properties.
     public static readonly DependencyProperty SpectrumSourceProperty =
-    DependencyProperty.RegisterAttached(
-    "SpectrumSource",
-    typeof(IAudioSpectrumSource),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
+        DependencyProperty.RegisterAttached(
+            "SpectrumSource",
+            typeof(IAudioSpectrumSource),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
     public static readonly DependencyProperty FrameSchedulerProperty =
-    DependencyProperty.RegisterAttached(
-    "FrameScheduler",
-    typeof(IAlchemyFrameScheduler),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
-    public static IAudioSpectrumSource? GetSpectrumSource(DependencyObject obj) =>
-    (IAudioSpectrumSource?)obj.GetValue(SpectrumSourceProperty);
-    public static void SetSpectrumSource(DependencyObject obj, IAudioSpectrumSource? value) =>
-    obj.SetValue(SpectrumSourceProperty, value);
-    public static IAlchemyFrameScheduler? GetFrameScheduler(DependencyObject obj) =>
-    (IAlchemyFrameScheduler?)obj.GetValue(FrameSchedulerProperty);
-    public static void SetFrameScheduler(DependencyObject obj, IAlchemyFrameScheduler? value) =>
-    obj.SetValue(FrameSchedulerProperty, value);
+        DependencyProperty.RegisterAttached(
+            "FrameScheduler",
+            typeof(IAlchemyFrameScheduler),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
     private static readonly DependencyProperty AlchemyMotionStateProperty =
-    DependencyProperty.RegisterAttached(
-    "AlchemyMotionState",
-    typeof(AlchemyAudioMotionState),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
+        DependencyProperty.RegisterAttached(
+            "AlchemyMotionState",
+            typeof(AlchemyAudioMotionState),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
+    private static readonly DependencyProperty ActiveDownloadingImageProperty =
+        DependencyProperty.RegisterAttached(
+            "ActiveDownloadingImage",
+            typeof(BitmapImage),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
+    private static readonly DependencyProperty DownloadCompletedHandlerProperty =
+        DependencyProperty.RegisterAttached(
+            "DownloadCompletedHandler",
+            typeof(EventHandler),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
+    private static readonly DependencyProperty DownloadFailedHandlerProperty =
+        DependencyProperty.RegisterAttached(
+            "DownloadFailedHandler",
+            typeof(EventHandler<ExceptionEventArgs>),
+            typeof(MediaBackdropBehavior),
+            new PropertyMetadata(null));
+
+    public static IAudioSpectrumSource? GetSpectrumSource(DependencyObject obj) =>
+        (IAudioSpectrumSource?)obj.GetValue(SpectrumSourceProperty);
+    public static void SetSpectrumSource(DependencyObject obj, IAudioSpectrumSource? value) =>
+        obj.SetValue(SpectrumSourceProperty, value);
+
+    public static IAlchemyFrameScheduler? GetFrameScheduler(DependencyObject obj) =>
+        (IAlchemyFrameScheduler?)obj.GetValue(FrameSchedulerProperty);
+    public static void SetFrameScheduler(DependencyObject obj, IAlchemyFrameScheduler? value) =>
+        obj.SetValue(FrameSchedulerProperty, value);
+
     public static ImageSource? GetSource(DependencyObject obj) =>
-    (ImageSource?)obj.GetValue(SourceProperty);
+        (ImageSource?)obj.GetValue(SourceProperty);
     public static void SetSource(DependencyObject obj, ImageSource? value) =>
-    obj.SetValue(SourceProperty, value);
+        obj.SetValue(SourceProperty, value);
+
     public static int GetPreset(DependencyObject obj) =>
-    (int)obj.GetValue(PresetProperty);
+        (int)obj.GetValue(PresetProperty);
     public static void SetPreset(DependencyObject obj, int value) =>
-    obj.SetValue(PresetProperty, value);
+        obj.SetValue(PresetProperty, value);
+
     public static MediaBackdropSurface GetSurface(DependencyObject obj) =>
-    (MediaBackdropSurface)obj.GetValue(SurfaceProperty);
+        (MediaBackdropSurface)obj.GetValue(SurfaceProperty);
     public static void SetSurface(DependencyObject obj, MediaBackdropSurface value) =>
-    obj.SetValue(SurfaceProperty, value);
+        obj.SetValue(SurfaceProperty, value);
+
     public static bool GetIsEnabled(DependencyObject obj) =>
-    (bool)obj.GetValue(IsEnabledProperty);
+        (bool)obj.GetValue(IsEnabledProperty);
     public static void SetIsEnabled(DependencyObject obj, bool value) =>
-    obj.SetValue(IsEnabledProperty, value);
+        obj.SetValue(IsEnabledProperty, value);
+
     public static bool GetAdditionalBlurEnabled(DependencyObject obj) =>
-    (bool)obj.GetValue(AdditionalBlurEnabledProperty);
+        (bool)obj.GetValue(AdditionalBlurEnabledProperty);
     public static void SetAdditionalBlurEnabled(DependencyObject obj, bool value) =>
-    obj.SetValue(AdditionalBlurEnabledProperty, value);
+        obj.SetValue(AdditionalBlurEnabledProperty, value);
+
     public static double GetAdditionalBlurRadius(DependencyObject obj) =>
-    (double)obj.GetValue(AdditionalBlurRadiusProperty);
+        (double)obj.GetValue(AdditionalBlurRadiusProperty);
     public static void SetAdditionalBlurRadius(DependencyObject obj, double value) =>
-    obj.SetValue(AdditionalBlurRadiusProperty, value);
+        obj.SetValue(AdditionalBlurRadiusProperty, value);
+
     public static void Refresh(Image image)
     {
         Apply(image, force: true);
         UpdateAlchemySubscription(image);
     }
 
-    private static readonly DependencyProperty ActiveDownloadingImageProperty =
-    DependencyProperty.RegisterAttached(
-    "ActiveDownloadingImage",
-    typeof(BitmapImage),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
-    private static readonly DependencyProperty DownloadCompletedHandlerProperty =
-    DependencyProperty.RegisterAttached(
-    "DownloadCompletedHandler",
-    typeof(EventHandler),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
-    private static readonly DependencyProperty DownloadFailedHandlerProperty =
-    DependencyProperty.RegisterAttached(
-    "DownloadFailedHandler",
-    typeof(EventHandler<ExceptionEventArgs>),
-    typeof(MediaBackdropBehavior),
-    new PropertyMetadata(null));
+    #endregion
+
+    #region Property Change Callbacks & Download Lifecycle
+
     private static void OnBackdropPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is Image image)
@@ -197,6 +226,32 @@ public static class MediaBackdropBehavior
             UpdateAlchemySubscription(image);
         }
     }
+
+    private static void DetachDownloadHandlers(Image image)
+    {
+        var activeImage = (BitmapImage?)image.GetValue(ActiveDownloadingImageProperty);
+        if (activeImage != null)
+        {
+            var completed = (EventHandler?)image.GetValue(DownloadCompletedHandlerProperty);
+            var failed = (EventHandler<ExceptionEventArgs>?)image.GetValue(DownloadFailedHandlerProperty);
+            if (completed != null)
+            {
+                activeImage.DownloadCompleted -= completed;
+            }
+            if (failed != null)
+            {
+                activeImage.DownloadFailed -= failed;
+            }
+        }
+        image.ClearValue(ActiveDownloadingImageProperty);
+        image.ClearValue(DownloadCompletedHandlerProperty);
+        image.ClearValue(DownloadFailedHandlerProperty);
+    }
+
+    #endregion
+
+    #region Element Lifecycle & Layout Subscriptions
+
     private static void EnsureLayoutSubscriptions(Image image)
     {
         image.Loaded -= ImageOnLoaded;
@@ -208,6 +263,7 @@ public static class MediaBackdropBehavior
         image.IsVisibleChanged -= ImageOnIsVisibleChanged;
         image.IsVisibleChanged += ImageOnIsVisibleChanged;
     }
+
     private static void ImageOnLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is Image image)
@@ -216,6 +272,7 @@ public static class MediaBackdropBehavior
             UpdateAlchemySubscription(image);
         }
     }
+
     private static void ImageOnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (sender is Image image)
@@ -231,6 +288,7 @@ public static class MediaBackdropBehavior
             }
         }
     }
+
     private static void ImageOnUnloaded(object sender, RoutedEventArgs e)
     {
         if (sender is Image image)
@@ -241,29 +299,7 @@ public static class MediaBackdropBehavior
             image.Source = null;
         }
     }
-    private static void DetachDownloadHandlers(Image image)
-    {
-        var activeImage =
-        (BitmapImage?)image.GetValue(ActiveDownloadingImageProperty);
-        if (activeImage != null)
-        {
-            var completed =
-            (EventHandler?)image.GetValue(DownloadCompletedHandlerProperty);
-            var failed =
-            (EventHandler<ExceptionEventArgs>?)image.GetValue(DownloadFailedHandlerProperty);
-            if (completed != null)
-            {
-                activeImage.DownloadCompleted -= completed;
-            }
-            if (failed != null)
-            {
-                activeImage.DownloadFailed -= failed;
-            }
-        }
-        image.ClearValue(ActiveDownloadingImageProperty);
-        image.ClearValue(DownloadCompletedHandlerProperty);
-        image.ClearValue(DownloadFailedHandlerProperty);
-    }
+
     private static void ImageOnSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (sender is Image image)
@@ -271,6 +307,11 @@ public static class MediaBackdropBehavior
             Apply(image, force: false);
         }
     }
+
+    #endregion
+
+    #region Backdrop Application & Target Size
+
     private static void Apply(Image image, bool force)
     {
         if (!GetIsEnabled(image))
@@ -295,20 +336,21 @@ public static class MediaBackdropBehavior
         }
         SetLastRenderSize(image, targetWidth, targetHeight);
         image.Source = MediaBackdropStyleService.CreateBackdropImageSource(
-        preset,
-        GetSurface(image),
-        GetSource(image),
-        targetWidth,
-        targetHeight);
+            preset,
+            GetSurface(image),
+            GetSource(image),
+            targetWidth,
+            targetHeight);
         MediaBackdropStyleService.ApplyPresetToImageStyle(
-        image,
-        preset,
-        GetSurface(image),
-        GetAdditionalBlurEnabled(image)
-        ? GetAdditionalBlurRadius(image)
-        : 0,
-        isAcrylicEnabled);
+            image,
+            preset,
+            GetSurface(image),
+            GetAdditionalBlurEnabled(image)
+                ? GetAdditionalBlurRadius(image)
+                : 0,
+            isAcrylicEnabled);
     }
+
     private static (double Width, double Height) ResolveTargetSize(Image image)
     {
         double width = image.ActualWidth;
@@ -331,6 +373,7 @@ public static class MediaBackdropBehavior
         }
         return (width, height);
     }
+
     private static bool HasSignificantSizeChange(Image image, double width, double height)
     {
         double previousWidth = (double)image.GetValue(LastRenderWidthProperty);
@@ -339,6 +382,7 @@ public static class MediaBackdropBehavior
         return Math.Abs(previousWidth - width) >= SizeRefreshThreshold ||
         Math.Abs(previousHeight - height) >= SizeRefreshThreshold;
     }
+
     private static bool ResolveIsAcrylicEnabled(Image image)
     {
         if (GetSurface(image) != MediaBackdropSurface.Flyout)
@@ -362,20 +406,25 @@ public static class MediaBackdropBehavior
         }
         return false;
     }
+
     private static void SetLastRenderSize(Image image, double width, double height)
     {
         image.SetValue(LastRenderWidthProperty, width);
         image.SetValue(LastRenderHeightProperty, height);
     }
+
+    #endregion
+
+    #region Alchemy Rendering & Composition Target Dispatcher
+
     private static void UpdateAlchemySubscription(Image image)
     {
         bool shouldRun =
-        image.IsLoaded &&
-        image.IsVisible &&
-        GetIsEnabled(image) &&
-        GetPreset(image) == 4;
-        var currentState =
-        (AlchemyAudioMotionState?)image.GetValue(AlchemyMotionStateProperty);
+            image.IsLoaded &&
+            image.IsVisible &&
+            GetIsEnabled(image) &&
+            GetPreset(image) == 4;
+        var currentState = (AlchemyAudioMotionState?)image.GetValue(AlchemyMotionStateProperty);
         if (!shouldRun)
         {
             StopAlchemySubscription(image);
@@ -400,12 +449,11 @@ public static class MediaBackdropBehavior
         image.SetValue(AlchemyRenderingHandlerProperty, handler);
         CompositionTarget.Rendering += handler;
     }
+
     private static void StopAlchemySubscription(Image image)
     {
-        var state =
-        (AlchemyAudioMotionState?)image.GetValue(AlchemyMotionStateProperty);
-        var handler =
-        (EventHandler?)image.GetValue(AlchemyRenderingHandlerProperty);
+        var state = (AlchemyAudioMotionState?)image.GetValue(AlchemyMotionStateProperty);
+        var handler = (EventHandler?)image.GetValue(AlchemyRenderingHandlerProperty);
         if (handler != null)
         {
             CompositionTarget.Rendering -= handler;
@@ -416,13 +464,13 @@ public static class MediaBackdropBehavior
             var spectrumSource = ResolveSpectrumSource(image);
             spectrumSource?.SpectrumUpdated -= state.UpdateSpectrum;
         }
-        var lease =
-        (IDisposable?)image.GetValue(AlchemySpectrumLeaseProperty);
+        var lease = (IDisposable?)image.GetValue(AlchemySpectrumLeaseProperty);
         lease?.Dispose();
         image.ClearValue(AlchemyRenderingHandlerProperty);
         image.ClearValue(AlchemySpectrumLeaseProperty);
         image.ClearValue(AlchemyMotionStateProperty);
     }
+
     /// <summary>
     /// Walks the WPF visual/logical tree to find an <see cref="IAudioSpectrumSource"/>
     /// stored via <see cref="SpectrumSourceProperty"/> on the nearest parent window or element.
@@ -442,6 +490,7 @@ public static class MediaBackdropBehavior
         }
         return null;
     }
+
     /// <summary>
     /// Walks the WPF visual/logical tree to find an <see cref="IAlchemyFrameScheduler"/>
     /// stored via <see cref="FrameSchedulerProperty"/> on the nearest parent window or element.
@@ -461,6 +510,7 @@ public static class MediaBackdropBehavior
         }
         return null;
     }
+
     private static void RenderAudioReactiveAlchemy(
         Image image,
         AlchemyAudioMotionState state,
@@ -536,10 +586,14 @@ public static class MediaBackdropBehavior
         }
         image.Opacity = opacity;
     }
+
+    #endregion
 }
 
 internal sealed class AlchemyAudioMotionState
 {
+    #region Visual Scene Parameters & Animation Buffers
+
     private const int NodeCount = 16;
     private const int TrailDepth = 5;
     internal static readonly TimeSpan HomeFrameInterval =
@@ -548,12 +602,6 @@ internal sealed class AlchemyAudioMotionState
         TimeSpan.FromSeconds(1.0 / 20.0);
     private static readonly TimeSpan HomeFrameIntervalDegraded =
         TimeSpan.FromSeconds(1.0 / 15.0);
-
-    internal static TimeSpan ResolveAnimationFrameInterval()
-    {
-        int targetFps = AnimationHelper.GetEffectiveTargetFps();
-        return targetFps > 0 ? TimeSpan.FromSeconds(1.0 / targetFps) : TimeSpan.Zero;
-    }
 
     private TimeSpan _lastRenderingTime;
     private TimeSpan _lastAnimatedFrameTime;
@@ -593,6 +641,21 @@ internal sealed class AlchemyAudioMotionState
     private long _targetSequence;
     private long _targetTimestampUtcTicks;
 
+    private uint[]? _fractalPixelBuffer;
+    private uint[]? _coverJuliaPixelBuffer;
+    private ImageSource? _cachedAlbumArtSource;
+    private uint[]? _cachedCoverPixels;
+    private int _cachedArtW;
+    private int _cachedArtH;
+
+    private int _isFrameRunning;
+    private CancellationTokenSource? _frameCts;
+    private long _frameGeneration;
+
+    #endregion
+
+    #region Backdrop Animator Constructor & State Properties
+
     internal AlchemyAudioMotionState()
     {
         Transform = new TransformGroup();
@@ -627,6 +690,16 @@ internal sealed class AlchemyAudioMotionState
 
     internal void SetRenderingSuspended(bool suspended) => _isRenderingSuspended = suspended;
     internal void InvalidateRestFrame() => _hasSettledFrameRendered = false;
+
+    #endregion
+
+    #region Frame Cadence & Adaptive Degradation
+
+    internal static TimeSpan ResolveAnimationFrameInterval()
+    {
+        int targetFps = AnimationHelper.GetEffectiveTargetFps();
+        return targetFps > 0 ? TimeSpan.FromSeconds(1.0 / targetFps) : TimeSpan.Zero;
+    }
 
     /// <summary>
     /// Returns the effective frame interval for <paramref name="surface"/>.
@@ -666,34 +739,6 @@ internal sealed class AlchemyAudioMotionState
         else
         {
             _consecutiveSlowFramesHome = 0;
-        }
-    }
-
-    internal AudioSpectrumFrame CurrentSpectrum => new(
-        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetBassBits)),
-        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetMidBits)),
-        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetTrebleBits)),
-        Volatile.Read(ref _targetSequence),
-        Volatile.Read(ref _targetTimestampUtcTicks));
-
-    internal void UpdateSpectrum(AudioSpectrumFrame frame)
-    {
-        Volatile.Write(
-            ref _targetBassBits,
-            BitConverter.SingleToInt32Bits(frame.Bass));
-        Volatile.Write(
-            ref _targetMidBits,
-            BitConverter.SingleToInt32Bits(frame.Mid));
-        Volatile.Write(
-            ref _targetTrebleBits,
-            BitConverter.SingleToInt32Bits(frame.Treble));
-        Volatile.Write(ref _targetSequence, frame.Sequence);
-        Volatile.Write(ref _targetTimestampUtcTicks, frame.TimestampUtcTicks);
-
-        if (frame.Bass > 0.002f || frame.Mid > 0.002f || frame.Treble > 0.002f)
-        {
-            _isSettledAtRest = false;
-            _hasSettledFrameRendered = false;
         }
     }
 
@@ -737,12 +782,41 @@ internal sealed class AlchemyAudioMotionState
         return true;
     }
 
-    private uint[]? _fractalPixelBuffer;
-    private uint[]? _coverJuliaPixelBuffer;
-    private ImageSource? _cachedAlbumArtSource;
-    private uint[]? _cachedCoverPixels;
-    private int _cachedArtW;
-    private int _cachedArtH;
+    #endregion
+
+    #region Spectrum Update & Audio State
+
+    internal AudioSpectrumFrame CurrentSpectrum => new(
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetBassBits)),
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetMidBits)),
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetTrebleBits)),
+        Volatile.Read(ref _targetSequence),
+        Volatile.Read(ref _targetTimestampUtcTicks));
+
+    internal void UpdateSpectrum(AudioSpectrumFrame frame)
+    {
+        Volatile.Write(
+            ref _targetBassBits,
+            BitConverter.SingleToInt32Bits(frame.Bass));
+        Volatile.Write(
+            ref _targetMidBits,
+            BitConverter.SingleToInt32Bits(frame.Mid));
+        Volatile.Write(
+            ref _targetTrebleBits,
+            BitConverter.SingleToInt32Bits(frame.Treble));
+        Volatile.Write(ref _targetSequence, frame.Sequence);
+        Volatile.Write(ref _targetTimestampUtcTicks, frame.TimestampUtcTicks);
+
+        if (frame.Bass > 0.002f || frame.Mid > 0.002f || frame.Treble > 0.002f)
+        {
+            _isSettledAtRest = false;
+            _hasSettledFrameRendered = false;
+        }
+    }
+
+    #endregion
+
+    #region Buffer Allocation & In-Flight Frame Cancellation
 
     internal uint[] GetFractalBuffer(int requiredLength)
     {
@@ -764,10 +838,6 @@ internal sealed class AlchemyAudioMotionState
         return _coverJuliaPixelBuffer;
     }
 
-    private int _isFrameRunning;
-    private CancellationTokenSource? _frameCts;
-    private long _frameGeneration;
-
     internal void CancelInFlightFrame()
     {
         var cts = Interlocked.Exchange(ref _frameCts, null);
@@ -775,6 +845,10 @@ internal sealed class AlchemyAudioMotionState
         cts?.Dispose();
         Interlocked.Exchange(ref _isFrameRunning, 0);
     }
+
+    #endregion
+
+    #region Advance & Audio Reactive Scene Processing
 
     internal double Advance(
         float bass,
@@ -1068,11 +1142,16 @@ internal sealed class AlchemyAudioMotionState
             0.0,
             1.0);
     }
+
+    #endregion
+
+    #region Attractor Ribbons & Particle Drawing Context
+
     private void RenderAttractorRibbonLayer(
-    DrawingGroup layer,
-    Rect bounds,
-    bool isTaskbar,
-    bool isAudioActive)
+        DrawingGroup layer,
+        Rect bounds,
+        bool isTaskbar,
+        bool isAudioActive)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0) return;
         double width = bounds.Width;
@@ -1198,10 +1277,17 @@ internal sealed class AlchemyAudioMotionState
             }
         }
     }
+
+    #endregion
+
+    #region Math Smoothing Helpers
+
     private static float Smooth(float current, float target, double elapsedSeconds)
     {
         double response = target > current ? 14.0 : 5.0;
         float amount = (float)(1.0 - Math.Exp(-response * elapsedSeconds));
         return current + ((target - current) * amount);
     }
+
+    #endregion
 }

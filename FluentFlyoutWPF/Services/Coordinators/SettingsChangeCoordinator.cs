@@ -1,13 +1,19 @@
 using CommunityToolkit.Mvvm.Messaging;
-using FluentFlyoutWPF.Helpers;
-using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Contracts;
+using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace FluentFlyoutWPF.Services.Coordinators;
+
+#region Settings Change Coordinator
 
 /// <summary>
 /// Owns side effects caused by settings changes. UserSettings remains a
@@ -15,12 +21,15 @@ namespace FluentFlyoutWPF.Services.Coordinators;
 /// </summary>
 public sealed class SettingsChangeCoordinator : IDisposable
 {
+    #region Property Category Classification
+
     public static bool IsRuntimeOnlyProperty(string propertyName)
     {
         return propertyName is nameof(UserSettings.TaskbarVisualizerHasContent)
             or nameof(UserSettings.TaskbarVisualizerCurrentLevel)
             or nameof(UserSettings.TaskbarVisualizerCalibratedLevel);
     }
+
     private static readonly HashSet<string> TaskbarProperties =
     [
         nameof(UserSettings.TaskbarWidgetEnabled),
@@ -51,6 +60,10 @@ public sealed class SettingsChangeCoordinator : IDisposable
         nameof(UserSettings.CustomAccentColorHex)
     ];
 
+    #endregion
+
+    #region Dependencies & Coordinator State
+
     private readonly ISettingsService _settingsService;
     private readonly IPlaybackService _playbackService;
     private readonly IExternalMediaService _externalMediaService;
@@ -61,6 +74,10 @@ public sealed class SettingsChangeCoordinator : IDisposable
     private CancellationTokenSource? _saveCts;
     private UserSettings? _settings;
     private bool _disposed;
+
+    #endregion
+
+    #region Constructor & Initialization
 
     public SettingsChangeCoordinator(
         ISettingsService settingsService,
@@ -84,11 +101,20 @@ public sealed class SettingsChangeCoordinator : IDisposable
     {
         _settingsService.CurrentChanged -= OnCurrentSettingsChanged;
         _settingsService.CurrentChanged += OnCurrentSettingsChanged;
+
         Attach(_settingsService.Current);
     }
 
-    private void OnCurrentSettingsChanged(object? sender, EventArgs e) =>
+    #endregion
+
+    #region Settings Subscription Lifecycle
+
+    private void OnCurrentSettingsChanged(
+        object? sender,
+        EventArgs e)
+    {
         Attach(_settingsService.Current);
+    }
 
     private void Attach(UserSettings settings)
     {
@@ -106,7 +132,13 @@ public sealed class SettingsChangeCoordinator : IDisposable
         _settings.PropertyChanged += OnSettingsPropertyChanged;
     }
 
-    private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    #endregion
+
+    #region Property Change Routing & Side Effects
+
+    private void OnSettingsPropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
     {
         if (_disposed || _settings is null || string.IsNullOrEmpty(e.PropertyName))
         {
@@ -114,6 +146,7 @@ public sealed class SettingsChangeCoordinator : IDisposable
         }
 
         string propertyName = e.PropertyName;
+
         if (IsRuntimeOnlyProperty(propertyName))
         {
             return;
@@ -179,6 +212,10 @@ public sealed class SettingsChangeCoordinator : IDisposable
         ScheduleSave(propertyName);
     }
 
+    #endregion
+
+    #region Debounced Settings Persistence
+
     private void ScheduleSave(string propertyName)
     {
         if (_settings is null ||
@@ -193,9 +230,12 @@ public sealed class SettingsChangeCoordinator : IDisposable
         }
 
         var replacement = new CancellationTokenSource();
-        CancellationTokenSource? previous = Interlocked.Exchange(ref _saveCts, replacement);
+        CancellationTokenSource? previous =
+            Interlocked.Exchange(ref _saveCts, replacement);
+
         previous?.Cancel();
         previous?.Dispose();
+
         _ = SaveAfterDelayAsync(replacement);
     }
 
@@ -209,6 +249,7 @@ public sealed class SettingsChangeCoordinator : IDisposable
             // normal debounce behavior and should not surface a first-chance
             // TaskCanceledException to the debugger.
             await Task.Delay(250);
+
             if (!token.IsCancellationRequested &&
                 ReferenceEquals(Volatile.Read(ref _saveCts), owner))
             {
@@ -224,6 +265,10 @@ public sealed class SettingsChangeCoordinator : IDisposable
         }
     }
 
+    #endregion
+
+    #region Coordinator Disposal
+
     public void Dispose()
     {
         if (_disposed)
@@ -233,15 +278,23 @@ public sealed class SettingsChangeCoordinator : IDisposable
 
         _disposed = true;
         _settingsService.CurrentChanged -= OnCurrentSettingsChanged;
+
         if (_settings is not null)
         {
             _settings.PropertyChanged -= OnSettingsPropertyChanged;
             _settings = null;
         }
 
-        CancellationTokenSource? pending = Interlocked.Exchange(ref _saveCts, null);
+        CancellationTokenSource? pending =
+            Interlocked.Exchange(ref _saveCts, null);
+
         pending?.Cancel();
         pending?.Dispose();
+
         _settingsService.Save();
     }
+
+    #endregion
 }
+
+#endregion

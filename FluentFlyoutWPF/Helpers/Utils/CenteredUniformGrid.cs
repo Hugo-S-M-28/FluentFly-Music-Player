@@ -9,6 +9,8 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 /// </summary>
 public class CenteredUniformGrid : Panel
 {
+    #region Dependency Properties & Accessors
+
     public static readonly DependencyProperty ColumnsProperty =
         DependencyProperty.Register(
             nameof(Columns),
@@ -21,6 +23,10 @@ public class CenteredUniformGrid : Panel
         get => (int)GetValue(ColumnsProperty);
         set => SetValue(ColumnsProperty, value);
     }
+
+    #endregion
+
+    #region Layout Lifecycle (MeasureOverride & ArrangeOverride)
 
     protected override Size MeasureOverride(Size constraint)
     {
@@ -89,6 +95,10 @@ public class CenteredUniformGrid : Panel
         return arrangeSize;
     }
 
+    #endregion
+
+    #region Column Resolution & Responsive Breakpoints
+
     private int ResolveColumns(double availableWidth)
     {
         if (Columns > 0)
@@ -106,4 +116,6 @@ public class CenteredUniformGrid : Panel
         if (availableWidth < 1100) return 3;
         return 5;
     }
+
+    #endregion
 }

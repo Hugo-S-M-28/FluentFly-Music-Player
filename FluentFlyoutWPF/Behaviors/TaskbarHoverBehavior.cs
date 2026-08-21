@@ -8,12 +8,18 @@ namespace FluentFlyoutWPF.Behaviors;
 
 internal static class TaskbarHoverAnimator
 {
+    #region Static Fallback Brushes
+
     private static readonly SolidColorBrush FallbackBackground = CreateFrozenBrush(
         Color.FromArgb(197, 255, 255, 255),
         0.075);
     private static readonly SolidColorBrush FallbackBorder = CreateFrozenBrush(
         Color.FromArgb(93, 255, 255, 255),
         0.25);
+
+    #endregion
+
+    #region Animation Application Pipeline
 
     public static void Apply(
         Border backgroundTarget,
@@ -54,6 +60,10 @@ internal static class TaskbarHoverAnimator
         background.BeginAnimation(SolidColorBrush.OpacityProperty, opacityAnim);
     }
 
+    #endregion
+
+    #region Brush Factory & Mutability Helpers
+
     private static void EnsureMutableBackground(Border target)
     {
         if (target.Background is SolidColorBrush brush && !brush.IsFrozen)
@@ -74,4 +84,6 @@ internal static class TaskbarHoverAnimator
         brush.Freeze();
         return brush;
     }
+
+    #endregion
 }

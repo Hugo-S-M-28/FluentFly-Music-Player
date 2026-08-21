@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
+using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -27,6 +29,9 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
     private readonly IMonitorService _monitorService;
     private readonly TimeProvider _timeProvider;
     private readonly IMessenger _messenger;
+    private readonly IPlaybackSourceResolver? _playbackSourceResolver;
+    private readonly IPlaybackService? _playbackService;
+    private readonly IDisposable? _progressWork;
     private readonly object _autoHideSync = new();
     private CancellationTokenSource? _positionPollingCts;
     private CancellationTokenSource? _autoHideCts;
@@ -34,10 +39,21 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
 
     public TaskbarWidgetControlViewModel Widget { get; }
     public TaskbarVisualizerControlViewModel Visualizer { get; }
+    #region Taskbar View Properties & Observable Settings Bindings
+
     public UserSettings Settings => _settingsService.Current;
 
     [ObservableProperty]
     private ImageSource? backdropImage;
+
+    [ObservableProperty]
+    private double progressRatio;
+
+    [ObservableProperty]
+    private Visibility progressVisibility = Visibility.Collapsed;
+
+    [ObservableProperty]
+    private Brush progressForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     public bool TaskbarWidgetEnabled => Settings.TaskbarWidgetEnabled;
     public bool TaskbarWidgetPadding => Settings.TaskbarWidgetPadding;
@@ -67,7 +83,10 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         TaskbarVisualizerControlViewModel visualizer,
         TimeProvider timeProvider,
         IMessenger messenger,
-        TaskbarWindowModel windowModel)
+        TaskbarWindowModel windowModel,
+        IPlaybackSourceResolver? playbackSourceResolver = null,
+        IPlaybackService? playbackService = null,
+        IUiScheduler? uiScheduler = null)
     {
         _settingsService = settingsService;
         _monitorService = monitorService;
@@ -76,8 +95,37 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         _timeProvider = timeProvider;
         _messenger = messenger;
         WindowModel = windowModel;
+        _playbackSourceResolver = playbackSourceResolver;
+        _playbackService = playbackService;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
+
+        UpdateAccentColors();
+
+        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
+        {
+            var viewModel = (TaskbarWindowViewModel)recipient;
+            viewModel.UpdateAccentColors();
+        });
+
+        if (uiScheduler != null && _playbackSourceResolver != null && _playbackService != null)
+        {
+            _progressWork = uiScheduler.SchedulePeriodic(
+                TimeSpan.FromMilliseconds(250),
+                RefreshProgressFromPlaybackSource);
+        }
     }
+
+    public void UpdateAccentColors()
+    {
+        var palette = AccentColorResolver.ResolvePalette(Settings);
+        ProgressForeground = palette.IsAccentActive
+            ? palette.ReadableAccentBrush
+            : palette.NeutralSecondaryBrush;
+    }
+
+    #endregion
+
+    #region Polling Taskbar Position Engine (PeriodicTimer)
 
     public void StartPositionPolling()
     {
@@ -116,6 +164,10 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
             PositionRefreshRequested?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    #endregion
+
+    #region Auto-Hide Win32 Taskbar Visibility Detection
 
     public async Task<bool?> GetAutoHideVisibilityAsync(
         GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus)
@@ -169,6 +221,10 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         }
     }
 
+    #endregion
+
+    #region Playback Presentation Visuals & Layout Plan Calculation
+
     public async Task UpdatePlaybackAsync(
         string title,
         string artist,
@@ -188,6 +244,7 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         if (title == "-" && artist == "-")
         {
             Widget.ClearPlayback();
+            UpdateProgress(0, 0);
             trackChanged = false;
         }
         else
@@ -217,6 +274,83 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         }
     }
 
+    #endregion
+
+    #region Progress & Timeline Presentation
+
+    public void UpdateProgress(double currentSeconds, double totalSeconds)
+    {
+        var state = TaskbarWindowModel.CalculateProgress(currentSeconds, totalSeconds);
+        ProgressRatio = state.Ratio;
+        ProgressVisibility = state.IsVisible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public void RefreshProgressFromPlaybackSource()
+    {
+        if (!Widget.HasMedia)
+        {
+            UpdateProgress(0, 0);
+            return;
+        }
+
+        if (_playbackSourceResolver == null || _playbackService == null)
+        {
+            return;
+        }
+
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            var preferredSession = resolved.ExternalSession;
+            var timeline = preferredSession.ControlSession.GetTimelineProperties();
+            if (timeline == null)
+            {
+                UpdateProgress(0, 0);
+                return;
+            }
+
+            var playbackInfo = preferredSession.ControlSession.GetPlaybackInfo();
+            var currentPosition = timeline.Position;
+
+            if (playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            {
+                currentPosition += DateTime.Now - timeline.LastUpdatedTime.DateTime;
+            }
+
+            var totalDuration = timeline.MaxSeekTime.TotalSeconds > 0
+                ? timeline.MaxSeekTime
+                : timeline.EndTime;
+
+            if (totalDuration <= TimeSpan.Zero)
+            {
+                UpdateProgress(0, 0);
+                return;
+            }
+
+            if (currentPosition > totalDuration)
+            {
+                currentPosition = totalDuration;
+            }
+
+            UpdateProgress(currentPosition.TotalSeconds, totalDuration.TotalSeconds);
+            return;
+        }
+
+        if (resolved.Kind == PlaybackSourceKind.Internal)
+        {
+            UpdateProgress(
+                _playbackService.CurrentPosition.TotalSeconds,
+                _playbackService.TotalDuration.TotalSeconds);
+            return;
+        }
+
+        UpdateProgress(0, 0);
+    }
+
+    #endregion
+
+    #region View Messaging & Resource Disposal
+
     public void ActivateWindowMessaging()
     {
         _messenger.Register<ApplyTaskbarWidgetThemeMessage>(
@@ -224,6 +358,7 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
             static (recipient, _) =>
             {
                 var viewModel = (TaskbarWindowViewModel)recipient;
+                viewModel.UpdateAccentColors();
                 viewModel.ThemeRefreshRequested?.Invoke(viewModel, EventArgs.Empty);
             });
     }
@@ -258,12 +393,19 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
             {
                 OnPropertyChanged(nameof(SelectedMonitorDeviceId));
             }
+            if (e.PropertyName is nameof(UserSettings.UseAlbumArtAsAccentColor) or
+                nameof(UserSettings.UseCustomAccentColor) or
+                nameof(UserSettings.CustomAccentColorHex))
+            {
+                UpdateAccentColors();
+            }
         }
     }
 
     public void Dispose()
     {
         StopPositionPolling();
+        _progressWork?.Dispose();
         lock (_autoHideSync)
         {
             _isDisposed = true;
@@ -277,4 +419,5 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         _messenger.UnregisterAll(this);
     }
 
+    #endregion
 }

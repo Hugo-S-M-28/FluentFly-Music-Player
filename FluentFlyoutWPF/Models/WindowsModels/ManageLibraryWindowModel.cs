@@ -1,12 +1,22 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace FluentFlyoutWPF.Models.WindowsModels;
 
+#region Manage Library Window Model
+
 public sealed class ManageLibraryWindowModel
 {
-    public bool TryNormalizePath(string? candidate, out string normalizedPath)
+    #region Path Normalization
+
+    public bool TryNormalizePath(
+        string? candidate,
+        out string normalizedPath)
     {
         normalizedPath = string.Empty;
+
         if (string.IsNullOrWhiteSpace(candidate))
         {
             return false;
@@ -22,9 +32,17 @@ public sealed class ManageLibraryWindowModel
         return normalizedPath.Length > 0;
     }
 
-    public bool CanAddPath(string? candidate, IEnumerable<string> existingPaths, out string normalizedPath)
+    #endregion
+
+    #region Exclusion & Folder Addition Rules
+
+    public bool CanAddPath(
+        string? candidate,
+        IEnumerable<string> existingPaths,
+        out string normalizedPath)
     {
         ArgumentNullException.ThrowIfNull(existingPaths);
+
         if (!TryNormalizePath(candidate, out normalizedPath))
         {
             return false;
@@ -35,4 +53,8 @@ public sealed class ManageLibraryWindowModel
             TryNormalizePath(existing, out string normalizedExisting) &&
             string.Equals(normalizedExisting, candidatePath, StringComparison.OrdinalIgnoreCase));
     }
+
+    #endregion
 }
+
+#endregion

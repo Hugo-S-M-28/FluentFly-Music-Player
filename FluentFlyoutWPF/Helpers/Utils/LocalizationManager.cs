@@ -10,7 +10,10 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 public static class LocalizationManager
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+
 #if DEBUG
+    #region Debug Invariants & Equivalency Maps
+
     private static ResourceDictionary? _activeLocalizationDictionary;
     private static ResourceDictionary? _debugOverlayDictionary;
     private static readonly HashSet<string> DebugInvariantKeys =
@@ -137,7 +140,11 @@ public static class LocalizationManager
             "SystemSettingsTitle",
         ],
     };
+
+    #endregion
 #endif
+
+    #region Supported Languages & Font Mapping Registry
 
     private static readonly string[] SupportedLanguageCodes =
     [
@@ -200,6 +207,10 @@ public static class LocalizationManager
 
     public static IReadOnlyDictionary<string, string> SupportedLanguages => _supportedLanguages;
 
+    #endregion
+
+    #region String Resource Resolution API
+
     public static string GetString(string resourceKey, string? fallback = null)
     {
         if (string.IsNullOrWhiteSpace(resourceKey))
@@ -222,6 +233,10 @@ public static class LocalizationManager
 
         return fallback ?? $"[{resourceKey}]";
     }
+
+    #endregion
+
+    #region Localization Application & Dictionary Lifecycle
 
     public static void ApplyLocalization(UserSettings settings)
     {
@@ -330,6 +345,10 @@ public static class LocalizationManager
         LocalizationChanged?.Invoke(null, EventArgs.Empty);
     }
 
+    #endregion
+
+    #region Layout Direction & Typography Dispatcher
+
     private static Dictionary<string, string> CreateSupportedLanguages()
     {
         Dictionary<string, string> languages = new();
@@ -380,6 +399,10 @@ public static class LocalizationManager
         settings.FontFamily = fontFamily;
         Logger.Debug("Applied font family: " + fontFamily);
     }
+
+    #endregion
+
+    #region Resource Dictionary Loading & Merging Engine
 
     private static ResourceDictionary? TryLoadDictionary(System.Collections.ObjectModel.Collection<ResourceDictionary> dictionaries, string path)
     {
@@ -457,7 +480,11 @@ public static class LocalizationManager
         return entries;
     }
 
+    #endregion
+
 #if DEBUG
+    #region Debug Missing Translation Diagnostics
+
     internal static bool ShouldHighlightMissingTranslation(string resourceKey, string culture, IReadOnlyDictionary<string, string> currentEntries, IReadOnlyDictionary<string, string> spanishEntries)
     {
         if (string.IsNullOrWhiteSpace(resourceKey)
@@ -518,5 +545,7 @@ public static class LocalizationManager
         _debugOverlayDictionary = overlay;
         dictionaries.Add(overlay);
     }
+
+    #endregion
 #endif
 }

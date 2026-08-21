@@ -14,6 +14,8 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 
 public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInfo, ILibraryGridMetrics
 {
+    #region Dependency Properties & Metric Accessors
+
     public static readonly DependencyProperty ItemWidthProperty = DependencyProperty.Register(
         nameof(ItemWidth), typeof(double), typeof(LibraryGridVirtualizingPanel),
         new FrameworkPropertyMetadata(180d, FrameworkPropertyMetadataOptions.AffectsMeasure, OnLayoutPropertyChanged),
@@ -79,6 +81,10 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
     public int Columns => Math.Max(1, (int)Math.Floor(Math.Max(CellWidth, _viewport.Width) / CellWidth));
     internal int RealizedItemCount => InternalChildren.Count;
     public IReadOnlyList<Rect> ItemBounds => _itemBounds;
+
+    #endregion
+
+    #region Layout Lifecycle (Measure & Virtualization)
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -180,6 +186,10 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
         return availableSize;
     }
 
+    #endregion
+
+    #region Layout Lifecycle (Arrange)
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         IItemContainerGenerator? generator = ResolveGenerator();
@@ -207,6 +217,10 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
 
         return finalSize;
     }
+
+    #endregion
+
+    #region Container Realization & Recycling Pipeline
 
     protected override void BringIndexIntoView(int index)
     {
@@ -260,6 +274,23 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
         }
     }
 
+    private static void OnLayoutPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var panel = (LibraryGridVirtualizingPanel)d;
+        if (e.Property == FullWidthMemberPathProperty)
+        {
+            panel._layoutEngine.ClearHeaderPropertyCache();
+        }
+        panel.InvalidateMeasure();
+    }
+
+    private IItemContainerGenerator? ResolveGenerator()
+        => ItemContainerGenerator ?? ItemsControl.GetItemsOwner(this)?.ItemContainerGenerator;
+
+    #endregion
+
+    #region IScrollInfo Implementation & Navigation Dispatcher
+
     private void UpdateScrollInfo(Size extent, Size viewport)
     {
         bool changed = extent != _extent || viewport != _viewport;
@@ -271,16 +302,6 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
         {
             ScrollOwner?.InvalidateScrollInfo();
         }
-    }
-
-    private static void OnLayoutPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        var panel = (LibraryGridVirtualizingPanel)d;
-        if (e.Property == FullWidthMemberPathProperty)
-        {
-            panel._layoutEngine.ClearHeaderPropertyCache();
-        }
-        panel.InvalidateMeasure();
     }
 
     public bool CanHorizontallyScroll { get; set; }
@@ -347,6 +368,5 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
         InvalidateMeasure();
     }
 
-    private IItemContainerGenerator? ResolveGenerator()
-        => ItemContainerGenerator ?? ItemsControl.GetItemsOwner(this)?.ItemContainerGenerator;
+    #endregion
 }

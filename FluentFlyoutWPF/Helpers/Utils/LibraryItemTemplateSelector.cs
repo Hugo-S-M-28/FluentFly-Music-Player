@@ -1,16 +1,26 @@
+using FluentFlyoutWPF.Models.PagesModels;
 using System.Windows;
 using System.Windows.Controls;
-using FluentFlyoutWPF.Models.PagesModels;
 
 namespace FluentFlyoutWPF.Helpers.Utils;
 
+#region Library Item Template Selector
+
 public class LibraryItemTemplateSelector : DataTemplateSelector
 {
+    #region Template Definitions
+
     public DataTemplate? HeaderTemplate { get; set; }
     public DataTemplate? AlbumTemplate { get; set; }
     public DataTemplate? ArtistTemplate { get; set; }
 
-    public override DataTemplate? SelectTemplate(object item, DependencyObject container)
+    #endregion
+
+    #region Template Selection Engine
+
+    public override DataTemplate? SelectTemplate(
+        object item,
+        DependencyObject container)
     {
         return item switch
         {
@@ -20,4 +30,8 @@ public class LibraryItemTemplateSelector : DataTemplateSelector
             _ => base.SelectTemplate(item, container)
         };
     }
+
+    #endregion
 }
+
+#endregion

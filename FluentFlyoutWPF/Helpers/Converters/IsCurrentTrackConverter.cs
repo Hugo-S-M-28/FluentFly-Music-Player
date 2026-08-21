@@ -1,10 +1,12 @@
+using FluentFlyoutWPF.Models;
 using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
-using FluentFlyoutWPF.Models;
 
 namespace FluentFlyoutWPF.Helpers.Converters;
+
+#region Is Current Track Converter
 
 /// <summary>
 /// Visual-only converter used by queue item templates to mark the current
@@ -12,14 +14,30 @@ namespace FluentFlyoutWPF.Helpers.Converters;
 /// </summary>
 public sealed class IsCurrentTrackConverter : IMultiValueConverter
 {
-    public object Convert(object[] values, Type targetType, object? parameter, CultureInfo culture)
+    #region Current Track Equality Conversion
+
+    public object Convert(
+        object[] values,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture)
     {
-        return values.Length == 2 && values[0] is TrackModel item && values[1] is TrackModel current &&
+        return values.Length == 2 &&
+               values[0] is TrackModel item &&
+               values[1] is TrackModel current &&
                string.Equals(item.FilePath, current.FilePath, StringComparison.OrdinalIgnoreCase)
             ? Visibility.Visible
             : Visibility.Collapsed;
     }
 
-    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
+    public object[] ConvertBack(
+        object value,
+        Type[] targetTypes,
+        object? parameter,
+        CultureInfo culture) =>
         throw new NotSupportedException();
+
+    #endregion
 }
+
+#endregion

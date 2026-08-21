@@ -1,5 +1,7 @@
 namespace FluentFlyoutWPF.Models.WindowsModels;
 
+#region Taskbar Layout Input & Plan Contracts
+
 public readonly record struct TaskbarLayoutInput(
     int TaskbarWidth,
     int TaskbarHeight,
@@ -22,6 +24,14 @@ public readonly record struct TaskbarLayoutOptions(
 public readonly record struct TaskbarLayoutPlan(
     LayoutRect WidgetBounds,
     LayoutRect VisualizerBounds);
+
+public readonly record struct TaskbarProgressState(
+    double Ratio,
+    bool IsVisible);
+
+#endregion
+
+#region Taskbar Positioning & Alignment Layout Engine
 
 public sealed record TaskbarWindowModel(
     double VisualizerGap = 4,
@@ -128,6 +138,10 @@ public sealed record TaskbarWindowModel(
             ? (int)Math.Round(logicalValue * dpiScale)
             : 0;
 
+    #endregion
+
+    #region Center Offset & Reserved Area Collision Avoidance
+
     private static int ApplyCenterPadding(
         int widgetLeft,
         int widgetTop,
@@ -217,4 +231,23 @@ public sealed record TaskbarWindowModel(
 
     private static bool OverlapsHorizontally(LayoutRect first, LayoutRect second) =>
         first.Left < second.Right && first.Right > second.Left;
+
+    #endregion
+
+    #region Progress Calculation Engine
+
+    public static TaskbarProgressState CalculateProgress(double currentSeconds, double totalSeconds)
+    {
+        currentSeconds = Math.Max(0, currentSeconds);
+        totalSeconds = Math.Max(0, totalSeconds);
+
+        if (totalSeconds <= 0 || currentSeconds <= 0)
+        {
+            return new TaskbarProgressState(0.0, false);
+        }
+
+        return new TaskbarProgressState(Math.Clamp(currentSeconds / totalSeconds, 0, 1), true);
+    }
+
+    #endregion
 }

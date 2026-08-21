@@ -1,22 +1,37 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Models.WindowsModels;
+using FluentFlyoutWPF.Services;
+using System.Collections.ObjectModel;
 
 namespace FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 
+#region ManageLibraryViewModel
+
 public partial class ManageLibraryWindowViewModel : ObservableObject
 {
+    #region Dependencies & Lifetime
+
     private readonly IFolderPickerService _folderPickerService;
     private readonly IFileDialogService _fileDialogService;
     private readonly ISettingsService _settingsService;
     private readonly ILibraryService _libraryService;
 
-    public ObservableCollection<string> MusicLibraryFolders => _settingsService.Current.MusicLibraryFolders;
-    public ObservableCollection<string> ExcludedLibraryPaths => _settingsService.Current.ExcludedLibraryPaths;
-
     public ManageLibraryWindowModel WindowModel { get; }
+
+    #endregion
+
+    #region Public Collections
+
+    public ObservableCollection<string> MusicLibraryFolders =>
+        _settingsService.Current.MusicLibraryFolders;
+
+    public ObservableCollection<string> ExcludedLibraryPaths =>
+        _settingsService.Current.ExcludedLibraryPaths;
+
+    #endregion
+
+    #region Constructor & Initialization
 
     public ManageLibraryWindowViewModel(
         IFolderPickerService folderPickerService,
@@ -32,10 +47,17 @@ public partial class ManageLibraryWindowViewModel : ObservableObject
         WindowModel = windowModel;
     }
 
+    #endregion
+
+    #region Folder Management Commands
+
     [RelayCommand]
     private void AddFolder()
     {
-        var folder = _folderPickerService.PickFolder("Selecciona una carpeta para agregar a la biblioteca de música");
+        var folder =
+            _folderPickerService.PickFolder(
+                "Selecciona una carpeta para agregar a la biblioteca de música");
+
         if (WindowModel.CanAddPath(folder, MusicLibraryFolders, out string normalizedFolder))
         {
             MusicLibraryFolders.Add(normalizedFolder);
@@ -45,7 +67,8 @@ public partial class ManageLibraryWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void RemoveFolder(string folder)
+    private void RemoveFolder(
+        string folder)
     {
         if (!string.IsNullOrEmpty(folder))
         {
@@ -55,10 +78,17 @@ public partial class ManageLibraryWindowViewModel : ObservableObject
         }
     }
 
+    #endregion
+
+    #region Exclusion Management Commands
+
     [RelayCommand]
     private void AddFolderExclusion()
     {
-        var folder = _folderPickerService.PickFolder("Selecciona una carpeta para excluir de la biblioteca");
+        var folder =
+            _folderPickerService.PickFolder(
+                "Selecciona una carpeta para excluir de la biblioteca");
+
         if (WindowModel.CanAddPath(folder, ExcludedLibraryPaths, out string normalizedFolder))
         {
             ExcludedLibraryPaths.Add(normalizedFolder);
@@ -70,9 +100,10 @@ public partial class ManageLibraryWindowViewModel : ObservableObject
     [RelayCommand]
     private void AddFileExclusion()
     {
-        var file = _fileDialogService.OpenFile(
-            "Selecciona un archivo para excluir de la biblioteca",
-            "Archivos de Audio (*.mp3;*.m4a;*.flac;*.wav;*.wma)|*.mp3;*.m4a;*.flac;*.wav;*.wma|Todos los archivos (*.*)|*.*");
+        var file =
+            _fileDialogService.OpenFile(
+                "Selecciona un archivo para excluir de la biblioteca",
+                "Archivos de Audio (*.mp3;*.m4a;*.flac;*.wav;*.wma)|*.mp3;*.m4a;*.flac;*.wav;*.wma|Todos los archivos (*.*)|*.*");
 
         if (WindowModel.CanAddPath(file, ExcludedLibraryPaths, out string normalizedFile))
         {
@@ -83,7 +114,8 @@ public partial class ManageLibraryWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void RemoveExclusion(string exclusion)
+    private void RemoveExclusion(
+        string exclusion)
     {
         if (!string.IsNullOrEmpty(exclusion))
         {
@@ -92,4 +124,8 @@ public partial class ManageLibraryWindowViewModel : ObservableObject
             _ = _libraryService.ScanLibraryAsync();
         }
     }
+
+    #endregion
 }
+
+#endregion

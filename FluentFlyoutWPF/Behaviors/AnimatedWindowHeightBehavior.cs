@@ -17,6 +17,8 @@ namespace FluentFlyoutWPF.Behaviors;
 /// </summary>
 public static class AnimatedWindowHeightBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty IsEnabledProperty =
         DependencyProperty.RegisterAttached(
             "IsEnabled",
@@ -59,6 +61,10 @@ public static class AnimatedWindowHeightBehavior
     private static void SetState(Window window, WindowState? state) =>
         window.SetValue(StateProperty, state);
 
+    #endregion
+
+    #region Behavior Attachment & State Management
+
     private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not Window window)
@@ -88,6 +94,10 @@ public static class AnimatedWindowHeightBehavior
         }
     }
 
+    #endregion
+
+    #region Nested WindowState Class
+
     /// <summary>
     /// Holds the per-window subscription state. Watches the view model for
     /// <c>WindowWidth</c> / <c>WindowHeight</c> changes and animates the
@@ -95,6 +105,8 @@ public static class AnimatedWindowHeightBehavior
     /// </summary>
     private sealed class WindowState
     {
+        #region Window Lifecycle & DataContext Synchronization
+
         private Window? _window;
         private System.ComponentModel.INotifyPropertyChanged? _vm;
         private bool _isApplying;
@@ -156,6 +168,10 @@ public static class AnimatedWindowHeightBehavior
                 _vm = null;
             }
         }
+
+        #endregion
+
+        #region Property Change Event & Smooth Animation Dispatcher
 
         private void OnVmPropertyChanged(
             object? sender,
@@ -262,5 +278,9 @@ public static class AnimatedWindowHeightBehavior
             window.BeginAnimation(property, null);
             window.BeginAnimation(property, animation);
         }
+
+        #endregion
     }
+
+    #endregion
 }

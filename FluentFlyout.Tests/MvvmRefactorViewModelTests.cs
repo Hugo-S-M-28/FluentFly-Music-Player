@@ -267,7 +267,6 @@ public sealed class TaskbarWindowLayoutViewModelTests
             new FakePlaybackSourceResolver(),
             settings,
             new StrongReferenceMessenger(),
-            new TestUiScheduler(),
             new TestUiDispatcher(),
             new TestFlyoutAnimationService(),
             new TaskbarWidgetControlModel());

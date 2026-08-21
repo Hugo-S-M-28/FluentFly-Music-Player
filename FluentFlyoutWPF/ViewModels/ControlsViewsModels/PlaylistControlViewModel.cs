@@ -17,6 +17,8 @@ namespace FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 
 public partial class PlaylistControlViewModel : ObservableObject, IDisposable, ILocalizationChangeListener
 {
+    #region Playlist Dependencies, State & Initialization Lifecycle
+
     private readonly IUiScheduler _uiScheduler;
     private IDisposable? _searchDebounceWork;
     private IDisposable? _undoBannerWork;
@@ -86,6 +88,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
         UndoBannerText = LocalizationManager.GetString("Queue_ChangesSaved");
         _localizationSubscription = localizationChangeService.Subscribe(this);
     }
+
+    #endregion
+
+    #region Search Filter & Debounced Query
 
     private void OnPlaybackPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -249,6 +255,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
         UpdateQueueSummary();
     }
 
+    #endregion
+
+    #region Undo/Redo Engine & Change Banner
+
     public void UpdateUndoState()
     {
         CanUndo = _playbackService.CanUndo;
@@ -286,6 +296,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
         _undoBannerWork?.Dispose();
         _undoBannerWork = null;
     }
+
+    #endregion
+
+    #region Queue Summary & Filter Predicate
 
     public void UpdateQueueSummary()
     {
@@ -332,6 +346,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
                (track.Album?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) == true);
     }
 
+    #endregion
+
+    #region Drag & Drop Payload Processing
+
     [RelayCommand]
     public void ProcessDrop(DropPayload payload)
     {
@@ -367,6 +385,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
             _playbackService.MoveTracks(payload.MovedIndices, insertionIndex);
         }
     }
+
+    #endregion
+
+    #region Playlist File Storage (Load & Save)
 
     [RelayCommand]
     public async Task LoadPlaylistAsync()
@@ -418,6 +440,10 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
             }
         }
     }
+
+    #endregion
+
+    #region Queue Track Actions (Play, Remove, Play Next, View Info)
 
     [RelayCommand]
     public void ClearQueue()
@@ -528,4 +554,6 @@ public partial class PlaylistControlViewModel : ObservableObject, IDisposable, I
             _ => LocalizationManager.GetString("Queue_ChangesSaved"),
         };
     }
+
+    #endregion
 }

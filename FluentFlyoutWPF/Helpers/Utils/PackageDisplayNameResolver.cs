@@ -13,6 +13,9 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 public static class PackageDisplayNameResolver
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+
+    #region Concurrent Metadata Cache & Public Resolution API
+
     private static readonly ConcurrentDictionary<
         string,
         Lazy<Task<PackageApplicationMetadata?>>> MetadataCache =
@@ -54,6 +57,10 @@ public static class PackageDisplayNameResolver
         }
     }
 
+    #endregion
+
+    #region Session ID Parsing & Package Family Extraction
+
     internal static string? GetPackageFamilyName(string? sessionId)
     {
         if (string.IsNullOrWhiteSpace(sessionId))
@@ -72,6 +79,10 @@ public static class PackageDisplayNameResolver
             ? value
             : null;
     }
+
+    #endregion
+
+    #region Windows AppModel PackageManager Metadata Retrieval
 
     private static async Task<PackageApplicationMetadata?> ResolvePackageMetadataAsync(
         string familyName)
@@ -120,6 +131,10 @@ public static class PackageDisplayNameResolver
             return null;
         }
     }
+
+    #endregion
+
+    #region Package Logo Discovery & Bitmap Loading Engine
 
     private static string? ResolvePackageLogoPath(
         global::Windows.ApplicationModel.Package package)
@@ -201,8 +216,14 @@ public static class PackageDisplayNameResolver
             return null;
         }
     }
+
+    #endregion
 }
+
+#region Domain Data Model
 
 public sealed record PackageApplicationMetadata(
     string? DisplayName,
     ImageSource? Icon);
+
+#endregion

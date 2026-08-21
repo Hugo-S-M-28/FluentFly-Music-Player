@@ -1,16 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace FluentFlyoutWPF.Models;
 
+#region Track Domain Model
+
 public partial class TrackModel : ObservableObject
 {
-    private string? _searchIndex;
+    #region Constants
+
     public const string UnknownArtist = "Unknown Artist";
     public const string UnknownAlbum = "Unknown Album";
+
+    #endregion
+
+    #region Fields
+
+    private string? _searchIndex;
+
+    #endregion
+
+    #region Properties
 
     [ObservableProperty]
     private string title = string.Empty;
@@ -61,6 +73,17 @@ public partial class TrackModel : ObservableObject
     [ObservableProperty]
     private int displayIndex;
 
+    public string FullArtistDisplay =>
+        string.IsNullOrWhiteSpace(Collaborators)
+            ? Artist
+            : $"{Artist} (feat. {Collaborators})";
+
+    public string SearchIndex =>
+        _searchIndex ??= BuildSearchIndex();
+
+    #endregion
+
+    #region Constructors
 
     public TrackModel()
     {
@@ -68,13 +91,16 @@ public partial class TrackModel : ObservableObject
         album = UnknownAlbum;
     }
 
-    public string FullArtistDisplay => string.IsNullOrWhiteSpace(Collaborators) ? Artist : $"{Artist} (feat. {Collaborators})";
+    #endregion
 
-    public string SearchIndex => _searchIndex ??= BuildSearchIndex();
+    #region Search
 
     private string BuildSearchIndex()
     {
-        return string.Join('\n', [Title, Artist, Collaborators, Album]).ToLowerInvariant();
+        return string.Join(
+            '\n',
+            [Title, Artist, Collaborators, Album])
+            .ToLowerInvariant();
     }
 
     public void RefreshSearchIndex()
@@ -82,16 +108,38 @@ public partial class TrackModel : ObservableObject
         _searchIndex = null;
     }
 
-    partial void OnTitleChanged(string value) => RefreshSearchIndex();
-    partial void OnArtistChanged(string value) => RefreshSearchIndex();
-    partial void OnCollaboratorsChanged(string value) => RefreshSearchIndex();
-    partial void OnAlbumChanged(string value) => RefreshSearchIndex();
+    #endregion
 
+    #region Property Change Hooks
+
+    partial void OnTitleChanged(string value) =>
+        RefreshSearchIndex();
+
+    partial void OnArtistChanged(string value) =>
+        RefreshSearchIndex();
+
+    partial void OnCollaboratorsChanged(string value) =>
+        RefreshSearchIndex();
+
+    partial void OnAlbumChanged(string value) =>
+        RefreshSearchIndex();
+
+    #endregion
 }
+
+#endregion
+
+#region Library Aggregate Base & Metric Aggregator
 
 public abstract partial class LibraryAggregate : ObservableObject, IDisposable
 {
+    #region Fields
+
     private List<TrackModel> _songs = new();
+
+    #endregion
+
+    #region Properties
 
     public List<TrackModel> Songs
     {
@@ -99,15 +147,20 @@ public abstract partial class LibraryAggregate : ObservableObject, IDisposable
         set
         {
             value ??= new List<TrackModel>();
+
             if (ReferenceEquals(_songs, value))
             {
                 return;
             }
 
             UnsubscribeFromSongs(_songs);
+
             _songs = value;
+
             SubscribeToSongs(_songs);
+
             OnPropertyChanged(nameof(Songs));
+
             RecalculateTotals();
         }
     }
@@ -118,29 +171,43 @@ public abstract partial class LibraryAggregate : ObservableObject, IDisposable
     [ObservableProperty]
     private int playCount;
 
-    private void SubscribeToSongs(IEnumerable<TrackModel> songs)
+    #endregion
+
+    #region Song Tracking
+
+    private void SubscribeToSongs(
+        IEnumerable<TrackModel> songs)
     {
-        foreach (var song in songs)
+        foreach (TrackModel song in songs)
         {
             song.PropertyChanged += SongOnPropertyChanged;
         }
     }
 
-    private void UnsubscribeFromSongs(IEnumerable<TrackModel> songs)
+    private void UnsubscribeFromSongs(
+        IEnumerable<TrackModel> songs)
     {
-        foreach (var song in songs)
+        foreach (TrackModel song in songs)
         {
             song.PropertyChanged -= SongOnPropertyChanged;
         }
     }
 
-    private void SongOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void SongOnPropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TrackModel.Duration) or nameof(TrackModel.PlayCount))
+        if (e.PropertyName is
+            nameof(TrackModel.Duration) or
+            nameof(TrackModel.PlayCount))
         {
             RecalculateTotals();
         }
     }
+
+    #endregion
+
+    #region Metric Aggregation
 
     private void RecalculateTotals()
     {
@@ -150,6 +217,7 @@ public abstract partial class LibraryAggregate : ObservableObject, IDisposable
         for (int i = 0; i < _songs.Count; i++)
         {
             TrackModel song = _songs[i];
+
             totalDuration += song.Duration;
             totalPlayCount += song.PlayCount;
         }
@@ -158,16 +226,33 @@ public abstract partial class LibraryAggregate : ObservableObject, IDisposable
         PlayCount = totalPlayCount;
     }
 
+    #endregion
+
+    #region Disposal
+
     public virtual void Dispose()
     {
         UnsubscribeFromSongs(_songs);
         _songs.Clear();
     }
+
+    #endregion
 }
+
+#endregion
+
+#region Library Artist Group Model
 
 public partial class LibraryArtist : LibraryAggregate
 {
+    #region Fields
+
     private string? _searchIndex;
+
+    #endregion
+
+    #region Properties
+
     [ObservableProperty]
     private string name;
 
@@ -177,25 +262,51 @@ public partial class LibraryArtist : LibraryAggregate
     [ObservableProperty]
     private bool hasLyrics;
 
+    public string SearchIndex =>
+        _searchIndex ??= Name.ToLowerInvariant();
+
+    #endregion
+
+    #region Constructors
+
     public LibraryArtist()
     {
         name = TrackModel.UnknownArtist;
     }
 
-    public string SearchIndex => _searchIndex ??= Name.ToLowerInvariant();
+    #endregion
+
+    #region Search
 
     public void RefreshSearchIndex()
     {
         _searchIndex = null;
     }
 
-    partial void OnNameChanged(string value) => RefreshSearchIndex();
+    #endregion
 
+    #region Property Change Hooks
+
+    partial void OnNameChanged(string value) =>
+        RefreshSearchIndex();
+
+    #endregion
 }
+
+#endregion
+
+#region Library Album Group Model
 
 public partial class LibraryAlbum : LibraryAggregate
 {
+    #region Fields
+
     private string? _searchIndex;
+
+    #endregion
+
+    #region Properties
+
     [ObservableProperty]
     private string title;
 
@@ -208,20 +319,39 @@ public partial class LibraryAlbum : LibraryAggregate
     [ObservableProperty]
     private bool hasLyrics;
 
+    public string SearchIndex =>
+        _searchIndex ??= $"{Title}\n{Artist}".ToLowerInvariant();
+
+    #endregion
+
+    #region Constructors
+
     public LibraryAlbum()
     {
         title = TrackModel.UnknownAlbum;
         artist = TrackModel.UnknownArtist;
     }
 
-    public string SearchIndex => _searchIndex ??= $"{Title}\n{Artist}".ToLowerInvariant();
+    #endregion
+
+    #region Search
 
     public void RefreshSearchIndex()
     {
         _searchIndex = null;
     }
 
-    partial void OnTitleChanged(string value) => RefreshSearchIndex();
-    partial void OnArtistChanged(string value) => RefreshSearchIndex();
+    #endregion
 
+    #region Property Change Hooks
+
+    partial void OnTitleChanged(string value) =>
+        RefreshSearchIndex();
+
+    partial void OnArtistChanged(string value) =>
+        RefreshSearchIndex();
+
+    #endregion
 }
+
+#endregion

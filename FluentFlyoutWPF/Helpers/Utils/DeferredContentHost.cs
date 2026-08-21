@@ -6,6 +6,8 @@ using System.Windows.Controls;
 
 namespace FluentFlyoutWPF.Helpers.Utils;
 
+#region Deferred Content Host
+
 /// <summary>
 /// Hosts a data template only while the content is active. The content object
 /// remains available, so view-model state survives while the visual tree is
@@ -13,6 +15,8 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 /// </summary>
 public sealed class DeferredContentHost : Decorator
 {
+    #region Dependency Properties
+
     public static readonly DependencyProperty ContentProperty =
         DependencyProperty.Register(
             nameof(Content),
@@ -52,10 +56,20 @@ public sealed class DeferredContentHost : Decorator
         set => SetValue(IsActiveProperty, value);
     }
 
-    private static void OnHostPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    #endregion
+
+    #region Property Changed Callbacks
+
+    private static void OnHostPropertyChanged(
+        DependencyObject d,
+        DependencyPropertyChangedEventArgs e)
     {
         ((DeferredContentHost)d).RefreshChild();
     }
+
+    #endregion
+
+    #region Child Instantiation & Teardown
 
     private void RefreshChild()
     {
@@ -80,4 +94,8 @@ public sealed class DeferredContentHost : Decorator
             VerticalAlignment = VerticalAlignment.Stretch
         };
     }
+
+    #endregion
 }
+
+#endregion

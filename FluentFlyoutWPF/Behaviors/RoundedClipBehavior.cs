@@ -8,6 +8,8 @@ namespace FluentFlyoutWPF.Behaviors;
 /// </summary>
 public static class RoundedClipBehavior
 {
+    #region Attached Dependency Properties & Accessors
+
     public static readonly DependencyProperty RadiusProperty =
         DependencyProperty.RegisterAttached(
             "Radius",
@@ -27,6 +29,10 @@ public static class RoundedClipBehavior
 
     public static double GetRadius(DependencyObject element) =>
         (double)element.GetValue(RadiusProperty);
+
+    #endregion
+
+    #region Behavior Attachment & Size Change Events
 
     private static void OnRadiusChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -52,6 +58,10 @@ public static class RoundedClipBehavior
         }
     }
 
+    #endregion
+
+    #region Geometry Clip Generation
+
     private static void UpdateClip(FrameworkElement element)
     {
         double radius = GetRadius(element);
@@ -68,4 +78,6 @@ public static class RoundedClipBehavior
         geometry.Freeze();
         element.Clip = geometry;
     }
+
+    #endregion
 }

@@ -10,15 +10,20 @@ namespace FluentFlyoutWPF.Models;
 /// </summary>
 public sealed class LyricsTimelineModel
 {
+    #region Static Methods
+
     /// <summary>
-    /// Performs an O(log N) binary search to find the active lyric line index for the specified position.
+    /// Performs an O(log N) binary search to find the active lyric line index
+    /// for the specified position.
     /// Returns -1 if the collection is empty or if position is before the first lyric line.
     /// </summary>
     public static int ResolveActiveLineIndex(
         IReadOnlyList<LyricLine> lines,
         TimeSpan position)
     {
-        if (lines == null || lines.Count == 0 || position < lines[0].Time)
+        if (lines == null ||
+            lines.Count == 0 ||
+            position < lines[0].Time)
         {
             return -1;
         }
@@ -45,6 +50,10 @@ public sealed class LyricsTimelineModel
         return result;
     }
 
+    #endregion
+
+    #region Instance Methods
+
     /// <summary>
     /// Resolves the active lyric line object for the specified position.
     /// </summary>
@@ -53,6 +62,11 @@ public sealed class LyricsTimelineModel
         TimeSpan position)
     {
         int index = ResolveActiveLineIndex(lines, position);
-        return (index >= 0 && index < lines.Count) ? lines[index] : null;
+
+        return index >= 0 && index < lines.Count
+            ? lines[index]
+            : null;
     }
+
+    #endregion
 }

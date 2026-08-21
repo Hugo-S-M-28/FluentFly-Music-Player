@@ -12,6 +12,8 @@ namespace FluentFlyoutWPF.Services;
 [Guid("79086E7F-0D65-4507-82B6-85F2288930D5")]
 internal static class Notifications
 {
+    #region WinRT Notification Service Initialization & Toast Activation Routing
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
@@ -47,10 +49,9 @@ internal static class Notifications
         }
     }
 
-    public static void OpenChangelogInBrowser()
-    {
-        OpenUrlInBrowser("https://fluentflyout.com/changelog/");
-    }
+    #endregion
+
+    #region First Run & Update Notifications
 
     /// <summary>
     /// Show a Windows notification if the application is run for the first time or has been updated.
@@ -96,6 +97,10 @@ internal static class Notifications
             }
         }
     }
+
+    #endregion
+
+    #region Update Available Toast Notification
 
     /// <summary>
     /// Show a Windows notification when an update is available
@@ -144,8 +149,19 @@ internal static class Notifications
         }
     }
 
+    #endregion
+
+    #region Browser Navigation Helpers
+
+    public static void OpenChangelogInBrowser()
+    {
+        OpenUrlInBrowser("https://fluentflyout.com/changelog/");
+    }
+
     public static void OpenUrlInBrowser(string url)
     {
         new FluentFlyoutWPF.Services.SystemShellService().OpenUrl(url);
     }
+
+    #endregion
 }

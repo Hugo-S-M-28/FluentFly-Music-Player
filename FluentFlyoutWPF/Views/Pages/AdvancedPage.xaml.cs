@@ -1,13 +1,22 @@
-using System.Windows.Controls;
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
+using System.Windows.Controls;
 
 namespace FluentFlyoutWPF.Views.Pages;
 
+#region Advanced Page View
+
 public partial class AdvancedPage : Page
 {
-    public AdvancedPage(AdvancedPageViewModel viewModel)
+    #region Constructor
+
+    public AdvancedPage(
+        AdvancedPageViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
     }
+
+    #endregion
 }
+
+#endregion

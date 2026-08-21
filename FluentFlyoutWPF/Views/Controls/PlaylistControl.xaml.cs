@@ -5,8 +5,12 @@ using System.Windows.Input;
 
 namespace FluentFlyoutWPF.Views.Controls;
 
+#region Playlist Control
+
 public partial class PlaylistControl : UserControl
 {
+    #region Dependency Properties
+
     public static readonly DependencyProperty CloseCommandProperty =
         DependencyProperty.Register(
             nameof(CloseCommand),
@@ -21,6 +25,10 @@ public partial class PlaylistControl : UserControl
             typeof(PlaylistControl),
             new PropertyMetadata(null));
 
+    #endregion
+
+    #region Properties
+
     public ICommand? CloseCommand
     {
         get => (ICommand?)GetValue(CloseCommandProperty);
@@ -33,8 +41,16 @@ public partial class PlaylistControl : UserControl
         set => SetValue(ViewModelProperty, value);
     }
 
+    #endregion
+
+    #region Constructor
+
     public PlaylistControl()
     {
         InitializeComponent();
     }
+
+    #endregion
 }
+
+#endregion

@@ -4,6 +4,8 @@ using System.Windows.Media;
 
 namespace FluentFlyoutWPF.Behaviors;
 
+#region DisableAncestorScrollBehavior
+
 public static class DisableAncestorScrollBehavior
 {
     public static readonly DependencyProperty DisableVerticalAncestorScrollProperty =
@@ -54,6 +56,10 @@ public static class DisableAncestorScrollBehavior
     }
 }
 
+#endregion
+
+#region ListViewScrollIntoViewBehavior
+
 public static class ListViewScrollIntoViewBehavior
 {
     public static readonly DependencyProperty ScrollTargetProperty =
@@ -74,3 +80,5 @@ public static class ListViewScrollIntoViewBehavior
         }
     }
 }
+
+#endregion

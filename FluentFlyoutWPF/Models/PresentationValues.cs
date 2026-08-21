@@ -1,4 +1,8 @@
+using System;
+
 namespace FluentFlyoutWPF.Models;
+
+#region Layout Flow & Alignments
 
 public enum LayoutFlowDirection
 {
@@ -29,16 +33,35 @@ public enum LayoutVerticalAlignment
     Stretch
 }
 
-public readonly record struct LayoutLength(double Value, LayoutLengthUnit Unit = LayoutLengthUnit.Pixel);
+#endregion
 
-public readonly record struct LayoutInsets(double Left, double Top, double Right, double Bottom)
+#region Layout Values & Insets
+
+public readonly record struct LayoutLength(
+    double Value,
+    LayoutLengthUnit Unit = LayoutLengthUnit.Pixel);
+
+public readonly record struct LayoutInsets(
+    double Left,
+    double Top,
+    double Right,
+    double Bottom)
 {
-    public LayoutInsets(double uniform) : this(uniform, uniform, uniform, uniform)
+    public LayoutInsets(double uniform)
+        : this(uniform, uniform, uniform, uniform)
     {
     }
 }
 
-public readonly record struct LayoutRect(double Left, double Top, double Width, double Height)
+#endregion
+
+#region Layout Rectangles
+
+public readonly record struct LayoutRect(
+    double Left,
+    double Top,
+    double Width,
+    double Height)
 {
     public static LayoutRect Empty => default;
 
@@ -57,6 +80,9 @@ public readonly record struct LayoutRect(double Left, double Top, double Width, 
         double top = Math.Min(Top, other.Top);
         double right = Math.Max(Right, other.Right);
         double bottom = Math.Max(Bottom, other.Bottom);
+
         return new LayoutRect(left, top, right - left, bottom - top);
     }
 }
+
+#endregion

@@ -2,6 +2,8 @@ using System;
 
 namespace FluentFlyoutWPF.Models.WindowsModels;
 
+#region Log Viewer Window Model
+
 public sealed record LogViewerWindowModel(
     bool FilterTrace = true,
     bool FilterDebug = true,
@@ -12,6 +14,8 @@ public sealed record LogViewerWindowModel(
     bool AutoScroll = true,
     bool IsPaused = false)
 {
+    #region Filtering Rules
+
     public bool MatchesFilter(
         DiagnosticLogEntry entry,
         bool filterTrace,
@@ -47,11 +51,20 @@ public sealed record LogViewerWindowModel(
                (entry.FormattedException?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    public string FormatEntryForCopy(DiagnosticLogEntry entry)
+    #endregion
+
+    #region Export & Copy Formatting
+
+    public string FormatEntryForCopy(
+        DiagnosticLogEntry entry)
     {
         return $"{entry.Timestamp:O} | {entry.Level.ToUpperInvariant()} | " +
                $"session={entry.SessionId} | pid={entry.ProcessId} | " +
                $"thread={entry.ThreadId} | {entry.Logger} | " +
                entry.Details;
     }
+
+    #endregion
 }
+
+#endregion
