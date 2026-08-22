@@ -33,6 +33,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
     private readonly ISystemShellService _systemShellService;
     private readonly IPlaybackPresentationRefresher _playbackPresentationRefresher;
     private readonly IAudioVisualizerSource _visualizer;
+    private readonly IUiScheduler _uiScheduler;
+    private IDisposable? _progressSubscription;
     private CancellationTokenSource? _refreshCts;
     private bool _isActive;
     private bool _isApplyingCatalogState;
@@ -44,7 +46,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
         IUiDispatcher uiDispatcher,
         ISystemShellService systemShellService,
         IPlaybackPresentationRefresher playbackPresentationRefresher,
-        IAudioVisualizerSource visualizer)
+        IAudioVisualizerSource visualizer,
+        IUiScheduler? uiScheduler = null)
     {
         Model = model;
         Player = player;
@@ -53,6 +56,7 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
         _systemShellService = systemShellService;
         _playbackPresentationRefresher = playbackPresentationRefresher;
         _visualizer = visualizer;
+        _uiScheduler = uiScheduler ?? new UiScheduler(uiDispatcher);
         Layout = ProjectLayout(Model.CalculateLayout(1200, 800));
         UpdatePageState();
     }
@@ -239,6 +243,9 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
             _isActive = true;
             _visualizer.AddClient();
             VisualizerSource = _visualizer.ImageSource;
+            _progressSubscription = _uiScheduler.SchedulePeriodic(
+                TimeSpan.FromMilliseconds(250),
+                RefreshTimelineProgress);
         }
 
         return RefreshSafelyAsync();
@@ -255,6 +262,8 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
             return;
         }
 
+        _progressSubscription?.Dispose();
+        _progressSubscription = null;
         _catalog.SessionsChanged -= OnCatalogChanged;
         _catalog.SelectedSessionChanged -= OnCatalogChanged;
         _catalog.Deactivate();
@@ -263,6 +272,51 @@ public partial class ExternalHomePageViewModel : ObservableObject, IViewLifecycl
         _isActive = false;
         Interlocked.Exchange(ref _refreshCts, null)?.Cancel();
         _uiDispatcher.Invoke(() => IsLoading = false);
+    }
+
+    private void RefreshTimelineProgress()
+    {
+        if (!_isActive)
+        {
+            return;
+        }
+
+        Player?.UpdatePosition();
+
+        if (Applications.Count == 0)
+        {
+            return;
+        }
+
+        for (int index = 0; index < Applications.Count; index++)
+        {
+            ExternalPlaybackSessionInfo session = Applications[index];
+            if (session.Playback.IsPlaying && session.Playback.Duration > TimeSpan.Zero)
+            {
+                if (SelectedSession != null &&
+                    string.Equals(session.SessionId, SelectedSession.SessionId, StringComparison.OrdinalIgnoreCase))
+                {
+                    TimeSpan newPos = Player?.CurrentPositionTimeSpan ?? TimeSpan.Zero;
+                    if (newPos != session.Playback.Position)
+                    {
+                        var updatedSession = session with
+                        {
+                            Playback = session.Playback with { Position = newPos }
+                        };
+                        Applications[index] = updatedSession;
+                        _isApplyingCatalogState = true;
+                        try
+                        {
+                            SelectedSession = updatedSession;
+                        }
+                        finally
+                        {
+                            _isApplyingCatalogState = false;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     partial void OnSelectedSessionChanged(ExternalPlaybackSessionInfo? value)

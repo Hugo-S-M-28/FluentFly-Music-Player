@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using Windows.Media.Control;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Services;
@@ -146,7 +147,7 @@ public class TaskbarIntegrationCoordinator : IDisposable
                     GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing : 
                     GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused;
                 
-                BitmapImage? artwork = _libraryService.GetAlbumArt(track, 400);
+                BitmapImage? artwork = _libraryService.GetAlbumArt(track, MediaArtworkSize.FullResolution);
 
                 var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
                     PlaybackSourceKind.Internal,

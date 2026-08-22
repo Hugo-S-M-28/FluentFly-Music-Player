@@ -16,6 +16,7 @@ using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Models.Messages;
+using FluentFlyoutWPF.Models.PagesModels;
 using FluentFlyoutWPF.Services;
 using Windows.Media.Control;
 
@@ -189,7 +190,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
 
     public void UpdatePosition()
     {
-        if (_isUserSeeking)
+        if (_isUserSeeking || _playbackSourceResolver == null)
         {
             return;
         }
@@ -210,17 +211,46 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         {
             var session = resolved.ExternalSession;
             var timeline = session.ControlSession.GetTimelineProperties();
+            var playbackInfo = session.ControlSession.GetPlaybackInfo();
             if (timeline != null)
             {
-                SeekValue = timeline.Position.TotalSeconds;
-                CurrentTime = timeline.Position.ToString(@"mm\:ss");
-                CurrentPositionTimeSpan = timeline.Position;
+                bool isPlaying = playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                TimeSpan duration = ExternalHomePageModel.CalculateDuration(
+                    timeline.StartTime,
+                    timeline.EndTime,
+                    timeline.MaxSeekTime);
+                TimeSpan position = ExternalHomePageModel.CalculatePosition(
+                    timeline.Position,
+                    timeline.StartTime,
+                    timeline.EndTime,
+                    timeline.MaxSeekTime,
+                    timeline.LastUpdatedTime,
+                    isPlaying,
+                    DateTimeOffset.Now);
+
+                if (!_isUserSeeking)
+                {
+                    SeekValue = position.TotalSeconds;
+                    CurrentPositionTimeSpan = position;
+                    CurrentTime = ExternalHomePageModel.FormatTime(position, duration);
+                }
+
+                if (duration > TimeSpan.Zero)
+                {
+                    SeekMaximum = duration.TotalSeconds;
+                    TotalTime = ExternalHomePageModel.FormatTime(duration, duration);
+                }
             }
             else
             {
-                SeekValue = 0;
-                CurrentTime = "0:00";
-                CurrentPositionTimeSpan = TimeSpan.Zero;
+                if (!_isUserSeeking)
+                {
+                    SeekValue = 0;
+                    CurrentTime = "0:00";
+                    CurrentPositionTimeSpan = TimeSpan.Zero;
+                }
+                SeekMaximum = 100;
+                TotalTime = "0:00";
             }
         }
     }
@@ -668,7 +698,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 Artist = track.FullArtistDisplay;
                 HasTrack = true;
                 CurrentTrack = track;
-                CoverImage = _libraryService.GetAlbumArt(track, 400);
+                CoverImage = _libraryService.GetAlbumArt(track, MediaArtworkSize.FullResolution);
                 CoverUrl = track.CoverUrl;
                 BackdropImage = CoverImage ?? MediaBackdropStyleService.GetFallbackImageSource();
                 IsPlaying = _playbackService.IsPlaying;
@@ -683,6 +713,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                     _playbackService.IsShuffleEnabled,
                     Settings.RepeatEnabled || RepeatMode != RepeatMode.None,
                     _playbackService.RepeatMode);
+                UpdateForegrounds();
                 return;
             }
         }
@@ -701,7 +732,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 HasTrack = true;
                 CoverImage = (await _mediaArtworkService.LoadThumbnailAsync(
                     mediaProps.Thumbnail,
-                    400,
+                    MediaArtworkSize.FullResolution,
                     ct).ConfigureAwait(true)).Image;
                 if (ct.IsCancellationRequested) return;
                 CoverUrl = string.Empty;
@@ -711,8 +742,20 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 var timeline = session.ControlSession.GetTimelineProperties();
                 if (timeline != null)
                 {
-                    TotalTime = timeline.EndTime.ToString(@"mm\:ss");
-                    SeekMaximum = timeline.EndTime.TotalSeconds;
+                    TimeSpan duration = ExternalHomePageModel.CalculateDuration(
+                        timeline.StartTime,
+                        timeline.EndTime,
+                        timeline.MaxSeekTime);
+                    if (duration > TimeSpan.Zero)
+                    {
+                        TotalTime = ExternalHomePageModel.FormatTime(duration, duration);
+                        SeekMaximum = duration.TotalSeconds;
+                    }
+                    else
+                    {
+                        TotalTime = "0:00";
+                        SeekMaximum = 100;
+                    }
                 }
                 else
                 {
@@ -732,6 +775,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                         : props.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List
                             ? RepeatMode.All
                             : RepeatMode.None);
+                UpdateForegrounds();
                 return;
             }
         }
@@ -753,6 +797,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         ActiveLyricIndex = -1;
         UpdatePlaybackVisualState(false, false);
         UpdateShuffleRepeatState(Settings.ShuffleEnabled, false, Settings.RepeatEnabled, RepeatMode.None);
+        UpdateForegrounds();
     }
 
     private void OnTrackChanged(object? sender, EventArgs e) => SyncWithPlayer();

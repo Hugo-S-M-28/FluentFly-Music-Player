@@ -208,9 +208,24 @@ public class ExternalHomePageViewModelTests
         Assert.Null(viewModel.VisualizerSource);
     }
 
+    [Fact]
+    public async Task Lifecycle_StartsAndDisposesPeriodicProgressScheduler()
+    {
+        var scheduler = new FakeUiScheduler();
+        var viewModel = CreateViewModel(new FakeCatalog([]), scheduler: scheduler);
+
+        await viewModel.ActivateCommand.ExecuteAsync(null);
+        Assert.Equal(1, scheduler.PeriodicScheduleCount);
+        Assert.False(scheduler.LastSubscription?.IsDisposed);
+
+        viewModel.Deactivate();
+        Assert.True(scheduler.LastSubscription?.IsDisposed);
+    }
+
     private static ExternalHomePageViewModel CreateViewModel(
         IExternalPlaybackCatalog catalog,
-        FakeAudioVisualizerSource? visualizer = null)
+        FakeAudioVisualizerSource? visualizer = null,
+        IUiScheduler? scheduler = null)
     {
         var player = (NowPlayingViewModel)RuntimeHelpers.GetUninitializedObject(typeof(NowPlayingViewModel));
         return new ExternalHomePageViewModel(
@@ -220,7 +235,8 @@ public class ExternalHomePageViewModelTests
             new ImmediateDispatcher(),
             new FakeSystemShellService(),
             new FakePlaybackPresentationRefresher(),
-            visualizer ?? new FakeAudioVisualizerSource());
+            visualizer ?? new FakeAudioVisualizerSource(),
+            scheduler);
     }
 
     private static ExternalPlaybackSessionInfo CreateSession(string id, bool isSelected = false) =>
@@ -310,6 +326,28 @@ public class ExternalHomePageViewModelTests
         {
             SelectedSessionId = null;
             IsManualSelectionActive = false;
+        }
+    }
+
+    private sealed class FakeUiScheduler : IUiScheduler
+    {
+        public int PeriodicScheduleCount { get; private set; }
+        public FakeSubscription? LastSubscription { get; private set; }
+
+        public IDisposable Schedule(TimeSpan delay, Action callback) => new FakeSubscription();
+
+        public IDisposable SchedulePeriodic(TimeSpan interval, Action callback)
+        {
+            PeriodicScheduleCount++;
+            var subscription = new FakeSubscription();
+            LastSubscription = subscription;
+            return subscription;
+        }
+
+        public sealed class FakeSubscription : IDisposable
+        {
+            public bool IsDisposed { get; private set; }
+            public void Dispose() => IsDisposed = true;
         }
     }
 }

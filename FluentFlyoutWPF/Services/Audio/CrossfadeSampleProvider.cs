@@ -78,17 +78,6 @@ public sealed class CrossfadeSampleProvider : ISampleProvider
         _isCrossfading = true;
     }
 
-    /// <summary>
-    /// Immediately switches source without crossfade (e.g. for track stop or seek).
-    /// </summary>
-    public void SetSourceImmediate(ISampleProvider newSource)
-    {
-        _currentSource = newSource ?? throw new ArgumentNullException(nameof(newSource));
-        _incomingSource = null;
-        _isCrossfading = false;
-        _crossfadeProgressFrames = 0;
-    }
-
     #endregion
 
     #region ISampleProvider Implementation & Dual-Stream Mixing

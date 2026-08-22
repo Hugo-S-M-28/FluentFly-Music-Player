@@ -57,7 +57,8 @@ public sealed class SettingsChangeCoordinator : IDisposable
     [
         nameof(UserSettings.UseAlbumArtAsAccentColor),
         nameof(UserSettings.UseCustomAccentColor),
-        nameof(UserSettings.CustomAccentColorHex)
+        nameof(UserSettings.CustomAccentColorHex),
+        nameof(UserSettings.PlaybackSourceMode)
     ];
 
     #endregion
@@ -70,6 +71,8 @@ public sealed class SettingsChangeCoordinator : IDisposable
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher _dispatcher;
     private readonly IThemeService _themeService;
+    private readonly PlaybackSessionCoordinator? _playbackSessionCoordinator;
+    private readonly TaskbarIntegrationCoordinator? _taskbarCoordinator;
     private readonly Visualizer? _visualizer;
     private CancellationTokenSource? _saveCts;
     private UserSettings? _settings;
@@ -86,6 +89,8 @@ public sealed class SettingsChangeCoordinator : IDisposable
         IMessenger messenger,
         IUiDispatcher dispatcher,
         IThemeService themeService,
+        PlaybackSessionCoordinator? playbackSessionCoordinator = null,
+        TaskbarIntegrationCoordinator? taskbarCoordinator = null,
         Visualizer? visualizer = null)
     {
         _settingsService = settingsService;
@@ -94,6 +99,8 @@ public sealed class SettingsChangeCoordinator : IDisposable
         _messenger = messenger;
         _dispatcher = dispatcher;
         _themeService = themeService;
+        _playbackSessionCoordinator = playbackSessionCoordinator;
+        _taskbarCoordinator = taskbarCoordinator;
         _visualizer = visualizer;
     }
 
@@ -174,7 +181,17 @@ public sealed class SettingsChangeCoordinator : IDisposable
                 {
                     _playbackService.Stop();
                 }
-                _dispatcher.Invoke(_externalMediaService.UpdateStateFromSettings);
+                AccentColorState.Clear();
+                _playbackSessionCoordinator?.ResetSessionTrackingAndClearAccent();
+                _dispatcher.Invoke(() =>
+                {
+                    _externalMediaService.UpdateStateFromSettings();
+                    AccentResourceHelper.RefreshAccentResources(_settings);
+                });
+                _messenger.Send(new UpdateAccentColorMessage());
+                _messenger.Send(new UpdateTaskbarMessage());
+                _taskbarCoordinator?.UpdateTaskbar();
+                _ = _playbackSessionCoordinator?.RefreshMediaStateAsync();
                 break;
 
             case nameof(UserSettings.AppLanguage):

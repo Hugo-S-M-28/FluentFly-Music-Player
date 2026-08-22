@@ -1,4 +1,4 @@
-namespace FluentFlyoutWPF.Services;
+namespace FluentFlyoutWPF.Contracts;
 
 #region Theme Service Contract
 

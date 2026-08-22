@@ -656,7 +656,11 @@
                                         Background="{DynamicResource ControlFillColorDefaultBrush}"
                                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                         BorderThickness="1"
-                                        ClipToBounds="True">
+                                        ClipToBounds="True"
+                                        RenderOptions.BitmapScalingMode="HighQuality"
+                                        RenderOptions.EdgeMode="Aliased"
+                                        SnapsToDevicePixels="True"
+                                        UseLayoutRounding="True">
                                     <Border.CornerRadius>
                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                             <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
@@ -673,10 +677,6 @@
                                                           Opacity="0.48"
                                                           Color="Black"/>
                                     </Border.Effect>
-                                    <Border.CacheMode>
-                                        <BitmapCache EnableClearType="False"
-                                                     SnapsToDevicePixels="False"/>
-                                    </Border.CacheMode>
                                     <Grid>
                                         <behaviors:RoundedClipBehavior.Radius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
@@ -693,7 +693,10 @@
                                                        Opacity="0.12"/>
                                         <Image x:Name="ExternalCoverImage"
                                                Source="{Binding SelectedSession.Artwork}"
-                                               Stretch="UniformToFill">
+                                               Stretch="UniformToFill"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               RenderOptions.EdgeMode="Aliased"
+                                               SnapsToDevicePixels="True">
                                             <behaviors:RoundedClipBehavior.Radius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                     <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"

@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace FluentFlyoutWPF.Helpers;
+namespace FluentFlyoutWPF.Helpers.Utils;
 
 public sealed class LibraryGridLayoutEngine
 {

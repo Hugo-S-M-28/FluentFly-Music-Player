@@ -102,6 +102,9 @@
                    VerticalAlignment="Stretch"
                    RenderTransformOrigin="0.5,0.5"
                    ClipToBounds="False"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   RenderOptions.EdgeMode="Aliased"
+                   SnapsToDevicePixels="True"
                    behaviors:MediaBackdropBehavior.Source="{Binding NowPlaying.BackdropImage}"
                    behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
                    behaviors:MediaBackdropBehavior.Surface="Flyout"/>
@@ -146,7 +149,10 @@
                                 Width="{Binding LayoutState.AlbumArtSize}"
                                 Height="{Binding LayoutState.AlbumArtSize}"
                                 Margin="0"
-                                ClipToBounds="True">
+                                ClipToBounds="True"
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                RenderOptions.EdgeMode="Aliased"
+                                SnapsToDevicePixels="True">
                             <ui:SymbolIcon Name="SongImagePlaceholder"
                                            Symbol="MusicNote220"
                                            FontSize="40"

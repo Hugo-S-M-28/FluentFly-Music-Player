@@ -1,3 +1,4 @@
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.Helpers.Utils;
@@ -24,6 +25,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
     private readonly NextUpCoordinator _nextUpCoordinator;
     private readonly PlaybackTimelineCoordinator _timelineCoordinator;
     private readonly MediaFlyoutCoordinator _mediaFlyoutCoordinator;
+    private readonly PlaybackAccentColorService _accentColorService;
     private IMainWindowHost? _host;
     private MainWindowViewModel? _viewModel;
     private Action<SolidColorBrush?, bool> _applyAccent = static (_, _) => { };
@@ -43,7 +45,8 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         TaskbarIntegrationCoordinator taskbarCoordinator,
         NextUpCoordinator nextUpCoordinator,
         PlaybackTimelineCoordinator timelineCoordinator,
-        MediaFlyoutCoordinator mediaFlyoutCoordinator)
+        MediaFlyoutCoordinator mediaFlyoutCoordinator,
+        PlaybackAccentColorService accentColorService)
     {
         _playbackService = playbackService;
         _externalMediaService = externalMediaService;
@@ -56,6 +59,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _nextUpCoordinator = nextUpCoordinator;
         _timelineCoordinator = timelineCoordinator;
         _mediaFlyoutCoordinator = mediaFlyoutCoordinator;
+        _accentColorService = accentColorService;
     }
 
     #endregion
@@ -70,6 +74,16 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _host = host;
         _viewModel = viewModel;
         _applyAccent = applyAccent;
+    }
+
+    public void ResetSessionTrackingAndClearAccent()
+    {
+        _lastTrackId = string.Empty;
+        _previousMediaProperty = string.Empty;
+        _previousMediaPropertyThumbnail = 0;
+        _viewModel?.SetCurrentArtwork(null);
+        _accentColorService.ClearAccentColor();
+        _applyAccent(null, true);
     }
 
     public void Initialize()
@@ -117,10 +131,20 @@ public sealed class PlaybackSessionCoordinator : IDisposable
                 string trackId = track.FilePath + track.Title;
                 if (!string.Equals(_lastTrackId, trackId, StringComparison.Ordinal))
                 {
-                    BitmapImage? artwork = _libraryService.GetAlbumArt(track, 400);
+                    BitmapImage? artwork = _libraryService.GetAlbumArt(track, MediaArtworkSize.FullResolution);
                     _viewModel.SetCurrentArtwork(artwork);
-                    _viewModel.RefreshDominantAccent();
-                    _applyAccent(_viewModel.GetSavedAccentBrush(), false);
+                    var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
+                        PlaybackSourceKind.Internal,
+                        "InternalPlayer",
+                        track.Title,
+                        track.Artist ?? string.Empty,
+                        null,
+                        artwork).ConfigureAwait(true);
+
+                    if (colorResult.IsCurrent)
+                    {
+                        _applyAccent(colorResult.AccentBrush, true);
+                    }
                     _lastTrackId = trackId;
                 }
 
@@ -128,12 +152,23 @@ public sealed class PlaybackSessionCoordinator : IDisposable
                 _viewModel.ClearMediaIdentity();
                 return;
             }
+
+            _lastTrackId = string.Empty;
+            _viewModel.SetCurrentArtwork(null);
+            _accentColorService.ClearAccentColor();
+            _applyAccent(null, true);
+            _viewModel.MediaSessionSupportsSeekbar = true;
+            _viewModel.ClearMediaIdentity();
+            return;
         }
 
         if (resolved.Kind != PlaybackSourceKind.External || resolved.ExternalSession is null)
         {
             _lastTrackId = string.Empty;
             _viewModel.IsInternalPlayerActive = false;
+            _viewModel.SetCurrentArtwork(null);
+            _accentColorService.ClearAccentColor();
+            _applyAccent(null, true);
             _viewModel.ClearMediaIdentity();
             return;
         }
@@ -142,6 +177,10 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         var songInfo = await TryGetMediaPropertiesAsync(session.ControlSession);
         if (songInfo is null)
         {
+            _lastTrackId = string.Empty;
+            _viewModel.SetCurrentArtwork(null);
+            _accentColorService.ClearAccentColor();
+            _applyAccent(null, true);
             return;
         }
 
@@ -149,10 +188,28 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         string externalTrackId = (songInfo.Title ?? string.Empty) + (songInfo.Artist ?? string.Empty);
         if (!string.Equals(_lastTrackId, externalTrackId, StringComparison.Ordinal))
         {
-            await _mediaArtworkService.LoadThumbnailAsync(
+            var thumbResult = await _mediaArtworkService.LoadThumbnailAsync(
                 songInfo.Thumbnail,
-                400,
-                CancellationToken.None);
+                MediaArtworkSize.FullResolution,
+                CancellationToken.None).ConfigureAwait(true);
+
+            if (thumbResult.Image is BitmapImage bmp)
+            {
+                _viewModel.SetCurrentArtwork(bmp);
+            }
+
+            var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
+                PlaybackSourceKind.External,
+                session.Id,
+                songInfo.Title ?? string.Empty,
+                songInfo.Artist ?? string.Empty,
+                songInfo.Thumbnail,
+                null).ConfigureAwait(true);
+
+            if (colorResult.IsCurrent)
+            {
+                _applyAccent(colorResult.AccentBrush, true);
+            }
             _lastTrackId = externalTrackId;
         }
 
@@ -286,7 +343,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         var selectedPlaybackInfo = selected.ControlSession.GetPlaybackInfo();
         var thumbnail = (await _mediaArtworkService.LoadThumbnailAsync(
             songInfo.Thumbnail,
-            400,
+            MediaArtworkSize.FullResolution,
             CancellationToken.None)).Image;
         _taskbarCoordinator.UpdateTaskbar();
         _nextUpCoordinator.RetryPendingExternal(
@@ -363,7 +420,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _previousMediaPropertyThumbnail = thumbnailHash;
         var thumbnail = (await _mediaArtworkService.LoadThumbnailAsync(
             songInfo.Thumbnail,
-            400,
+            MediaArtworkSize.FullResolution,
             CancellationToken.None)).Image;
         _taskbarCoordinator.UpdateTaskbar();
         PauseOtherSessionsIfNeeded(selected);

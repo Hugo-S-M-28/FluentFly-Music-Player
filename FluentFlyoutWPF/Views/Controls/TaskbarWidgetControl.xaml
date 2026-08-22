@@ -150,7 +150,10 @@
                                     VerticalAlignment="Center"
                                     ClipToBounds="True"
                                     Width="36"
-                                    Height="36">
+                                    Height="36"
+                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                    RenderOptions.EdgeMode="Aliased"
+                                    SnapsToDevicePixels="True">
                                 <Grid>
                                     <ui:SymbolIcon Name="SongImagePlaceholder"
                                                    Symbol="{Binding PlaceholderSymbol}"

@@ -32,7 +32,6 @@
             <utils:BindingProxy x:Key="PageProxy"
                     Data="{Binding}"/>
 
-
             <!-- The queue view is created only while the queue is visible. Its
                  view-model remains alive in PageProxy, preserving queue state. -->
             <DataTemplate x:Key="DeferredPlaylistTemplate">
@@ -50,6 +49,9 @@
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"
                RenderTransformOrigin="0.5,0.5"
+               RenderOptions.BitmapScalingMode="HighQuality"
+               RenderOptions.EdgeMode="Aliased"
+               SnapsToDevicePixels="True"
                behaviors:MediaBackdropBehavior.Source="{Binding Player.BackdropImage}"
                behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
                behaviors:MediaBackdropBehavior.Surface="Home"/>
@@ -318,7 +320,10 @@
                                                         </Border.CornerRadius>
                                                         <Image x:Name="NormalCoverImage"
                                                                Source="{Binding CoverImage}"
-                                                               Stretch="UniformToFill">
+                                                               Stretch="UniformToFill"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                               RenderOptions.EdgeMode="Aliased"
+                                                               SnapsToDevicePixels="True">
                                                             <behaviors:RoundedClipBehavior.Radius>
                                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                                     <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
@@ -421,7 +426,10 @@
                                                                 <Grid Width="180"
                                                                       Height="180">
                                                                     <Image Source="{Binding CoverImage}"
-                                                                           Stretch="UniformToFill">
+                                                                           Stretch="UniformToFill"
+                                                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                                                           RenderOptions.EdgeMode="Aliased"
+                                                                           SnapsToDevicePixels="True">
                                                                         <Image.Clip>
                                                                             <EllipseGeometry Center="90,90"
                                                                                              RadiusX="90"

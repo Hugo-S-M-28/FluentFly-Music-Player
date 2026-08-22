@@ -225,6 +225,17 @@ public sealed class PlaybackAccentColorService
         return new PlaybackAccentColorResult(accentBrush, isReliable && accentBrush != null, requestKey, true);
     }
 
+    public void ClearAccentColor()
+    {
+        lock (_stateLock)
+        {
+            _currentRequestKey = string.Empty;
+        }
+
+        AccentColorState.Clear();
+        _messenger.Send(new UpdateAccentColorMessage());
+    }
+
     #endregion
 }
 

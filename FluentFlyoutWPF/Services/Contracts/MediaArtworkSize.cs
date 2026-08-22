@@ -9,6 +9,9 @@ public static class MediaArtworkSize
 {
     #region Standard Dimension Constants
 
+    /// <summary> Full original native stream resolution without downscaling (0 px). </summary>
+    public const int FullResolution = 0;
+
     /// <summary> Track items in queue and lists (160 px). </summary>
     public const int TrackItem = 160;
 

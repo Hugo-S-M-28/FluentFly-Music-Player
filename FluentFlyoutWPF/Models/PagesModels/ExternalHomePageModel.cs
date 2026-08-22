@@ -220,6 +220,95 @@ public sealed record ExternalHomePageModel(
     }
 
     #endregion
+
+    #region External Playback Calculations
+
+    /// <summary>
+    /// Calcula la posición real interpolada para una sesión multimedia externa teniendo en cuenta
+    /// el tiempo transcurrido desde la última actualización si la sesión está en reproducción activa.
+    /// </summary>
+    public static TimeSpan CalculatePosition(
+        TimeSpan position,
+        TimeSpan startTime,
+        TimeSpan endTime,
+        TimeSpan maxSeekTime,
+        DateTimeOffset lastUpdatedTime,
+        bool isPlaying,
+        DateTimeOffset now)
+    {
+        TimeSpan duration = CalculateDuration(startTime, endTime, maxSeekTime);
+
+        TimeSpan basePosition;
+        if (startTime > TimeSpan.Zero)
+        {
+            basePosition = position > startTime
+                ? position - startTime
+                : TimeSpan.Zero;
+        }
+        else
+        {
+            basePosition = position > TimeSpan.Zero
+                ? position
+                : TimeSpan.Zero;
+        }
+
+        if (isPlaying && lastUpdatedTime > DateTimeOffset.MinValue)
+        {
+            TimeSpan elapsed = now - lastUpdatedTime;
+            if (elapsed > TimeSpan.Zero)
+            {
+                basePosition += elapsed;
+            }
+        }
+
+        if (duration > TimeSpan.Zero && basePosition > duration)
+        {
+            return duration;
+        }
+
+        if (basePosition < TimeSpan.Zero)
+        {
+            return TimeSpan.Zero;
+        }
+
+        return basePosition;
+    }
+
+    /// <summary>
+    /// Calcula la duración total efectiva de una pista o video externo.
+    /// </summary>
+    public static TimeSpan CalculateDuration(
+        TimeSpan startTime,
+        TimeSpan endTime,
+        TimeSpan maxSeekTime)
+    {
+        TimeSpan duration = endTime > startTime
+            ? endTime - startTime
+            : endTime;
+
+        if (duration <= TimeSpan.Zero && maxSeekTime > TimeSpan.Zero)
+        {
+            duration = maxSeekTime;
+        }
+
+        return duration > TimeSpan.Zero ? duration : TimeSpan.Zero;
+    }
+
+    /// <summary>
+    /// Formatea un intervalo de tiempo (hh:mm:ss o mm:ss) adaptándose a la duración total del medio.
+    /// </summary>
+    public static string FormatTime(TimeSpan time, TimeSpan totalDuration)
+    {
+        if (time < TimeSpan.Zero)
+        {
+            time = TimeSpan.Zero;
+        }
+
+        bool showHours = totalDuration.Hours > 0 || totalDuration.Days > 0 || time.Hours > 0 || time.Days > 0;
+        return time.ToString(showHours ? @"hh\:mm\:ss" : @"mm\:ss");
+    }
+
+    #endregion
 }
 
 #endregion

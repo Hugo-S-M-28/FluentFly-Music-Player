@@ -8,13 +8,14 @@ using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.Helpers;
+using IThemeService = FluentFlyoutWPF.Contracts.IThemeService;
 
 namespace FluentFlyoutWPF.Services;
 
 /// <summary>
 /// Manages the application theme settings and applies the selected theme.
 /// </summary>
-internal sealed class ThemeManager : FluentFlyoutWPF.Services.IThemeService, IDisposable
+internal sealed class ThemeManager : IThemeService, IDisposable
 {
     #region Application Theme State & Initialization Lifecycle
 

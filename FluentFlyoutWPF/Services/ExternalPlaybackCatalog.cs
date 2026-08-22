@@ -135,7 +135,7 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                 GlobalSystemMediaTransportControlsSessionPlaybackControls controls = playback.Controls;
                 var artwork = (await _artworkService.LoadThumbnailAsync(
                     media?.Thumbnail,
-                    MediaArtworkSize.AlbumCard,
+                    MediaArtworkSize.FullResolution,
                     cancellationToken).ConfigureAwait(true)).Image;
                 if (cancellationToken.IsCancellationRequested)
                     return result;
@@ -157,12 +157,18 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                     continue;
                 }
 
-                TimeSpan duration = timeline.EndTime > timeline.StartTime
-                    ? timeline.EndTime - timeline.StartTime
-                    : timeline.EndTime;
-                TimeSpan position = timeline.Position > timeline.StartTime
-                    ? timeline.Position - timeline.StartTime
-                    : timeline.Position;
+                TimeSpan duration = ExternalHomePageModel.CalculateDuration(
+                    timeline.StartTime,
+                    timeline.EndTime,
+                    timeline.MaxSeekTime);
+                TimeSpan position = ExternalHomePageModel.CalculatePosition(
+                    timeline.Position,
+                    timeline.StartTime,
+                    timeline.EndTime,
+                    timeline.MaxSeekTime,
+                    timeline.LastUpdatedTime,
+                    isPlaying,
+                    DateTimeOffset.Now);
                 PackageApplicationMetadata? packageMetadata =
                     await PackageDisplayNameResolver
                         .TryResolveMetadataAsync(session.Id)

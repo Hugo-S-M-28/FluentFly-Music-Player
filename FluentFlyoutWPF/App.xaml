@@ -23,7 +23,6 @@
                 <ResourceDictionary Source="Resources/Localization/Dictionary-en-US.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
-            <FontFamily x:Key="SegoeFluentIcons">pack://application:,,,/;component/Fonts/#Segoe Fluent Icons</FontFamily>
             <converters:LayoutFlowDirectionConverter x:Key="LayoutFlowDirectionConverter" />
 
             <!-- override default background colors -->
