@@ -136,6 +136,8 @@ public static class PageBackdropPositionService
             AlignmentX = AlignmentX.Center,
             AlignmentY = AlignmentY.Center
         };
+        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
+        RenderOptions.SetEdgeMode(brush, EdgeMode.Unspecified);
         brush.Freeze();
         return brush;
     }

@@ -698,7 +698,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 Artist = track.FullArtistDisplay;
                 HasTrack = true;
                 CurrentTrack = track;
-                CoverImage = _libraryService.GetAlbumArt(track, MediaArtworkSize.FullResolution);
+                CoverImage = _libraryService.GetAlbumArt(track, FluentFlyoutWPF.Contracts.MediaArtworkSize.MainCover);
                 CoverUrl = track.CoverUrl;
                 BackdropImage = CoverImage ?? MediaBackdropStyleService.GetFallbackImageSource();
                 IsPlaying = _playbackService.IsPlaying;
@@ -732,7 +732,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 HasTrack = true;
                 CoverImage = (await _mediaArtworkService.LoadThumbnailAsync(
                     mediaProps.Thumbnail,
-                    MediaArtworkSize.FullResolution,
+                    400,
                     ct).ConfigureAwait(true)).Image;
                 if (ct.IsCancellationRequested) return;
                 CoverUrl = string.Empty;

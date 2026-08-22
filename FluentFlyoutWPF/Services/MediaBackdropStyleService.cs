@@ -498,6 +498,8 @@ public static class MediaBackdropStyleService
             AlignmentX = AlignmentX.Center,
             AlignmentY = AlignmentY.Center
         };
+        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
+        RenderOptions.SetEdgeMode(brush, EdgeMode.Unspecified);
         brush.Freeze();
         return brush;
     }
@@ -1391,6 +1393,9 @@ public static class MediaBackdropStyleService
 
     private static ImageSource RenderVisual(DrawingVisual drawingVisual, int width, int height)
     {
+        RenderOptions.SetBitmapScalingMode(drawingVisual, BitmapScalingMode.HighQuality);
+        RenderOptions.SetEdgeMode(drawingVisual, EdgeMode.Unspecified);
+        RenderOptions.SetClearTypeHint(drawingVisual, ClearTypeHint.Enabled);
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(drawingVisual);
         bitmap.Freeze();

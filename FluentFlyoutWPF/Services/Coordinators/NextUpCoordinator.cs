@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Services;
@@ -90,7 +89,7 @@ public sealed class NextUpCoordinator : IDisposable
             return;
         }
 
-        var thumbnail = _libraryService.GetAlbumArt(upcomingTrack, MediaArtworkSize.FullResolution);
+        var thumbnail = _libraryService.GetAlbumArt(upcomingTrack, 400);
 
         string key = BuildKey("Internal", "Internal", upcomingTrack.Title, upcomingTrack.Artist, upcomingTrack.FilePath);
 

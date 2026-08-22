@@ -1,4 +1,3 @@
-using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.Helpers.Utils;
@@ -131,7 +130,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
                 string trackId = track.FilePath + track.Title;
                 if (!string.Equals(_lastTrackId, trackId, StringComparison.Ordinal))
                 {
-                    BitmapImage? artwork = _libraryService.GetAlbumArt(track, MediaArtworkSize.FullResolution);
+                    BitmapImage? artwork = _libraryService.GetAlbumArt(track, MediaArtworkSize.MainCover);
                     _viewModel.SetCurrentArtwork(artwork);
                     var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
                         PlaybackSourceKind.Internal,
@@ -190,7 +189,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         {
             var thumbResult = await _mediaArtworkService.LoadThumbnailAsync(
                 songInfo.Thumbnail,
-                MediaArtworkSize.FullResolution,
+                400,
                 CancellationToken.None).ConfigureAwait(true);
 
             if (thumbResult.Image is BitmapImage bmp)
@@ -343,7 +342,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         var selectedPlaybackInfo = selected.ControlSession.GetPlaybackInfo();
         var thumbnail = (await _mediaArtworkService.LoadThumbnailAsync(
             songInfo.Thumbnail,
-            MediaArtworkSize.FullResolution,
+            400,
             CancellationToken.None)).Image;
         _taskbarCoordinator.UpdateTaskbar();
         _nextUpCoordinator.RetryPendingExternal(
@@ -420,7 +419,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _previousMediaPropertyThumbnail = thumbnailHash;
         var thumbnail = (await _mediaArtworkService.LoadThumbnailAsync(
             songInfo.Thumbnail,
-            MediaArtworkSize.FullResolution,
+            400,
             CancellationToken.None)).Image;
         _taskbarCoordinator.UpdateTaskbar();
         PauseOtherSessionsIfNeeded(selected);

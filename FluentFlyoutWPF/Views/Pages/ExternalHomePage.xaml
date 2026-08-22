@@ -101,6 +101,10 @@
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"
                RenderTransformOrigin="0.5,0.5"
+               RenderOptions.BitmapScalingMode="HighQuality"
+               RenderOptions.EdgeMode="Unspecified"
+               SnapsToDevicePixels="True"
+               UseLayoutRounding="True"
                behaviors:MediaBackdropBehavior.Source="{Binding SelectedSession.Artwork}"
                behaviors:MediaBackdropBehavior.Preset="{Binding Player.Settings.MediaFlyoutBackgroundBlur}"
                behaviors:MediaBackdropBehavior.Surface="Home"/>
@@ -406,7 +410,9 @@
                                                                        Opacity="0.4"/>
                                                         <Image Source="{Binding ApplicationIcon}"
                                                                Margin="5"
-                                                               Stretch="Uniform"/>
+                                                               Stretch="Uniform"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                               SnapsToDevicePixels="True"/>
                                                     </Grid>
                                                 </Border>
                                                 <StackPanel Grid.Column="1"
@@ -658,7 +664,6 @@
                                         BorderThickness="1"
                                         ClipToBounds="True"
                                         RenderOptions.BitmapScalingMode="HighQuality"
-                                        RenderOptions.EdgeMode="Aliased"
                                         SnapsToDevicePixels="True"
                                         UseLayoutRounding="True">
                                     <Border.CornerRadius>
@@ -677,7 +682,7 @@
                                                           Opacity="0.48"
                                                           Color="Black"/>
                                     </Border.Effect>
-                                    <Grid>
+                                    <Grid ClipToBounds="True">
                                         <behaviors:RoundedClipBehavior.Radius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                 <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
@@ -694,9 +699,12 @@
                                         <Image x:Name="ExternalCoverImage"
                                                Source="{Binding SelectedSession.Artwork}"
                                                Stretch="UniformToFill"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
                                                RenderOptions.BitmapScalingMode="HighQuality"
-                                               RenderOptions.EdgeMode="Aliased"
-                                               SnapsToDevicePixels="True">
+                                               RenderOptions.EdgeMode="Unspecified"
+                                               SnapsToDevicePixels="True"
+                                               UseLayoutRounding="True">
                                             <behaviors:RoundedClipBehavior.Radius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                     <Binding Path="DataContext.Player.Settings.LibraryItemCornerRadius"
@@ -744,7 +752,9 @@
                                                                    Opacity="0.45"/>
                                                     <Image Source="{Binding SelectedSession.ApplicationIcon}"
                                                            Margin="2"
-                                                           Stretch="Uniform"/>
+                                                           Stretch="Uniform"
+                                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                                           SnapsToDevicePixels="True"/>
                                                 </Grid>
                                             </Border>
                                             <TextBlock Text="{Binding SelectedSession.ApplicationName}"

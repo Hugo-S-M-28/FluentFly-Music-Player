@@ -50,8 +50,9 @@
                VerticalAlignment="Stretch"
                RenderTransformOrigin="0.5,0.5"
                RenderOptions.BitmapScalingMode="HighQuality"
-               RenderOptions.EdgeMode="Aliased"
+               RenderOptions.EdgeMode="Unspecified"
                SnapsToDevicePixels="True"
+               UseLayoutRounding="True"
                behaviors:MediaBackdropBehavior.Source="{Binding Player.BackdropImage}"
                behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
                behaviors:MediaBackdropBehavior.Surface="Home"/>
@@ -322,8 +323,9 @@
                                                                Source="{Binding CoverImage}"
                                                                Stretch="UniformToFill"
                                                                RenderOptions.BitmapScalingMode="HighQuality"
-                                                               RenderOptions.EdgeMode="Aliased"
-                                                               SnapsToDevicePixels="True">
+                                                               RenderOptions.EdgeMode="Unspecified"
+                                                               SnapsToDevicePixels="True"
+                                                               UseLayoutRounding="True">
                                                             <behaviors:RoundedClipBehavior.Radius>
                                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
                                                                     <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
@@ -428,8 +430,9 @@
                                                                     <Image Source="{Binding CoverImage}"
                                                                            Stretch="UniformToFill"
                                                                            RenderOptions.BitmapScalingMode="HighQuality"
-                                                                           RenderOptions.EdgeMode="Aliased"
-                                                                           SnapsToDevicePixels="True">
+                                                                           RenderOptions.EdgeMode="Unspecified"
+                                                                           SnapsToDevicePixels="True"
+                                                                           UseLayoutRounding="True">
                                                                         <Image.Clip>
                                                                             <EllipseGeometry Center="90,90"
                                                                                              RadiusX="90"

@@ -135,7 +135,7 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                 GlobalSystemMediaTransportControlsSessionPlaybackControls controls = playback.Controls;
                 var artwork = (await _artworkService.LoadThumbnailAsync(
                     media?.Thumbnail,
-                    MediaArtworkSize.FullResolution,
+                    MediaArtworkSize.MainCover,
                     cancellationToken).ConfigureAwait(true)).Image;
                 if (cancellationToken.IsCancellationRequested)
                     return result;
