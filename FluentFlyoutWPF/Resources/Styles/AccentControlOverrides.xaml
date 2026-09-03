@@ -198,4 +198,22 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!--
+        Prevenir System.Windows.Data Error 4 (FindAncestor ItemsControl) en ListViewItem / ListBoxItem
+        fijando alineaciones estáticas en lugar de enlaces relativos hacia el ItemsControl padre.
+    -->
+    <Style TargetType="{x:Type ListViewItem}">
+        <Setter Property="HorizontalContentAlignment"
+                Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment"
+                Value="Center"/>
+    </Style>
+
+    <Style TargetType="{x:Type ListBoxItem}">
+        <Setter Property="HorizontalContentAlignment"
+                Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment"
+                Value="Center"/>
+    </Style>
 </ResourceDictionary>

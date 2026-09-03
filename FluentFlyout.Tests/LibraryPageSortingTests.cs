@@ -136,4 +136,59 @@ public class LibraryPageSortingTests
             expectedGroup,
             LibraryPageModel.GetAlphabetGroupName(value));
     }
+
+    [Theory]
+    [InlineData("Arcane", "Mike Shinoda; Emily Armstrong", "Arcane (feat. Mike Shinoda; Emily Armstrong)")]
+    [InlineData("Arcane", "", "Arcane")]
+    [InlineData("Arcane", null, "Arcane")]
+    [InlineData("", "Mike Shinoda; Emily Armstrong", "Mike Shinoda; Emily Armstrong")]
+    [InlineData("Unknown Artist", "Mike Shinoda", "Mike Shinoda")]
+    [InlineData("Unknown Artist", "", "Unknown Artist")]
+    public void TrackModel_FullArtistDisplay_FormatsCorrectly(
+        string? artist,
+        string? collaborators,
+        string expected)
+    {
+        var track = new TrackModel
+        {
+            Artist = artist ?? string.Empty,
+            Collaborators = collaborators ?? string.Empty
+        };
+
+        Assert.Equal(expected, track.FullArtistDisplay);
+    }
+
+    [Fact]
+    public void TrackModel_GetAllArtists_ExtractsAllUniquePerformers()
+    {
+        var track = new TrackModel
+        {
+            Artist = "Arcane",
+            Collaborators = "Mike Shinoda; Emily Armstrong; Arcane"
+        };
+
+        var artists = track.GetAllArtists().ToArray();
+
+        Assert.Equal(3, artists.Length);
+        Assert.Contains("Arcane", artists);
+        Assert.Contains("Mike Shinoda", artists);
+        Assert.Contains("Emily Armstrong", artists);
+    }
+
+    [Fact]
+    public void TrackModel_SearchIndex_IncludesCollaborators()
+    {
+        var track = new TrackModel
+        {
+            Title = "Heavy Is The Crown",
+            Artist = "Arcane",
+            Collaborators = "Mike Shinoda; Emily Armstrong",
+            Album = "Arcane Season 2"
+        };
+
+        Assert.Contains("mike shinoda", track.SearchIndex);
+        Assert.Contains("emily armstrong", track.SearchIndex);
+        Assert.Contains("arcane", track.SearchIndex);
+        Assert.Contains("heavy is the crown", track.SearchIndex);
+    }
 }

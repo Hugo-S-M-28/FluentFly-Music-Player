@@ -123,7 +123,10 @@ public class LibraryService : ILibraryService, IDisposable
                 return;
             }
 
-            var folderList = folders.ToList();
+            var hiddenFolders = _settingsService.Current.HiddenMusicLibraryFolders;
+            var folderList = (hiddenFolders != null && hiddenFolders.Count > 0)
+                ? folders.Where(f => !hiddenFolders.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList()
+                : folders.ToList();
             var tracksToUpsert = new List<TrackModel>();
             var normalizedExclusions = GetNormalizedExclusions();
 
@@ -172,6 +175,7 @@ public class LibraryService : ILibraryService, IDisposable
         {
             _isScanning = false;
             _scanSemaphore.Release();
+            _ = MemoryManagementService.OptimizeMemoryAsync();
         }
     }
 
@@ -247,7 +251,12 @@ public class LibraryService : ILibraryService, IDisposable
         var folders = _settingsService.Current.MusicLibraryFolders;
         if (folders == null) return;
 
-        foreach (var folder in folders)
+        var hiddenFolders = _settingsService.Current.HiddenMusicLibraryFolders;
+        var activeFolders = (hiddenFolders != null && hiddenFolders.Count > 0)
+            ? folders.Where(f => !hiddenFolders.Contains(f, StringComparer.OrdinalIgnoreCase))
+            : folders;
+
+        foreach (var folder in activeFolders)
         {
             if (!EnvironmentPathResolver.TryResolve(folder, out string resolvedFolder) ||
                 !Directory.Exists(resolvedFolder))
@@ -485,8 +494,25 @@ public class LibraryService : ILibraryService, IDisposable
             var duration = file.Properties?.Duration ?? TimeSpan.Zero;
             var title = file.Tag?.Title ?? Path.GetFileNameWithoutExtension(filePath);
             var performers = file.Tag?.Performers ?? Array.Empty<string>();
-            var artist = performers.Length > 0 ? performers[0] : (file.Tag?.FirstAlbumArtist ?? "Unknown Artist");
-            var collaborators = performers.Length > 1 ? string.Join("; ", performers.Skip(1)) : string.Empty;
+            string artist;
+            string collaborators;
+
+            if (performers.Length > 1)
+            {
+                artist = performers[0].Trim();
+                collaborators = string.Join("; ", performers.Skip(1).Select(p => p.Trim()).Where(p => !string.IsNullOrEmpty(p)));
+            }
+            else if (performers.Length == 1 && performers[0].Contains(';'))
+            {
+                var split = performers[0].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                artist = split.Length > 0 ? split[0] : (file.Tag?.FirstAlbumArtist ?? "Unknown Artist");
+                collaborators = split.Length > 1 ? string.Join("; ", split.Skip(1)) : string.Empty;
+            }
+            else
+            {
+                artist = performers.Length > 0 ? performers[0].Trim() : (file.Tag?.FirstAlbumArtist ?? "Unknown Artist");
+                collaborators = string.Empty;
+            }
 
             var album = file.Tag?.Album ?? "Unknown Album";
             var trackNumber = (int)(file.Tag?.Track ?? 0);
@@ -728,6 +754,41 @@ public class LibraryService : ILibraryService, IDisposable
         }
     }
 
+    public async Task<bool> RemoveTrackAsync(TrackModel track)
+    {
+        if (track == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                await dispatcher.InvokeAsync(() =>
+                {
+                    Tracks.Remove(track);
+                    _trackIndex.Remove(track.FilePath);
+                });
+            }
+            else
+            {
+                Tracks.Remove(track);
+                _trackIndex.Remove(track.FilePath);
+            }
+
+            ScheduleLibrarySave();
+            ScheduleDerivedCollectionsRefresh();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to remove track {FilePath} from library", track.FilePath);
+            return false;
+        }
+    }
+
     private bool NeedsMetadataRefresh(string filePath)
     {
         if (!_trackIndex.TryGetValue(filePath, out var existingTrack))
@@ -755,11 +816,15 @@ public class LibraryService : ILibraryService, IDisposable
         {
             try
             {
+                int effectiveDecodeWidth = decodeWidth <= 0
+                    ? MediaArtworkSize.MainCover
+                    : Math.Clamp(decodeWidth, 1, MediaArtworkSize.MainCover);
+
                 var bitmap = new BitmapImage();
                 bitmap.BeginInit();
                 bitmap.UriSource = new Uri(track.AlbumArtPath, UriKind.Absolute);
                 bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                if (decodeWidth > 0) bitmap.DecodePixelWidth = decodeWidth;
+                bitmap.DecodePixelWidth = effectiveDecodeWidth;
                 bitmap.EndInit();
                 bitmap.Freeze();
                 return bitmap;
@@ -829,13 +894,27 @@ public class LibraryService : ILibraryService, IDisposable
                 tempAlbums.Add(album);
             }
 
-            var artistGroups = trackSnapshot.GroupBy(t => t.Artist);
-            foreach (var group in artistGroups)
+            var artistTrackMap = new Dictionary<string, List<TrackModel>>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var track in trackSnapshot)
             {
-                var artistTracks = group.ToList();
+                foreach (var artistName in track.GetAllArtists())
+                {
+                    if (!artistTrackMap.TryGetValue(artistName, out var list))
+                    {
+                        list = new List<TrackModel>();
+                        artistTrackMap[artistName] = list;
+                    }
+                    list.Add(track);
+                }
+            }
+
+            foreach (var kvp in artistTrackMap)
+            {
+                var artistTracks = kvp.Value;
                 var artist = new LibraryArtist
                 {
-                    Name = group.Key,
+                    Name = kvp.Key,
                     Songs = artistTracks,
                     HasLyrics = artistTracks.Any(t => t.HasLyrics)
                 };
@@ -1043,9 +1122,15 @@ public class LibraryService : ILibraryService, IDisposable
         var folders = _settingsService.Current.MusicLibraryFolders;
         if (folders == null || folders.Count == 0) return new List<string>();
 
+        var hiddenFolders = _settingsService.Current.HiddenMusicLibraryFolders;
         var list = new List<string>();
         foreach (var folder in folders)
         {
+            if (hiddenFolders != null && hiddenFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             if (EnvironmentPathResolver.TryResolve(folder, out string resolvedPath))
             {
                 list.Add(resolvedPath.Replace('\\', '/'));

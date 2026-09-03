@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">調整亞克力 (Acrylic) 浮窗的透明度效果 (預設：175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">亞克力模糊透明度</system:String>
     <system:String x:Key="AcrylicWindowDescription">對浮窗應用透明亞克力模糊效果 (關閉則返回雲母效果)</system:String>
@@ -346,6 +346,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">監視的資料夾</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">排除項目</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">刪除資料夾</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">隱藏資料夾</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">顯示資料夾</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">刪除排除項目</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">背景視覺樣式</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">選擇如何處理目前的媒體封面（或備用漸層），以產生 MainWindow、HomePage、ExternalHomePage 和 TaskbarWindow 的標準視覺背景。</system:String>
@@ -459,4 +461,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">無限制</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">無縫播放</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">預先載入並順暢銜接連續曲目，消除歌曲之間的靜音和停頓</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">音訊輸出驅動程式</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">選取與音訊硬體及 DAC 的通訊模式</system:String>
+    <system:String x:Key="AudioDriverWaveOut">標準 (WaveOut - 最大相容性)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI 共用 (低延遲)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI 獨佔 (Bit-Perfect 發燒級)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">啟用後，Windows 會對實際的彈出視窗容器套用 Acrylic，並將其透明度與選取的視覺背景樣式融合。不透明度控制 Acrylic 圖層的強度。停用後，容器會恢復為 Mica；HomePage、ExternalHomePage 和 TaskbarWindow 會保留並重新整理標準視覺背景。</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">安全刪除</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">安全刪除</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">確定要將「{0}」及其關聯的歌詞檔案 (.lrc) 移至資源回收筒嗎？</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">無法將檔案移至資源回收筒: {0}</system:String>
 </ResourceDictionary>

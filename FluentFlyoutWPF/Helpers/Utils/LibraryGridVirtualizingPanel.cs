@@ -93,31 +93,46 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
         double availableWidth = double.IsFinite(availableSize.Width)
             ? Math.Max(CellWidth, availableSize.Width)
             : CellWidth;
-        double availableHeight = double.IsFinite(availableSize.Height)
-            ? Math.Max(0, availableSize.Height)
-            : CellHeight;
+
+        double viewportHeight;
+        if (double.IsFinite(availableSize.Height))
+        {
+            viewportHeight = Math.Max(0, availableSize.Height);
+        }
+        else if (ScrollOwner != null && ScrollOwner.RenderSize.Height > 0)
+        {
+            viewportHeight = ScrollOwner.RenderSize.Height;
+        }
+        else if (ScrollOwner != null && ScrollOwner.ActualHeight > 0)
+        {
+            viewportHeight = ScrollOwner.ActualHeight;
+        }
+        else
+        {
+            viewportHeight = Math.Max(CellHeight * 4, 800d);
+        }
 
         Size extentSize = _layoutEngine.CalculateLayout(
             itemsOwner,
             availableWidth,
-            availableHeight,
+            viewportHeight,
             CellWidth,
             CellHeight,
             HeaderHeight,
             FullWidthMemberPath,
             _itemBounds);
 
-        UpdateScrollInfo(extentSize, new Size(availableWidth, availableHeight));
+        UpdateScrollInfo(extentSize, new Size(availableWidth, viewportHeight));
 
         if (itemCount == 0)
         {
             CleanUpItems(0, -1);
-            return availableSize;
+            return CalculateDesiredSize(availableSize, extentSize, viewportHeight);
         }
 
         double cacheHeight = CacheRows * CellHeight;
         double minVisibleY = Math.Max(0, _offset.Y - cacheHeight);
-        double maxVisibleY = _offset.Y + availableHeight + cacheHeight;
+        double maxVisibleY = _offset.Y + viewportHeight + cacheHeight;
 
         int firstIndex = -1;
         int lastIndex = -1;
@@ -142,14 +157,18 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
         if (firstIndex < 0 || lastIndex < firstIndex)
         {
             CleanUpItems(0, -1);
-            return availableSize;
+            return CalculateDesiredSize(availableSize, extentSize, viewportHeight);
         }
 
         IItemContainerGenerator? generator = ResolveGenerator();
         if (generator is null)
         {
-            return availableSize;
+            return CalculateDesiredSize(availableSize, extentSize, viewportHeight);
         }
+
+        // Limpiar elementos fuera de rango antes de generar para poblar el pool de reciclaje
+        CleanUpItems(firstIndex, lastIndex);
+
         GeneratorPosition startPosition = generator.GeneratorPositionFromIndex(firstIndex);
         int childIndex = startPosition.Offset == 0 ? startPosition.Index : startPosition.Index + 1;
 
@@ -176,6 +195,35 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
 
                     generator.PrepareItemContainer(child);
                 }
+                else
+                {
+                    int existingIndex = InternalChildren.IndexOf(child);
+                    if (existingIndex < 0)
+                    {
+                        if (childIndex >= InternalChildren.Count)
+                        {
+                            AddInternalChild(child);
+                        }
+                        else
+                        {
+                            InsertInternalChild(childIndex, child);
+                        }
+
+                        generator.PrepareItemContainer(child);
+                    }
+                    else if (existingIndex != childIndex)
+                    {
+                        RemoveInternalChildRange(existingIndex, 1);
+                        if (childIndex >= InternalChildren.Count)
+                        {
+                            AddInternalChild(child);
+                        }
+                        else
+                        {
+                            InsertInternalChild(childIndex, child);
+                        }
+                    }
+                }
 
                 Rect bounds = _itemBounds[itemIndex];
                 child.Measure(new Size(bounds.Width, bounds.Height));
@@ -183,7 +231,32 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
         }
 
         CleanUpItems(firstIndex, lastIndex);
-        return availableSize;
+        return CalculateDesiredSize(availableSize, extentSize, viewportHeight);
+    }
+
+    private Size CalculateDesiredSize(Size availableSize, Size extentSize, double viewportHeight)
+    {
+        double width = double.IsFinite(availableSize.Width)
+            ? Math.Max(0, availableSize.Width)
+            : Math.Max(CellWidth, extentSize.Width);
+
+        double height;
+        if (double.IsFinite(availableSize.Height))
+        {
+            height = Math.Max(0, availableSize.Height);
+        }
+        else if (ScrollOwner != null)
+        {
+            height = Math.Min(viewportHeight, extentSize.Height);
+        }
+        else
+        {
+            height = Math.Max(0, extentSize.Height);
+        }
+
+        return new Size(
+            double.IsFinite(width) ? Math.Max(0, width) : CellWidth,
+            double.IsFinite(height) ? Math.Max(0, height) : CellHeight);
     }
 
     #endregion
@@ -215,7 +288,11 @@ public sealed class LibraryGridVirtualizingPanel : VirtualizingPanel, IScrollInf
             }
         }
 
-        return finalSize;
+        double width = double.IsFinite(finalSize.Width) ? Math.Max(0, finalSize.Width) : _extent.Width;
+        double height = double.IsFinite(finalSize.Height) ? Math.Max(0, finalSize.Height) : _extent.Height;
+        return new Size(
+            double.IsFinite(width) ? Math.Max(0, width) : 0,
+            double.IsFinite(height) ? Math.Max(0, height) : 0);
     }
 
     #endregion

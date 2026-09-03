@@ -1,3 +1,4 @@
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
 using System;
@@ -188,12 +189,23 @@ public sealed class PlaybackTimelineCoordinator : IDisposable
         var controlSession =
             resolved.ExternalSession.ControlSession;
 
+        if (controlSession is null)
+        {
+            return;
+        }
+
         var timeline =
-            controlSession.GetTimelineProperties();
+            controlSession.SafeGetTimelineProperties();
+
+        if (timeline is null)
+        {
+            return;
+        }
 
         var position = timeline.Position;
 
-        if (controlSession.GetPlaybackInfo().PlaybackStatus ==
+        var playbackInfo = controlSession.SafeGetPlaybackInfo();
+        if (playbackInfo?.PlaybackStatus ==
             GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
         {
             position +=

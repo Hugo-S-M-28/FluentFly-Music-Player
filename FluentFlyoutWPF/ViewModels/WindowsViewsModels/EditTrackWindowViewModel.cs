@@ -131,7 +131,7 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
         TrackNumber = track.TrackNumber > 0 ? track.TrackNumber.ToString() : string.Empty;
 
         HeaderTitle = EditTrackWindowModel.FormatHeaderTitle(Title, LocalizationManager.GetString("Edit_Untitled"));
-        HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(Artist, LocalizationManager.GetString("Edit_UnknownArtist"));
+        HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(Artist, Collaborators, LocalizationManager.GetString("Edit_UnknownArtist"));
         HeaderFileInfo = Path.GetFileName(track.FilePath) ?? string.Empty;
         HeaderDuration = track.Duration.ToString(@"m\:ss");
 
@@ -232,7 +232,12 @@ public partial class EditTrackWindowViewModel : ObservableObject, IDisposable
 
     partial void OnArtistChanged(string value)
     {
-        HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(value, LocalizationManager.GetString("Edit_UnknownArtist"));
+        HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(value, Collaborators, LocalizationManager.GetString("Edit_UnknownArtist"));
+    }
+
+    partial void OnCollaboratorsChanged(string value)
+    {
+        HeaderArtist = EditTrackWindowModel.FormatHeaderArtist(Artist, value, LocalizationManager.GetString("Edit_UnknownArtist"));
     }
 
     partial void OnAlbumArtImageChanged(ImageSource? value)

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
+using FluentFlyoutWPF.Helpers.Utils;
 using FluentFlyoutWPF.Models.Messages;
 using Windows.Media.Control;
 using WindowsMediaController;
@@ -197,7 +198,7 @@ public class ExternalMediaService : IExternalMediaService
 
         foreach (MediaSession session in candidates)
         {
-            var playbackInfo = session.ControlSession.GetPlaybackInfo();
+            var playbackInfo = session.ControlSession.SafeGetPlaybackInfo();
             bool isFocused = focusedSession != null && string.Equals(session.Id, focusedSession.Id, StringComparison.OrdinalIgnoreCase);
             int score = CalculateSessionScore(
                 session.Id,
@@ -337,7 +338,7 @@ public class ExternalMediaService : IExternalMediaService
 
         try
         {
-            return session.ControlSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            return session.ControlSession.SafeGetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
         }
         catch (Exception ex)
         {
@@ -356,8 +357,8 @@ public class ExternalMediaService : IExternalMediaService
         var tasks = MediaManager.CurrentMediaSessions.Values
             .Where(session => session.Id != currentMediaSession.Id &&
                               !IsInternalSession(session) &&
-                              session.ControlSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-            .Select(session => session.ControlSession.TryPauseAsync().AsTask());
+                              session.ControlSession.SafeGetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            .Select(session => session.ControlSession.SafeTryPauseAsync());
 
         await Task.WhenAll(tasks);
     }

@@ -157,6 +157,8 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
         _activePresetName = _settingsService.Current.ActiveEqPresetName;
         _playbackSpeed = Math.Clamp(_settingsService.Current.PlaybackSpeed, 0.25f, 3.0f);
         _pitchSemitones = Math.Clamp(_settingsService.Current.PlaybackPitchSemitones, -12.0f, 12.0f);
+        _preampMode = _settingsService.Current.EqualizerPreampMode == 0 ? PreampMode.Auto : PreampMode.Manual;
+        _manualPreampDb = Math.Clamp(_settingsService.Current.EqualizerManualPreampDb, -12.0f, 12.0f);
     }
 
     private void InitDebounceTimer()
@@ -244,8 +246,11 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
             if (_preampMode != value)
             {
                 _preampMode = value;
+                _settingsService.Current.EqualizerPreampMode = (int)value;
                 UpdateSnapshot();
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PreampMode)));
+                _debounceTimer?.Stop();
+                _debounceTimer?.Start();
             }
         }
     }
@@ -262,8 +267,11 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
             if (Math.Abs(_manualPreampDb - clamped) > 0.01f)
             {
                 _manualPreampDb = clamped;
+                _settingsService.Current.EqualizerManualPreampDb = clamped;
                 UpdateSnapshot();
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ManualPreampDb)));
+                _debounceTimer?.Stop();
+                _debounceTimer?.Start();
             }
         }
     }
@@ -437,6 +445,8 @@ public sealed class AudioEffectsService : INotifyPropertyChanged, IDisposable
 
         _settingsService.Current.ActiveEqPresetName = ActivePresetName;
         _settingsService.Current.EqualizerEnabled = IsEnabled;
+        _settingsService.Current.EqualizerPreampMode = (int)_preampMode;
+        _settingsService.Current.EqualizerManualPreampDb = _manualPreampDb;
         _settingsService.Save();
     }
 

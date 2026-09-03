@@ -32,8 +32,35 @@ public sealed record EditTrackWindowModel
 
     public static string FormatHeaderArtist(
         string? artist,
+        string? collaborators,
+        string fallbackUnknownArtist)
+    {
+        bool hasCollaborators = !string.IsNullOrWhiteSpace(collaborators);
+        bool hasArtist = !string.IsNullOrWhiteSpace(artist) &&
+                         !string.Equals(artist, fallbackUnknownArtist, StringComparison.OrdinalIgnoreCase);
+
+        if (hasCollaborators && hasArtist)
+        {
+            return $"{artist} (feat. {collaborators})";
+        }
+
+        if (hasCollaborators)
+        {
+            return collaborators!;
+        }
+
+        if (hasArtist)
+        {
+            return artist!;
+        }
+
+        return fallbackUnknownArtist;
+    }
+
+    public static string FormatHeaderArtist(
+        string? artist,
         string fallbackUnknownArtist) =>
-        string.IsNullOrWhiteSpace(artist) ? fallbackUnknownArtist : artist;
+        FormatHeaderArtist(artist, null, fallbackUnknownArtist);
 
     #endregion
 

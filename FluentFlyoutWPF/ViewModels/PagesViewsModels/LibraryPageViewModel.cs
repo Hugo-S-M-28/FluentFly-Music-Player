@@ -12,6 +12,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Data;
@@ -21,6 +22,8 @@ namespace FluentFlyoutWPF.ViewModels.PagesViewsModels;
 public partial class LibraryPageViewModel : ObservableObject, IDisposable
 {
     #region Dependencies, State & Lifetime
+
+    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
     private static readonly IValueConverter AlphabetGroupConverter =
         new AlphabetGroupNameConverter();
@@ -889,6 +892,63 @@ public partial class LibraryPageViewModel : ObservableObject, IDisposable
         {
             _systemShellService.RevealInFileExplorer(
                 track.FilePath);
+        }
+    }
+
+    [RelayCommand]
+    public async Task SafeDeleteTrackAsync(TrackModel? track)
+    {
+        if (track == null || string.IsNullOrWhiteSpace(track.FilePath))
+        {
+            return;
+        }
+
+        string title = LocalizationManager.GetString("Lib_SafeDelete_Title");
+        string format = LocalizationManager.GetString("Lib_SafeDelete_Confirm");
+        string trackDisplay = !string.IsNullOrWhiteSpace(track.Title)
+            ? track.Title
+            : Path.GetFileName(track.FilePath);
+        string confirmMessage = string.Format(format, trackDisplay);
+
+        bool confirmed = await _dialogService.ShowConfirmAsync(title, confirmMessage);
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_playbackService.CurrentTrack?.FilePath == track.FilePath)
+            {
+                _playbackService.Stop();
+                await Task.Delay(50);
+            }
+
+            _playbackService.RemoveFromQueue(track);
+
+            bool audioRecycled = _systemShellService.SendToRecycleBin(track.FilePath);
+            if (!audioRecycled && File.Exists(track.FilePath))
+            {
+                string errorFormat = LocalizationManager.GetString("Lib_SafeDelete_Error");
+                string errorMsg = string.Format(errorFormat, Path.GetFileName(track.FilePath));
+                await _dialogService.ShowErrorAsync(title, errorMsg);
+                return;
+            }
+
+            string lrcPath = Path.ChangeExtension(track.FilePath, ".lrc");
+            if (File.Exists(lrcPath))
+            {
+                _systemShellService.SendToRecycleBin(lrcPath);
+            }
+
+            await _libraryService.RemoveTrackAsync(track);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to safely delete track: {FilePath}", track.FilePath);
+            await _dialogService.ShowErrorAsync(
+                title,
+                $"{title}: {ex.Message}");
         }
     }
 

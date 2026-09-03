@@ -2,6 +2,7 @@ using FluentFlyoutWPF.Helpers;
 using FluentFlyoutWPF.Models.WindowsModels;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
+using FluentFlyoutWPF.Services.Audio;
 using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
 using Wpf.Ui.Controls;
@@ -107,6 +108,48 @@ public class AudioEffectsServiceTests
     public void GainLabel_FormatsZeroAndSignsCorrectly(double gain, string expected)
     {
         Assert.Equal(expected, new AudioEffectsSettingsWindowModel().FormatGain(gain));
+    }
+
+    [Fact]
+    public void ManualPreampDb_PersistsToSettings()
+    {
+        UserSettings settings = CreateIsolatedSettings();
+        AudioEffectsService service = CreateFreshService(settings);
+
+        service.ManualPreampDb = 3.5f;
+        Assert.Equal(3.5f, settings.EqualizerManualPreampDb);
+
+        service.PersistCurrentGains();
+        Assert.Equal(3.5f, settings.EqualizerManualPreampDb);
+    }
+
+    [Fact]
+    public void PreampMode_PersistsToSettings()
+    {
+        UserSettings settings = CreateIsolatedSettings();
+        AudioEffectsService service = CreateFreshService(settings);
+
+        service.PreampMode = PreampMode.Auto;
+        Assert.Equal((int)PreampMode.Auto, settings.EqualizerPreampMode);
+
+        service.PersistCurrentGains();
+        Assert.Equal((int)PreampMode.Auto, settings.EqualizerPreampMode);
+
+        service.PreampMode = PreampMode.Manual;
+        Assert.Equal((int)PreampMode.Manual, settings.EqualizerPreampMode);
+    }
+
+    [Fact]
+    public void LoadFromSettings_RestoresPreampAndMode()
+    {
+        UserSettings settings = CreateIsolatedSettings();
+        settings.EqualizerManualPreampDb = -4.5f;
+        settings.EqualizerPreampMode = (int)PreampMode.Auto;
+
+        AudioEffectsService service = CreateFreshService(settings);
+
+        Assert.Equal(-4.5f, service.ManualPreampDb);
+        Assert.Equal(PreampMode.Auto, service.PreampMode);
     }
 
     private static UserSettings CreateIsolatedSettings()

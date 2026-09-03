@@ -91,11 +91,11 @@ public sealed class NextUpCoordinator : IDisposable
 
         var thumbnail = _libraryService.GetAlbumArt(upcomingTrack, 400);
 
-        string key = BuildKey("Internal", "Internal", upcomingTrack.Title, upcomingTrack.Artist, upcomingTrack.FilePath);
+        string key = BuildKey("Internal", "Internal", upcomingTrack.Title, upcomingTrack.FullArtistDisplay, upcomingTrack.FilePath);
 
         _dispatcher.Invoke(() =>
         {
-            ShowOrUpdate(key, upcomingTrack.Title, upcomingTrack.Artist, thumbnail, NextUpDisplayMode.UpNext, autoClose: true);
+            ShowOrUpdate(key, upcomingTrack.Title, upcomingTrack.FullArtistDisplay, thumbnail, NextUpDisplayMode.UpNext, autoClose: true);
         });
     }
 

@@ -13,7 +13,7 @@
     WindowStartupLocation="CenterScreen"
     ResizeMode="CanResize"
     Title="{DynamicResource App_ProductName}"
-    Icon="/Resources/FluentFlyout2.ico"
+    Icon="pack://application:,,,/Resources/FluentFlyout4.ico"
     TextOptions.TextRenderingMode="ClearType"
     TextOptions.TextFormattingMode="Ideal"
     UseLayoutRounding="True"
@@ -42,41 +42,54 @@
                            PaneDisplayMode="Left"
                            TransitionDuration="0"
                            Navigated="RootNavigation_OnNavigated"
-                           IsPaneToggleVisible="true"
+                           PaneOpened="RootNavigation_PaneOpened"
+                           PaneClosed="RootNavigation_PaneClosed"
+                           IsPaneToggleVisible="True"
                            Margin="0"
                            FrameMargin="0, 0, 0, 0"
-                           OpenPaneLength="250"
-                           IsTopSeparatorVisible="false"
-                           IsFooterSeparatorVisible="false">
+                           OpenPaneLength="260"
+                           CompactPaneLength="48"
+                           IsTopSeparatorVisible="False"
+                           IsFooterSeparatorVisible="False">
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="{DynamicResource Lib_Title}"
+                                       ToolTip="{DynamicResource Lib_Title}"
                                        Icon="{ui:SymbolIcon Library24}"
                                        TargetPageType="{x:Type pages:LibraryPage}"
                                        Visibility="{Binding Settings.InternalPlayerEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
                 <ui:NavigationViewItem Content="{DynamicResource HomeTitle}"
+                                       ToolTip="{DynamicResource HomeTitle}"
                                        Icon="{ui:SymbolIcon Home24}"
                                        TargetPageType="{x:Type pages:HomePage}"
                                        Visibility="{Binding Settings.IsInternalPlayerMode, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
                 <ui:NavigationViewItem Content="{DynamicResource ExternalHome_Title}"
+                                       ToolTip="{DynamicResource ExternalHome_Title}"
                                        Icon="{ui:SymbolIcon Cast24}"
                                        TargetPageType="{x:Type pages:ExternalHomePage}"
                                        Visibility="{Binding Settings.IsExternalMediaControlMode, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
                 <ui:NavigationViewItem Content="{DynamicResource MediaFlyoutTitle}"
+                                       ToolTip="{DynamicResource MediaFlyoutTitle}"
                                        Icon="{ui:SymbolIcon VideoPlayPause24}"
                                        TargetPageType="{x:Type pages:MediaFlyoutPage}"/>
                 <ui:NavigationViewItem Content="{DynamicResource TaskbarWidgetCustomizationTitle}"
+                                       ToolTip="{DynamicResource TaskbarWidgetCustomizationTitle}"
                                        Icon="{ui:SymbolIcon TextboxAlignBottom24}"
                                        TargetPageType="{x:Type pages:TaskbarWidgetPage}"/>
                 <ui:NavigationViewItem Content="{DynamicResource NextUpCustomizationTitle}"
+                                       ToolTip="{DynamicResource NextUpCustomizationTitle}"
                                        Icon="{ui:SymbolIcon MusicNote2Play20}"
                                        TargetPageType="{x:Type pages:NextUpPage}"/>
                 <ui:NavigationViewItem Content="{DynamicResource LockKeysCustomizationTitle}"
+                                       ToolTip="{DynamicResource LockKeysCustomizationTitle}"
                                        Icon="{ui:SymbolIcon LockMultiple24}"
                                        TargetPageType="{x:Type pages:LockKeysPage}"/>
                 <ui:NavigationViewItem Content="{DynamicResource TaskbarVisualizerTitle}"
+                                       ToolTip="{DynamicResource TaskbarVisualizerTitle}"
                                        Icon="{ui:SymbolIcon SoundWaveCircle24}"
                                        TargetPageType="{x:Type pages:TaskbarVisualizerPage}"/>
+                <ui:NavigationViewItemSeparator Margin="0,6,0,6"/>
                 <ui:NavigationViewItem Content="{DynamicResource SystemSettingsTitle}"
+                                       ToolTip="{DynamicResource SystemSettingsTitle}"
                                        Icon="{ui:SymbolIcon Settings24}"
                                        TargetPageType="{x:Type pages:SystemPage}"/>
             </ui:NavigationView.MenuItems>
@@ -91,7 +104,7 @@
             Height="40"
             CanMaximize="True">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="/Resources/FluentFlyout2.ico"/>
+                <ui:ImageIcon Source="pack://application:,,,/Resources/FluentFlyout4.ico"/>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
     </Grid>

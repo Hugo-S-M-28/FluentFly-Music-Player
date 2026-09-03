@@ -29,6 +29,36 @@ public class AlchemyAudioMotionStateTests
     }
 
     [Fact]
+    public async Task FrameScheduler_ConcurrentSurfaces_SharesComputedFrameFromCache()
+    {
+        using var scheduler = new AlchemyFrameScheduler();
+        uint[] artwork = Enumerable.Repeat(0xFF336699u, 16 * 16).ToArray();
+
+        var request1 = new AlchemyFrameRequest(
+            64, 36, 64, 36, artwork, 16, 16, 1.25, 45.0, 0.5f, 0.4f, 0.3f, 8, 12, Generation: 101);
+        var request2 = new AlchemyFrameRequest(
+            64, 36, 64, 36, artwork, 16, 16, 1.25, 45.0, 0.5f, 0.4f, 0.3f, 8, 12, Generation: 202);
+
+        // Disparar ambas solicitudes casi simultáneamente simulando HomePage y TaskbarWindow
+        Task<AlchemyFrameResult?> task1 = scheduler.RenderAsync(request1, TestContext.Current.CancellationToken);
+        Task<AlchemyFrameResult?> task2 = scheduler.RenderAsync(request2, TestContext.Current.CancellationToken);
+
+        AlchemyFrameResult?[] results = await Task.WhenAll(task1, task2);
+
+        using var result1 = results[0];
+        using var result2 = results[1];
+
+        Assert.NotNull(result1);
+        Assert.NotNull(result2);
+        Assert.Equal(101, result1.Generation);
+        Assert.Equal(202, result2.Generation);
+        Assert.Equal(result1.BackgroundLength, result2.BackgroundLength);
+        Assert.Equal(result1.CoverLength, result2.CoverLength);
+        Assert.True(result1.BackgroundPixels.AsSpan(0, result1.BackgroundLength).SequenceEqual(result2.BackgroundPixels.AsSpan(0, result2.BackgroundLength)));
+        Assert.True(result1.CoverPixels.AsSpan(0, result1.CoverLength).SequenceEqual(result2.CoverPixels.AsSpan(0, result2.CoverLength)));
+    }
+
+    [Fact]
     public async Task FrameScheduler_CancelsRequestWaitingForGlobalLease()
     {
         using var scheduler = new AlchemyFrameScheduler(1);

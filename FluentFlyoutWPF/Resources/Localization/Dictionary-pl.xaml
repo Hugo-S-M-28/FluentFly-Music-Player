@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">Dostosuj efekt przezroczystości w wyskakujących okienkach akrylowych (domyślnie: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Przezroczystość rozmycia akrylowego</system:String>
     <system:String x:Key="AcrylicWindowDescription">Zastosuj efekt przezroczystego rozmycia akrylowego do okna (wyłączenie powoduje powrót do Mica)</system:String>
@@ -348,6 +348,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">Monitorowane foldery</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Wykluczenia</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">Usuń folder</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">Ukryj folder</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">Pokaż folder</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Usuń wykluczenie</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Wizualny styl tła</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Wybierz sposób przetwarzania bieżącej okładki (lub gradientu zastępczego) w celu utworzenia standardowego tła wizualnego dla MainWindow, HomePage, ExternalHomePage i TaskbarWindow.</system:String>
@@ -461,4 +463,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">Bez limitu</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">Odtwarzanie bez przerw (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">Wstępnie wczytuje i łączy kolejne utwory bez ciszy i przerw między piosenkami</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">Sterownik wyjścia audio</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">Wybiera tryb komunikacji ze sprzętem audio i przetwornikiem DAC</system:String>
+    <system:String x:Key="AudioDriverWaveOut">Standardowy (WaveOut - Maksymalna zgodność)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI Współdzielony (Niskie opóźnienie)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI Na wyłączność (Bit-Perfect Audiofilski)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Po włączeniu Windows stosuje Acrylic do rzeczywistego kontenera wysuwanego okna i łączy jego przezroczystość z wybranym stylem tła. Krycie steruje intensywnością warstwy Acrylic. Po wyłączeniu kontener wraca do Mica; HomePage, ExternalHomePage i TaskbarWindow zachowują i odświeżają standardowe tło wizualne.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">Bezpieczne usuwanie</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">Bezpieczne usuwanie</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">Czy na pewno chcesz przenieść „{0}” wraz z powiązanymi tekstami piosenek (.lrc) do Kosza?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">Nie można przenieść pliku do Kosza: {0}</system:String>
 </ResourceDictionary>

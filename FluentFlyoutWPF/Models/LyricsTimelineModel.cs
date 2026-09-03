@@ -50,6 +50,41 @@ public sealed class LyricsTimelineModel
         return result;
     }
 
+    /// <summary>
+    /// Performs an O(log N) binary search to find the active lyric word index
+    /// for the specified position within an active line.
+    /// </summary>
+    public static int ResolveActiveWordIndex(
+        IList<LyricWord>? words,
+        TimeSpan position,
+        bool isLineActive = true)
+    {
+        if (!isLineActive || words == null || words.Count == 0)
+        {
+            return -1;
+        }
+
+        int low = 0;
+        int high = words.Count - 1;
+        int best = -1;
+
+        while (low <= high)
+        {
+            int mid = low + ((high - low) >> 1);
+            if (words[mid].Time <= position)
+            {
+                best = mid;
+                low = mid + 1;
+            }
+            else
+            {
+                high = mid - 1;
+            }
+        }
+
+        return best;
+    }
+
     #endregion
 
     #region Instance Methods

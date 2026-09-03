@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:System="clr-namespace:System;assembly=mscorlib">
 <System:String x:Key="AcrylicBlurOpacityDescription">Ajuste la intensidad de transparencia del contenedor acrílico del flyout y ventanas relacionadas (predeterminado: 175)</System:String>
@@ -166,6 +166,10 @@
 <System:String x:Key="Lib_ContextMenu_Edit">Editar información</System:String>
 <System:String x:Key="Lib_ContextMenu_OpenFileLocation">Abrir ubicación del archivo</System:String>
 <System:String x:Key="Lib_ContextMenu_Play">Reproducir</System:String>
+<System:String x:Key="Lib_ContextMenu_SafeDelete">Borrado seguro</System:String>
+<System:String x:Key="Lib_SafeDelete_Title">Borrado seguro</System:String>
+<System:String x:Key="Lib_SafeDelete_Confirm">¿Estás seguro de que deseas mover "{0}" y sus archivos asociados (.lrc) a la papelera de reciclaje?</System:String>
+<System:String x:Key="Lib_SafeDelete_Error">No se pudo mover el archivo a la papelera de reciclaje: {0}</System:String>
 <System:String x:Key="Lib_CornerRadiusDescription">Ajusta el radio de las esquinas para las portadas y tarjetas</System:String>
 <System:String x:Key="Lib_CornerRadiusTitle">Radio de Esquina</System:String>
 <System:String x:Key="Lib_Folders">Carpetas</System:String>
@@ -362,6 +366,8 @@
     <System:String x:Key="ManageLibrary_TabFolders">Carpetas Monitorizadas</System:String>
     <System:String x:Key="ManageLibrary_TabExclusions">Exclusiones</System:String>
     <System:String x:Key="ManageLibrary_DeleteFolder">Eliminar Carpeta</System:String>
+    <System:String x:Key="ManageLibrary_HideFolder">Ocultar Carpeta</System:String>
+    <System:String x:Key="ManageLibrary_ShowFolder">Mostrar Carpeta</System:String>
     <System:String x:Key="ManageLibrary_DeleteExclusion">Eliminar Exclusión</System:String>
     <System:String x:Key="MediaFlyout_BackgroundStyleTitle">Estilo Visual del Fondo</System:String>
     <System:String x:Key="MediaFlyout_BackgroundStyleDescription">Elige cómo se procesará la carátula de la música actual (o su degradado de fallback) para generar el fondo visual estándar de MainWindow, HomePage, ExternalHomePage y TaskbarWindow.</System:String>
@@ -370,6 +376,7 @@
     <System:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Degradado de luz suave ascendente desde la parte inferior.</System:String>
     <System:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Carátula reconocible con desenfoque moderado en toda la superficie.</System:String>
     <System:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">Genera patrones simétricos de fractales y caleidoscopios basados en la portada de la música.</System:String>
+    <System:String x:Key="MediaFlyout_AcrylicPerkDescription">Cuando está activado, Windows aplica Acrylic al contenedor real del flyout y combina su transparencia con el estilo visual de fondo seleccionado. La opacidad controla la intensidad de la capa de Acrylic. Cuando está desactivado, el contenedor vuelve a Mica; HomePage, ExternalHomePage y TaskbarWindow conservan y actualizan el fondo visual estándar.</System:String>
     <System:String x:Key="ColorPicker_SelectedColor">Color seleccionado</System:String>
     <System:String x:Key="ColorPicker_QuickColors">Colores rápidos</System:String>
     <System:String x:Key="ColorPicker_Cancel">Cancelar</System:String>
@@ -462,4 +469,11 @@
     <System:String x:Key="TargetFps_180">180 FPS</System:String>
     <System:String x:Key="TargetFps_240">240 FPS</System:String>
     <System:String x:Key="TargetFps_Unlimited">Sin límite</System:String>
+    <System:String x:Key="GaplessPlaybackTitle">Reproducción continua sin pausas (Gapless)</System:String>
+    <System:String x:Key="GaplessPlaybackDescription">Precarga y conecta canciones consecutivas sin silencios ni cortes entre pistas</System:String>
+    <System:String x:Key="AudioOutputDriverTitle">Controlador de salida de audio</System:String>
+    <System:String x:Key="AudioOutputDriverDescription">Selecciona el modo de comunicación con el hardware de sonido y DAC</System:String>
+    <System:String x:Key="AudioDriverWaveOut">Estándar (WaveOut - Máxima compatibilidad)</System:String>
+    <System:String x:Key="AudioDriverWasapiShared">WASAPI Compartido (Baja latencia)</System:String>
+    <System:String x:Key="AudioDriverWasapiExclusive">WASAPI Exclusivo (Bit-Perfect Audiófilo)</System:String>
 </ResourceDictionary>

@@ -29,516 +29,598 @@
 
     <Page.Resources>
         <ResourceDictionary>
-            <utils:BindingProxy x:Key="PageProxy"
-                    Data="{Binding}"/>
+            <utils:BindingProxy
+                x:Key="PageProxy"
+                Data="{Binding}" />
 
-            <!-- The queue view is created only while the queue is visible. Its
-                 view-model remains alive in PageProxy, preserving queue state. -->
+            <!-- Plantilla diferida para el control de lista de reproducción -->
             <DataTemplate x:Key="DeferredPlaylistTemplate">
-                <controls:PlaylistControl x:Name="PlaylistControl"
-                                          ViewModel="{Binding DataContext.Playlist, ElementName=PageRoot}"
-                                          CloseCommand="{Binding DataContext.Player.HidePlaylistCommand, ElementName=PageRoot}"/>
+                <controls:PlaylistControl
+                    x:Name="PlaylistControl"
+                    ViewModel="{Binding DataContext.Playlist, ElementName=PageRoot}"
+                    CloseCommand="{Binding DataContext.Player.HidePlaylistCommand, ElementName=PageRoot}" />
             </DataTemplate>
         </ResourceDictionary>
     </Page.Resources>
-    <Grid x:Name="PageSurfaceRoot">
-        <!-- The backdrop covers the whole page; responsive margins belong only to the content. -->
-        <Image x:Name="BackgroundBlurImage"
-               Stretch="Fill"
-               IsHitTestVisible="False"
-               HorizontalAlignment="Stretch"
-               VerticalAlignment="Stretch"
-               RenderTransformOrigin="0.5,0.5"
-               RenderOptions.BitmapScalingMode="HighQuality"
-               RenderOptions.EdgeMode="Unspecified"
-               SnapsToDevicePixels="True"
-               UseLayoutRounding="True"
-               behaviors:MediaBackdropBehavior.Source="{Binding Player.BackdropImage}"
-               behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
-               behaviors:MediaBackdropBehavior.Surface="Home"/>
 
-        <Grid x:Name="RootLayoutGrid"
-              ClipToBounds="True"
-              DataContext="{Binding Player}"
-              Margin="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
-              VerticalAlignment="Stretch"
-              HorizontalAlignment="Stretch">
+    <Grid x:Name="PageSurfaceRoot">
+        <!-- Imagen de fondo con desenfoque -->
+        <Image
+            x:Name="BackgroundBlurImage"
+            Stretch="Fill"
+            IsHitTestVisible="False"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            RenderTransformOrigin="0.5,0.5"
+            RenderOptions.BitmapScalingMode="HighQuality"
+            RenderOptions.EdgeMode="Unspecified"
+            SnapsToDevicePixels="True"
+            UseLayoutRounding="True"
+            behaviors:MediaBackdropBehavior.Source="{Binding Player.BackdropImage}"
+            behaviors:MediaBackdropBehavior.Preset="{Binding Settings.MediaFlyoutBackgroundBlur}"
+            behaviors:MediaBackdropBehavior.IsEnabled="{Binding Settings.IsInternalPlayerMode}"
+            behaviors:MediaBackdropBehavior.Surface="Home" />
+
+        <Grid
+            x:Name="RootLayoutGrid"
+            ClipToBounds="True"
+            DataContext="{Binding Player}"
+            Margin="{Binding ElementName=PageRoot, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
+            VerticalAlignment="Stretch"
+            HorizontalAlignment="Stretch">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- Header: Title and Mode Buttons -->
-            <Grid Grid.Row="0"
-                  Margin="0,0,0,24">
+            <!-- Encabezado: título y botones de modo -->
+            <Grid
+                Grid.Row="0"
+                Margin="0,0,0,24">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <ui:TextBlock FontTypography="Title"
-                              Text="{DynamicResource Home_Title}"
-                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                              VerticalAlignment="Center"/>
+                <ui:TextBlock
+                    FontTypography="Title"
+                    Text="{DynamicResource Home_Title}"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    VerticalAlignment="Center" />
 
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
                     <!-- Botón de Aleatorio -->
-                    <ui:Button x:Name="ShuffleButton"
-                               Style="{StaticResource IconButtonStyle}"
-                               Width="42"
-                               Height="42"
-                               Padding="0"
-                               Command="{Binding PlayShuffledCommand}"
-                               Foreground="{Binding ShuffleForeground}"
-                               ToolTip="{DynamicResource Home_Shuffle}">
-                        <ui:SymbolIcon Symbol="ArrowShuffle24"/>
+                    <ui:Button
+                        x:Name="ShuffleButton"
+                        Style="{StaticResource IconButtonStyle}"
+                        Width="42"
+                        Height="42"
+                        Padding="0"
+                        Command="{Binding PlayShuffledCommand}"
+                        Foreground="{Binding ShuffleForeground}"
+                        ToolTip="{DynamicResource Home_Shuffle}">
+                        <ui:SymbolIcon Symbol="ArrowShuffle24" />
                     </ui:Button>
 
                     <!-- Botón de Reproducir en Orden -->
-                    <ui:Button x:Name="OrderButton"
-                               Style="{StaticResource IconButtonStyle}"
-                               Width="42"
-                               Height="42"
-                               Padding="0"
-                               Command="{Binding PlayInOrderCommand}"
-                               Foreground="{Binding OrderForeground}"
-                               ToolTip="{DynamicResource Lib_PlayInOrder}"
-                               Margin="8,0,0,0">
-                        <ui:SymbolIcon Symbol="ArrowSort24"/>
+                    <ui:Button
+                        x:Name="OrderButton"
+                        Style="{StaticResource IconButtonStyle}"
+                        Width="42"
+                        Height="42"
+                        Padding="0"
+                        Command="{Binding PlayInOrderCommand}"
+                        Foreground="{Binding OrderForeground}"
+                        ToolTip="{DynamicResource Lib_PlayInOrder}"
+                        Margin="8,0,0,0">
+                        <ui:SymbolIcon Symbol="ArrowSort24" />
                     </ui:Button>
-                    <ui:Button x:Name="RepeatButton"
-                               Style="{StaticResource IconButtonStyle}"
-                               Width="42"
-                               Height="42"
-                               Padding="0"
-                               Command="{Binding ToggleRepeatCommand}"
-                               Foreground="{Binding RepeatForeground}"
-                               ToolTip="{DynamicResource Home_Repeat}"
-                               Margin="8,0,0,0">
-                        <ui:SymbolIcon x:Name="RepeatIcon"
-                                       Symbol="{Binding RepeatSymbol}"/>
+
+                    <ui:Button
+                        x:Name="RepeatButton"
+                        Style="{StaticResource IconButtonStyle}"
+                        Width="42"
+                        Height="42"
+                        Padding="0"
+                        Command="{Binding ToggleRepeatCommand}"
+                        Foreground="{Binding RepeatForeground}"
+                        ToolTip="{DynamicResource Home_Repeat}"
+                        Margin="8,0,0,0">
+                        <ui:SymbolIcon
+                            x:Name="RepeatIcon"
+                            Symbol="{Binding RepeatSymbol}" />
                     </ui:Button>
                 </StackPanel>
             </Grid>
 
             <!-- Área principal -->
-            <Grid x:Name="PlaybackLayoutGrid"
-                  Grid.Row="1"
-                  VerticalAlignment="Stretch"
-                  MinHeight="0">
+            <Grid
+                x:Name="PlaybackLayoutGrid"
+                Grid.Row="1"
+                VerticalAlignment="Stretch"
+                MinHeight="0">
                 <Grid.RowDefinitions>
-                    <RowDefinition x:Name="MainPlaybackRow"
-                                   Height="*"/>
-                    <RowDefinition x:Name="StackedPlaylistRow"
-                                   Height="0"/>
+                    <RowDefinition
+                        x:Name="MainPlaybackRow"
+                        Height="*" />
+                    <RowDefinition
+                        x:Name="StackedPlaylistRow"
+                        Height="0" />
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="HomeCoverHostColumn"
-                                      Width="{Binding DataContext.Layout.HomeCoverHostColumnWidth, ElementName=PageRoot}"/>
-                    <ColumnDefinition x:Name="HomeLyricsHostColumn"
-                                      Width="{Binding DataContext.Layout.HomeLyricsHostColumnWidth, ElementName=PageRoot}"/>
-                    <ColumnDefinition x:Name="HomePlaylistHostColumn"
-                                      Width="{Binding DataContext.Layout.HomePlaylistHostColumnWidth, ElementName=PageRoot}"/>
+                    <ColumnDefinition
+                        x:Name="HomeCoverHostColumn"
+                        Width="{Binding DataContext.Layout.HomeCoverHostColumnWidth, ElementName=PageRoot}" />
+                    <ColumnDefinition
+                        x:Name="HomeLyricsHostColumn"
+                        Width="{Binding DataContext.Layout.HomeLyricsHostColumnWidth, ElementName=PageRoot}" />
+                    <ColumnDefinition
+                        x:Name="HomePlaylistHostColumn"
+                        Width="{Binding DataContext.Layout.HomePlaylistHostColumnWidth, ElementName=PageRoot}" />
                 </Grid.ColumnDefinitions>
 
                 <!-- El ViewModel proporciona tanto el reproductor como el estado responsivo. -->
-                <ContentControl x:Name="MainContentControl"
-                                Grid.Row="0"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="{Binding DataContext.Layout.MainContentColumnSpan, ElementName=PageRoot}"
-                                Margin="{Binding DataContext.Layout.MainContentMargin, ElementName=PageRoot}"
-                                VerticalAlignment="Stretch"
-                                Content="{Binding DataContext.Player, ElementName=PageRoot}"
-                                ContentTemplate="{DynamicResource NowPlayingTemplate}">
+                <ContentControl
+                    x:Name="MainContentControl"
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="{Binding DataContext.Layout.MainContentColumnSpan, ElementName=PageRoot}"
+                    Margin="{Binding DataContext.Layout.MainContentMargin, ElementName=PageRoot}"
+                    VerticalAlignment="Stretch"
+                    Content="{Binding DataContext.Player, ElementName=PageRoot}"
+                    ContentTemplate="{DynamicResource NowPlayingTemplate}">
                     <ContentControl.Resources>
                         <!-- DataTemplate para estado NowPlaying -->
                         <DataTemplate x:Key="NowPlayingTemplate">
-                            <Grid x:Name="NowPlayingLayoutGrid"
-                                  VerticalAlignment="Stretch"
-                                  MinHeight="0">
+                            <Grid
+                                x:Name="NowPlayingLayoutGrid"
+                                VerticalAlignment="Stretch"
+                                MinHeight="0">
                                 <Grid.RowDefinitions>
-                                    <RowDefinition x:Name="NowPlayingPrimaryRow"
-                                                   Height="{Binding DataContext.Layout.NowPlayingPrimaryRowHeight, ElementName=PageRoot}"/>
-                                    <RowDefinition x:Name="NowPlayingSecondaryRow"
-                                                   Height="{Binding DataContext.Layout.NowPlayingSecondaryRowHeight, ElementName=PageRoot}"/>
+                                    <RowDefinition
+                                        x:Name="NowPlayingPrimaryRow"
+                                        Height="{Binding DataContext.Layout.NowPlayingPrimaryRowHeight, ElementName=PageRoot}" />
+                                    <RowDefinition
+                                        x:Name="NowPlayingSecondaryRow"
+                                        Height="{Binding DataContext.Layout.NowPlayingSecondaryRowHeight, ElementName=PageRoot}" />
                                 </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition x:Name="CoverColumn"
-                                                      Width="{Binding DataContext.Layout.NowPlayingCoverColumnWidth, ElementName=PageRoot}"/>
-                                    <ColumnDefinition x:Name="LyricsColumn"
-                                                      Width="{Binding DataContext.Layout.NowPlayingLyricsColumnWidth, ElementName=PageRoot}"/>
+                                    <ColumnDefinition
+                                        x:Name="CoverColumn"
+                                        Width="{Binding DataContext.Layout.NowPlayingCoverColumnWidth, ElementName=PageRoot}" />
+                                    <ColumnDefinition
+                                        x:Name="LyricsColumn"
+                                        Width="{Binding DataContext.Layout.NowPlayingLyricsColumnWidth, ElementName=PageRoot}" />
                                 </Grid.ColumnDefinitions>
 
-                                <Grid x:Name="NowPlayingCoverSection"
-                                      Grid.Row="{Binding DataContext.Layout.CoverRow, ElementName=PageRoot}"
-                                      Grid.Column="{Binding DataContext.Layout.CoverColumn, ElementName=PageRoot}"
-                                      Grid.ColumnSpan="{Binding DataContext.Layout.CoverColumnSpan, ElementName=PageRoot}"
-                                      Margin="{Binding DataContext.Layout.CoverMargin, ElementName=PageRoot}"
-                                      ClipToBounds="True">
-                                    <StackPanel HorizontalAlignment="Center"
-                                                VerticalAlignment="Center">
-                                        <Border x:Name="NormalCoverHost"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Margin="0">
+                                <!-- Sección de portada -->
+                                <Grid
+                                    x:Name="NowPlayingCoverSection"
+                                    Grid.Row="{Binding DataContext.Layout.CoverRow, ElementName=PageRoot}"
+                                    Grid.Column="{Binding DataContext.Layout.CoverColumn, ElementName=PageRoot}"
+                                    Grid.ColumnSpan="{Binding DataContext.Layout.CoverColumnSpan, ElementName=PageRoot}"
+                                    Margin="{Binding DataContext.Layout.CoverMargin, ElementName=PageRoot}"
+                                    ClipToBounds="True">
+                                    <StackPanel
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                        <Border
+                                            x:Name="NormalCoverHost"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Margin="0">
                                             <Border.CornerRadius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                    <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
-                                                            ElementName="PageRoot"/>
-                                                    <Binding Path="DataContext.Settings.LibraryTrackIconSize"
-                                                            ElementName="PageRoot"/>
-                                                    <Binding ElementName="NormalCoverHost"
-                                                            Path="ActualWidth"/>
+                                                    <Binding
+                                                        Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                        ElementName="PageRoot" />
+                                                    <Binding
+                                                        Path="DataContext.Settings.LibraryTrackIconSize"
+                                                        ElementName="PageRoot" />
+                                                    <Binding
+                                                        ElementName="NormalCoverHost"
+                                                        Path="ActualWidth" />
                                                 </MultiBinding>
                                             </Border.CornerRadius>
                                             <Border.Width>
                                                 <MultiBinding Converter="{StaticResource ResponsiveCoverSizeConverter}">
-                                                    <Binding ElementName="NowPlayingLayoutGrid"
-                                                             Path="ActualWidth"/>
-                                                    <Binding ElementName="NowPlayingLayoutGrid"
-                                                             Path="ActualHeight"/>
+                                                    <Binding
+                                                        ElementName="NowPlayingLayoutGrid"
+                                                        Path="ActualWidth" />
+                                                    <Binding
+                                                        ElementName="NowPlayingLayoutGrid"
+                                                        Path="ActualHeight" />
                                                 </MultiBinding>
                                             </Border.Width>
                                             <Border.Height>
                                                 <MultiBinding Converter="{StaticResource ResponsiveCoverSizeConverter}">
-                                                    <Binding ElementName="NowPlayingLayoutGrid"
-                                                             Path="ActualWidth"/>
-                                                    <Binding ElementName="NowPlayingLayoutGrid"
-                                                             Path="ActualHeight"/>
+                                                    <Binding
+                                                        ElementName="NowPlayingLayoutGrid"
+                                                        Path="ActualWidth" />
+                                                    <Binding
+                                                        ElementName="NowPlayingLayoutGrid"
+                                                        Path="ActualHeight" />
                                                 </MultiBinding>
                                             </Border.Height>
                                             <Border.Effect>
-                                                <DropShadowEffect x:Name="AlbumArtShadow"
-                                                                  BlurRadius="40"
-                                                                  ShadowDepth="12"
-                                                                  Opacity="0.4"
-                                                                  Direction="270"
-                                                                  Color="Black"/>
+                                                <DropShadowEffect
+                                                    x:Name="AlbumArtShadow"
+                                                    BlurRadius="40"
+                                                    ShadowDepth="12"
+                                                    Opacity="0.4"
+                                                    Direction="270"
+                                                    Color="Black" />
                                             </Border.Effect>
                                             <Grid>
-                                                <!-- Accent Glow layers for Normal Cover View -->
-                                                <Grid x:Name="NormalCoverGlow"
-                                                      IsHitTestVisible="False">
-                                                    <Grid.Style>
-                                                        <Style TargetType="Grid">
-                                                            <Setter Property="Visibility"
-                                                                    Value="Collapsed"/>
-                                                            <Style.Triggers>
-                                                                <MultiDataTrigger>
-                                                                    <MultiDataTrigger.Conditions>
-                                                                        <Condition Binding="{Binding Settings.CoverArtGlowEnabled}"
-                                                                                Value="True"/>
-                                                                        <Condition Binding="{Binding Settings.TurntableModeEnabled}"
-                                                                                Value="False"/>
-                                                                    </MultiDataTrigger.Conditions>
-                                                                    <Setter Property="Visibility"
-                                                                            Value="Visible"/>
-                                                                </MultiDataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Grid.Style>
-                                                    <Border x:Name="NormalCoverGlowAmbient"
-                                                            Margin="1"
-                                                            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                                                            BorderThickness="3"
-                                                            CacheMode="BitmapCache"
-                                                            Effect="{StaticResource CoverArtGlowAmbientEffect}">
+                                                <!-- Capas de resplandor para la portada -->
+                                                <Grid
+                                                    x:Name="NormalCoverGlow"
+                                                    IsHitTestVisible="False"
+                                                    Visibility="{Binding Settings.CoverArtGlowEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
+                                                    <Border
+                                                        x:Name="NormalCoverGlowAmbient"
+                                                        Margin="1"
+                                                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                        BorderThickness="3"
+                                                        CacheMode="BitmapCache"
+                                                        Effect="{StaticResource CoverArtGlowAmbientEffect}">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost"
-                                                                        Path="ActualWidth"/>
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    ElementName="NormalCoverHost"
+                                                                    Path="ActualWidth" />
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
                                                     </Border>
-                                                    <Border x:Name="NormalCoverGlowCore"
-                                                            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                                                            BorderThickness="4"
-                                                            CacheMode="BitmapCache"
-                                                            Effect="{StaticResource CoverArtGlowCoreEffect}">
+                                                    <Border
+                                                        x:Name="NormalCoverGlowCore"
+                                                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                        BorderThickness="4"
+                                                        CacheMode="BitmapCache"
+                                                        Effect="{StaticResource CoverArtGlowCoreEffect}">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost"
-                                                                        Path="ActualWidth"/>
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    ElementName="NormalCoverHost"
+                                                                    Path="ActualWidth" />
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
                                                     </Border>
                                                 </Grid>
 
-                                                <!-- Normal View -->
-                                                <Grid x:Name="NormalCoverView"
-                                                      ClipToBounds="True"
-                                                      Visibility="{Binding Settings.TurntableModeEnabled, Converter={StaticResource BoolToCollapsedVisibleConverter}}">
+                                                <!-- Vista normal -->
+                                                <Grid
+                                                    x:Name="NormalCoverView"
+                                                    ClipToBounds="True"
+                                                    Visibility="{Binding Settings.TurntableModeEnabled, Converter={StaticResource BoolToCollapsedVisibleConverter}}">
                                                     <behaviors:RoundedClipBehavior.Radius>
                                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                            <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
-                                                                    ElementName="PageRoot"/>
-                                                            <Binding Path="DataContext.Settings.LibraryTrackIconSize"
-                                                                    ElementName="PageRoot"/>
-                                                            <Binding ElementName="NormalCoverHost"
-                                                                    Path="ActualWidth"/>
+                                                            <Binding
+                                                                Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                ElementName="PageRoot" />
+                                                            <Binding
+                                                                Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                ElementName="PageRoot" />
+                                                            <Binding
+                                                                ElementName="NormalCoverHost"
+                                                                Path="ActualWidth" />
                                                         </MultiBinding>
                                                     </behaviors:RoundedClipBehavior.Radius>
                                                     <Border Background="{DynamicResource ControlFillColorDefaultBrush}">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost"
-                                                                        Path="ActualWidth"/>
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    ElementName="NormalCoverHost"
+                                                                    Path="ActualWidth" />
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
                                                     </Border>
-                                                    <!-- Fallback Icon if no art -->
-                                                    <ui:SymbolIcon Symbol="MusicNote124"
-                                                                   Opacity="0.1"
-                                                                   FontSize="100"
-                                                                   VerticalAlignment="Center"
-                                                                   HorizontalAlignment="Center"/>
-                                                    <!-- The shared library appearance radius clips the complete cover surface. -->
+                                                    <!-- Icono de respaldo si no hay imagen -->
+                                                    <ui:SymbolIcon
+                                                        Symbol="MusicNote124"
+                                                        Opacity="0.1"
+                                                        FontSize="100"
+                                                        VerticalAlignment="Center"
+                                                        HorizontalAlignment="Center" />
+                                                    <!-- Recorte de la superficie de portada -->
                                                     <Border ClipToBounds="True">
                                                         <Border.CornerRadius>
                                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding Path="DataContext.Settings.LibraryTrackIconSize"
-                                                                        ElementName="PageRoot"/>
-                                                                <Binding ElementName="NormalCoverHost"
-                                                                        Path="ActualWidth"/>
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                    ElementName="PageRoot" />
+                                                                <Binding
+                                                                    ElementName="NormalCoverHost"
+                                                                    Path="ActualWidth" />
                                                             </MultiBinding>
                                                         </Border.CornerRadius>
-                                                        <Image x:Name="NormalCoverImage"
-                                                               Source="{Binding CoverImage}"
-                                                               Stretch="UniformToFill"
-                                                               RenderOptions.BitmapScalingMode="HighQuality"
-                                                               RenderOptions.EdgeMode="Unspecified"
-                                                               SnapsToDevicePixels="True"
-                                                               UseLayoutRounding="True">
+                                                        <Image
+                                                            x:Name="NormalCoverImage"
+                                                            Source="{Binding CoverImage}"
+                                                            Stretch="UniformToFill"
+                                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                                            RenderOptions.EdgeMode="Unspecified"
+                                                            SnapsToDevicePixels="True"
+                                                            UseLayoutRounding="True">
                                                             <behaviors:RoundedClipBehavior.Radius>
                                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                                    <Binding Path="DataContext.Settings.LibraryItemCornerRadius"
-                                                                            ElementName="PageRoot"/>
-                                                                    <Binding Path="DataContext.Settings.LibraryTrackIconSize"
-                                                                            ElementName="PageRoot"/>
-                                                                    <Binding ElementName="NormalCoverHost"
-                                                                            Path="ActualWidth"/>
+                                                                    <Binding
+                                                                        Path="DataContext.Settings.LibraryItemCornerRadius"
+                                                                        ElementName="PageRoot" />
+                                                                    <Binding
+                                                                        Path="DataContext.Settings.LibraryTrackIconSize"
+                                                                        ElementName="PageRoot" />
+                                                                    <Binding
+                                                                        ElementName="NormalCoverHost"
+                                                                        Path="ActualWidth" />
                                                                 </MultiBinding>
                                                             </behaviors:RoundedClipBehavior.Radius>
                                                         </Image>
                                                     </Border>
                                                 </Grid>
 
-                                                <!-- Turntable View -->
-                                                <Grid x:Name="TurntableModeView"
-                                                      Visibility="{Binding Settings.TurntableModeEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
+                                                <!-- Vista modo tocadiscos -->
+                                                <Grid
+                                                    x:Name="TurntableModeView"
+                                                    Visibility="{Binding Settings.TurntableModeEnabled, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
                                                     <Viewbox>
-                                                        <Grid Width="400"
-                                                              Height="400">
-                                                            <!-- Accent Glow for Turntable Mode -->
-                                                            <Ellipse x:Name="TurntableCoverGlow"
-                                                                     Width="400"
-                                                                     Height="400"
-                                                                     Stroke="{DynamicResource AccentFillColorDefaultBrush}"
-                                                                     StrokeThickness="3">
-                                                                <Ellipse.Style>
-                                                                    <Style TargetType="Ellipse">
-                                                                        <Setter Property="Visibility"
-                                                                                Value="Collapsed"/>
-                                                                        <Style.Triggers>
-                                                                            <MultiDataTrigger>
-                                                                                <MultiDataTrigger.Conditions>
-                                                                                    <Condition Binding="{Binding Settings.CoverArtGlowEnabled}"
-                                                                                            Value="True"/>
-                                                                                    <Condition Binding="{Binding Settings.TurntableModeEnabled}"
-                                                                                            Value="True"/>
-                                                                                </MultiDataTrigger.Conditions>
-                                                                                <Setter Property="Visibility"
-                                                                                        Value="Visible"/>
-                                                                            </MultiDataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </Ellipse.Style>
+                                                        <Grid
+                                                            Width="400"
+                                                            Height="400">
+                                                            <!-- Disco de vinilo -->
+                                                            <Ellipse
+                                                                Width="360"
+                                                                Height="360"
+                                                                Fill="{DynamicResource PlayerTurntableBaseBrush}">
                                                                 <Ellipse.Effect>
-                                                                    <DropShadowEffect Color="{DynamicResource SystemAccentColor}"
-                                                                                      BlurRadius="26.4"
-                                                                                      ShadowDepth="0"
-                                                                                      Opacity="0.99"/>
+                                                                    <DropShadowEffect
+                                                                        BlurRadius="8"
+                                                                        ShadowDepth="1"
+                                                                        Opacity="0.4"
+                                                                        Color="Black" />
                                                                 </Ellipse.Effect>
                                                             </Ellipse>
 
-                                                            <!-- Vinyl Record -->
-                                                            <Ellipse Width="400"
-                                                                     Height="400"
-                                                                     Fill="{DynamicResource PlayerTurntableBaseBrush}">
-                                                                <Ellipse.Effect>
-                                                                    <DropShadowEffect BlurRadius="6"
-                                                                                      ShadowDepth="0"
-                                                                                      Opacity="0.35"/>
-                                                                </Ellipse.Effect>
-                                                            </Ellipse>
+                                                            <!-- Surcos del vinilo -->
+                                                            <Ellipse Width="344" Height="344" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.5" />
+                                                            <Ellipse Width="324" Height="324" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.4" />
+                                                            <Ellipse Width="304" Height="304" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.35" />
+                                                            <Ellipse Width="284" Height="284" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.3" />
+                                                            <Ellipse Width="264" Height="264" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.25" />
+                                                            <Ellipse Width="244" Height="244" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.2" />
+                                                            <Ellipse Width="224" Height="224" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.15" />
+                                                            <Ellipse Width="204" Height="204" Stroke="{DynamicResource PlayerTurntableGrooveBrush}" StrokeThickness="1" Opacity="0.1" />
 
-                                                            <!-- Vinyl Grooves (Subtle concentric circles) -->
-                                                            <Ellipse Width="380"
-                                                                     Height="380"
-                                                                     Stroke="{DynamicResource PlayerTurntableGrooveBrush}"
-                                                                     StrokeThickness="1"
-                                                                     Opacity="0.5"/>
-                                                            <Ellipse Width="360"
-                                                                     Height="360"
-                                                                     Stroke="{DynamicResource PlayerTurntableGrooveBrush}"
-                                                                     StrokeThickness="1"
-                                                                     Opacity="0.4"/>
-                                                            <Ellipse Width="340"
-                                                                     Height="340"
-                                                                     Stroke="{DynamicResource PlayerTurntableGrooveBrush}"
-                                                                     StrokeThickness="1"
-                                                                     Opacity="0.3"/>
-                                                            <Ellipse Width="320"
-                                                                     Height="320"
-                                                                     Stroke="{DynamicResource PlayerTurntableGrooveBrush}"
-                                                                     StrokeThickness="1"
-                                                                     Opacity="0.2"/>
-                                                            <Ellipse Width="300"
-                                                                     Height="300"
-                                                                     Stroke="{DynamicResource PlayerTurntableGrooveBrush}"
-                                                                     StrokeThickness="1"
-                                                                     Opacity="0.1"/>
+                                                            <!-- Brillos especulares de luz anisótropa -->
+                                                            <Ellipse Width="360" Height="360" Fill="{StaticResource PlayerTurntableSheenBrush}" IsHitTestVisible="False" />
+                                                            <Ellipse Width="360" Height="360" Fill="{StaticResource PlayerTurntableCrossSheenBrush}" IsHitTestVisible="False" />
 
-                                                            <!-- Rotating Part -->
-                                                            <Grid x:Name="RotatingDisc"
-                                                                  RenderTransformOrigin="0.5,0.5">
+                                                            <!-- Parte giratoria (Etiqueta central y agujero) -->
+                                                            <Grid
+                                                                x:Name="RotatingDisc"
+                                                                RenderTransformOrigin="0.5,0.5">
                                                                 <Grid.RenderTransform>
-                                                                    <RotateTransform x:Name="DiscRotation"
-                                                                                     Angle="0"/>
+                                                                    <RotateTransform
+                                                                        x:Name="DiscRotation"
+                                                                        Angle="0" />
                                                                 </Grid.RenderTransform>
 
-                                                                <!-- Record Label / Cover Art -->
-                                                                <Grid Width="180"
-                                                                      Height="180">
-                                                                    <Image Source="{Binding CoverImage}"
-                                                                           Stretch="UniformToFill"
-                                                                           RenderOptions.BitmapScalingMode="HighQuality"
-                                                                           RenderOptions.EdgeMode="Unspecified"
-                                                                           SnapsToDevicePixels="True"
-                                                                           UseLayoutRounding="True">
+                                                                <!-- Borde metálico de la etiqueta -->
+                                                                <Ellipse Width="162" Height="162" Stroke="{DynamicResource PlayerTurntableHubBrush}" StrokeThickness="2" Fill="{DynamicResource PlayerTurntableCoreBrush}" />
+
+                                                                <!-- Etiqueta / arte de portada circular -->
+                                                                <Grid Width="156" Height="156">
+                                                                    <Image
+                                                                        Source="{Binding CoverImage}"
+                                                                        Stretch="UniformToFill"
+                                                                        RenderOptions.BitmapScalingMode="HighQuality"
+                                                                        RenderOptions.EdgeMode="Unspecified"
+                                                                        SnapsToDevicePixels="True"
+                                                                        UseLayoutRounding="True">
                                                                         <Image.Clip>
-                                                                            <EllipseGeometry Center="90,90"
-                                                                                             RadiusX="90"
-                                                                                             RadiusY="90"/>
+                                                                            <EllipseGeometry
+                                                                                Center="78,78"
+                                                                                RadiusX="78"
+                                                                                RadiusY="78" />
                                                                         </Image.Clip>
                                                                     </Image>
                                                                 </Grid>
 
-                                                                <!-- Center Hole -->
-                                                                <Ellipse Width="12"
-                                                                         Height="12"
-                                                                         Fill="{DynamicResource PlayerTurntableHubBrush}"/>
-                                                                <Ellipse Width="6"
-                                                                         Height="6"
-                                                                         Fill="{DynamicResource PlayerTurntableCoreBrush}"/>
+                                                                <!-- Eje central -->
+                                                                <Ellipse Width="20" Height="20" Fill="{DynamicResource PlayerTurntableHubBrush}" Opacity="0.95" />
+                                                                <Ellipse Width="10" Height="10" Fill="{DynamicResource PlayerTurntableCoreBrush}" />
+                                                                <Ellipse Width="4" Height="4" Fill="#080808" />
                                                             </Grid>
 
-                                                            <!-- Tonearm -->
-                                                            <Canvas Width="400"
-                                                                    Height="400">
-                                                                <Path Data="M 320,50 L 325,45 L 340,150 L 220,300 L 200,280"
-                                                                      Stroke="{DynamicResource PlayerTurntableTonearmBrush}"
-                                                                      StrokeThickness="8"
-                                                                      StrokeStartLineCap="Round"
-                                                                      StrokeEndLineCap="Round"
-                                                                      Opacity="0.9"/>
-                                                                <Ellipse Canvas.Left="310"
-                                                                         Canvas.Top="40"
-                                                                         Width="30"
-                                                                         Height="30"
-                                                                         Fill="{DynamicResource PlayerTurntableHubBrush}"/>
-                                                                <Rectangle Canvas.Left="190"
-                                                                           Canvas.Top="275"
-                                                                           Width="30"
-                                                                           Height="15"
-                                                                           Fill="{DynamicResource PlayerTurntableNeedleBrush}"
-                                                                           RadiusX="2"
-                                                                           RadiusY="2"
-                                                                           RenderTransformOrigin="0.5,0.5">
-                                                                    <Rectangle.RenderTransform>
-                                                                        <RotateTransform Angle="45"/>
-                                                                    </Rectangle.RenderTransform>
-                                                                </Rectangle>
+                                                            <!-- Soporte fijo del brazo (cradle) lateral fuera del disco -->
+                                                            <Rectangle
+                                                                Canvas.Left="380"
+                                                                Canvas.Top="150"
+                                                                Width="14"
+                                                                Height="6"
+                                                                RadiusX="2"
+                                                                RadiusY="2"
+                                                                Fill="{DynamicResource PlayerTurntableHubBrush}" />
+
+                                                            <!-- Brazo articulado del tocadiscos (Reproducción en Angle=0 / Reposo en Angle=-22) -->
+                                                            <Canvas
+                                                                x:Name="TonearmCanvas"
+                                                                Width="400"
+                                                                Height="400"
+                                                                IsHitTestVisible="False">
+                                                                <Canvas.RenderTransform>
+                                                                    <RotateTransform
+                                                                        x:Name="TonearmRotation"
+                                                                        CenterX="350"
+                                                                        CenterY="40"
+                                                                        Angle="-22" />
+                                                                </Canvas.RenderTransform>
+
+                                                                <!-- Base de pivote del brazo (Esquina superior derecha) -->
+                                                                <Ellipse
+                                                                    Canvas.Left="335"
+                                                                    Canvas.Top="25"
+                                                                    Width="30"
+                                                                    Height="30"
+                                                                    Fill="{DynamicResource PlayerTurntableHubBrush}"
+                                                                    Stroke="{DynamicResource PlayerTurntableCoreBrush}"
+                                                                    StrokeThickness="2" />
+                                                                <Ellipse
+                                                                    Canvas.Left="342"
+                                                                    Canvas.Top="32"
+                                                                    Width="16"
+                                                                    Height="16"
+                                                                    Fill="{DynamicResource PlayerTurntableCoreBrush}" />
+
+                                                                <!-- Brazo angular articulado (Trazado posado en medio de la pista de vinilo) -->
+                                                                <Path
+                                                                    Data="M 350,40 L 365,160 L 285,285"
+                                                                    Stroke="{DynamicResource PlayerTurntableTonearmBrush}"
+                                                                    StrokeThickness="6"
+                                                                    StrokeStartLineCap="Round"
+                                                                    StrokeEndLineCap="Round"
+                                                                    StrokeLineJoin="Round"
+                                                                    Effect="{StaticResource PlayerTurntableArmShadowEffect}" />
+
+                                                                <!-- Cápsula / Portacápsulas estilizado perfectamente alineado con el brazo -->
+                                                                <Path
+                                                                    Data="M 281,282 L 289,288 L 278,305 L 270,299 Z"
+                                                                    Fill="{DynamicResource PlayerTurntableNeedleBrush}"
+                                                                    Stroke="{DynamicResource PlayerTurntableHubBrush}"
+                                                                    StrokeThickness="1" />
+
+                                                                <!-- Aguja (stylus) roja integrada colinealmente en la punta de la cápsula -->
+                                                                <Path
+                                                                    Data="M 272,300 L 276,304 L 274,307 L 270,303 Z"
+                                                                    Fill="#E81123" />
+
+                                                                <!-- Palanca de levantamiento (Finger lift) -->
+                                                                <Path
+                                                                    Data="M 278,305 Q 288,312 291,307"
+                                                                    Stroke="{DynamicResource PlayerTurntableTonearmBrush}"
+                                                                    StrokeThickness="2.5"
+                                                                    StrokeStartLineCap="Round"
+                                                                    StrokeEndLineCap="Round" />
                                                             </Canvas>
                                                         </Grid>
                                                     </Viewbox>
                                                 </Grid>
                                             </Grid>
                                         </Border>
-                                        <!-- Title + Artist centered directly below cover art -->
-                                        <StackPanel HorizontalAlignment="Center"
-                                                    Margin="0,16,0,0">
-                                            <ui:TextBlock x:Name="TrackTitle"
-                                                          FontTypography="Title"
-                                                          Text="{Binding Title}"
-                                                          TextWrapping="Wrap"
-                                                          TextAlignment="Center"
-                                                          FontWeight="Bold"
-                                                          Margin="0,0,0,6"
-                                                          MaxHeight="60"
-                                                          TextTrimming="CharacterEllipsis"/>
-                                            <ui:TextBlock x:Name="TrackArtist"
-                                                          FontTypography="Body"
-                                                          Text="{Binding Artist}"
-                                                          Opacity="0.7"
-                                                          TextAlignment="Center"
-                                                          TextWrapping="Wrap"
-                                                          MaxHeight="44"
-                                                          TextTrimming="CharacterEllipsis"/>
+                                        <!-- Título y artista debajo de la portada -->
+                                        <StackPanel
+                                            HorizontalAlignment="Center"
+                                            Margin="0,16,0,0">
+                                            <ui:TextBlock
+                                                x:Name="TrackTitle"
+                                                FontTypography="Title"
+                                                Text="{Binding Title}"
+                                                TextWrapping="Wrap"
+                                                TextAlignment="Center"
+                                                FontWeight="Bold"
+                                                Margin="0,0,0,6"
+                                                MaxHeight="60"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <ui:TextBlock
+                                                x:Name="TrackArtist"
+                                                FontTypography="Body"
+                                                Text="{Binding Artist}"
+                                                Opacity="0.7"
+                                                TextAlignment="Center"
+                                                TextWrapping="Wrap"
+                                                MaxHeight="44"
+                                                TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
 
-                                <!-- Lado Derecho: Sección de Letras -->
-                                <Border x:Name="NowPlayingLyricsPanel"
-                                        Grid.Row="{Binding DataContext.Layout.LyricsRow, ElementName=PageRoot}"
-                                        Grid.Column="{Binding DataContext.Layout.LyricsColumn, ElementName=PageRoot}"
-                                        Grid.ColumnSpan="{Binding DataContext.Layout.LyricsColumnSpan, ElementName=PageRoot}"
-                                        Margin="{Binding DataContext.Layout.LyricsMargin, ElementName=PageRoot}"
-                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                        CornerRadius="16"
-                                        Padding="{Binding DataContext.Layout.LyricsPadding, ElementName=PageRoot}"
-                                        MinWidth="0"
-                                        MinHeight="{Binding DataContext.Layout.LyricsMinHeight, ElementName=PageRoot}"
-                                        BorderThickness="1"
-                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-                                    <controls:LyricsControl ViewModel="{Binding DataContext.Lyrics, ElementName=PageRoot}"/>
+                                <!-- Panel de letras -->
+                                <Border
+                                    x:Name="NowPlayingLyricsPanel"
+                                    Grid.Row="{Binding DataContext.Layout.LyricsRow, ElementName=PageRoot}"
+                                    Grid.Column="{Binding DataContext.Layout.LyricsColumn, ElementName=PageRoot}"
+                                    Grid.ColumnSpan="{Binding DataContext.Layout.LyricsColumnSpan, ElementName=PageRoot}"
+                                    Margin="{Binding DataContext.Layout.LyricsMargin, ElementName=PageRoot}"
+                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    CornerRadius="16"
+                                    Padding="{Binding DataContext.Layout.LyricsPadding, ElementName=PageRoot}"
+                                    MinWidth="0"
+                                    MinHeight="{Binding DataContext.Layout.LyricsMinHeight, ElementName=PageRoot}"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                                    <controls:LyricsControl
+                                        ViewModel="{Binding DataContext.Lyrics, ElementName=PageRoot}" />
                                 </Border>
                             </Grid>
                             <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding IsPlaying}"
-                                        Value="True">
+                                <DataTrigger
+                                    Binding="{Binding IsPlaying}"
+                                    Value="True">
                                     <DataTrigger.EnterActions>
-                                        <BeginStoryboard Name="TurntableAnim">
+                                        <BeginStoryboard Name="TurntableDiscAnim">
                                             <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetName="DiscRotation"
-                                                                 Storyboard.TargetProperty="Angle"
-                                                                 From="0"
-                                                                 To="360"
-                                                                 Duration="0:0:2"
-                                                                 RepeatBehavior="Forever"/>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="DiscRotation"
+                                                    Storyboard.TargetProperty="Angle"
+                                                    By="360"
+                                                    Duration="0:0:2.5"
+                                                    RepeatBehavior="Forever" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                        <BeginStoryboard Name="TurntableArmPlayAnim">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="TonearmCanvas"
+                                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                    To="0"
+                                                    Duration="0:0:0.65">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
                                             </Storyboard>
                                         </BeginStoryboard>
                                     </DataTrigger.EnterActions>
                                     <DataTrigger.ExitActions>
-                                        <StopStoryboard BeginStoryboardName="TurntableAnim"/>
+                                        <PauseStoryboard BeginStoryboardName="TurntableDiscAnim" />
+                                        <BeginStoryboard Name="TurntableArmPauseAnim">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="TonearmCanvas"
+                                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                    To="-22"
+                                                    Duration="0:0:0.65">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseInOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
                                     </DataTrigger.ExitActions>
                                 </DataTrigger>
                             </DataTemplate.Triggers>
@@ -546,142 +628,167 @@
                     </ContentControl.Resources>
                 </ContentControl>
 
-                <utils:DeferredContentHost x:Name="PlaylistHost"
-                                           Grid.Row="0"
-                                           Grid.Column="2"
-                                           HorizontalAlignment="Stretch"
-                                           VerticalAlignment="Stretch"
-                                           IsActive="{Binding DataContext.Player.IsPlaylistVisible, ElementName=PageRoot}"
-                                           Content="{Binding Data.Playlist, Source={StaticResource PageProxy}}"
-                                           ContentTemplate="{StaticResource DeferredPlaylistTemplate}"
-                                           Visibility="{Binding DataContext.Player.IsPlaylistVisible, ElementName=PageRoot, Converter={StaticResource BoolToVisibleCollapsedConverter}}"/>
+                <!-- Host diferido para la lista de reproducción -->
+                <utils:DeferredContentHost
+                    x:Name="PlaylistHost"
+                    Grid.Row="0"
+                    Grid.Column="2"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    IsActive="{Binding DataContext.Player.IsPlaylistVisible, ElementName=PageRoot}"
+                    Content="{Binding Data.Playlist, Source={StaticResource PageProxy}}"
+                    ContentTemplate="{StaticResource DeferredPlaylistTemplate}"
+                    Visibility="{Binding DataContext.Player.IsPlaylistVisible, ElementName=PageRoot, Converter={StaticResource BoolToVisibleCollapsedConverter}}" />
             </Grid>
 
             <!-- Barra de controles inferior -->
-            <ui:Card Grid.Row="2"
-                     Padding="16,12"
-                     Margin="0,16,0,0">
+            <ui:Card
+                Grid.Row="2"
+                Padding="16,12"
+                Margin="0,16,0,0">
                 <Grid x:Name="PlayerControlsGrid">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition x:Name="PlayerTransportColumn"
-                                          Width="Auto"/>
-                        <ColumnDefinition x:Name="PlayerSeekColumn"
-                                          Width="*"/>
-                        <ColumnDefinition x:Name="PlayerVolumeColumn"
-                                          Width="Auto"/>
+                        <ColumnDefinition
+                            x:Name="PlayerTransportColumn"
+                            Width="Auto" />
+                        <ColumnDefinition
+                            x:Name="PlayerSeekColumn"
+                            Width="*" />
+                        <ColumnDefinition
+                            x:Name="PlayerVolumeColumn"
+                            Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
-                        <RowDefinition x:Name="PlayerRow0"
-                                       Height="Auto"/>
-                        <RowDefinition x:Name="PlayerRow1"
-                                       Height="0"/>
-                        <RowDefinition x:Name="PlayerRow2"
-                                       Height="0"/>
+                        <RowDefinition
+                            x:Name="PlayerRow0"
+                            Height="Auto" />
+                        <RowDefinition
+                            x:Name="PlayerRow1"
+                            Height="0" />
+                        <RowDefinition
+                            x:Name="PlayerRow2"
+                            Height="0" />
                     </Grid.RowDefinitions>
 
                     <!-- Botones de transporte -->
-                    <StackPanel x:Name="TransportButtonsPanel"
-                                Grid.Column="0"
-                                Grid.Row="0"
-                                Orientation="Horizontal">
-                        <ui:Button Style="{StaticResource IconButtonStyle}"
-                                   Command="{Binding SkipPreviousCommand}">
-                            <ui:SymbolIcon x:Name="PreviousIcon"
-                                           Symbol="Previous24"
-                                           Foreground="{Binding DataContext.ReadableAccentBrush, ElementName=PageRoot}"/>
+                    <StackPanel
+                        x:Name="TransportButtonsPanel"
+                        Grid.Column="0"
+                        Grid.Row="0"
+                        Orientation="Horizontal">
+                        <ui:Button
+                            Style="{StaticResource IconButtonStyle}"
+                            Command="{Binding SkipPreviousCommand}">
+                            <ui:SymbolIcon
+                                x:Name="PreviousIcon"
+                                Symbol="Previous24"
+                                Foreground="{Binding DataContext.ReadableAccentBrush, ElementName=PageRoot}" />
                         </ui:Button>
-                        <ui:Button x:Name="PlayPauseButton"
-                                   Style="{StaticResource PlayButtonStyle}"
-                                   Command="{Binding PlayPauseCommand}"
-                                   Background="{Binding DataContext.AccentBrush, ElementName=PageRoot}"
-                                   Foreground="{Binding DataContext.AccentContrastBrush, ElementName=PageRoot}"
-                                   Margin="12,0">
-                            <ui:SymbolIcon x:Name="PlayPauseIcon"
-                                           Symbol="{Binding PlayPauseSymbol}"/>
+                        <ui:Button
+                            x:Name="PlayPauseButton"
+                            Style="{StaticResource PlayButtonStyle}"
+                            Command="{Binding PlayPauseCommand}"
+                            Background="{Binding DataContext.AccentBrush, ElementName=PageRoot}"
+                            Foreground="{Binding DataContext.AccentContrastBrush, ElementName=PageRoot}"
+                            Margin="12,0">
+                            <ui:SymbolIcon
+                                x:Name="PlayPauseIcon"
+                                Symbol="{Binding PlayPauseSymbol}" />
                         </ui:Button>
-                        <ui:Button Style="{StaticResource IconButtonStyle}"
-                                   Command="{Binding SkipNextCommand}">
-                            <ui:SymbolIcon x:Name="NextIcon"
-                                           Symbol="Next24"
-                                           Foreground="{Binding DataContext.ReadableAccentBrush, ElementName=PageRoot}"/>
+                        <ui:Button
+                            Style="{StaticResource IconButtonStyle}"
+                            Command="{Binding SkipNextCommand}">
+                            <ui:SymbolIcon
+                                x:Name="NextIcon"
+                                Symbol="Next24"
+                                Foreground="{Binding DataContext.ReadableAccentBrush, ElementName=PageRoot}" />
                         </ui:Button>
-                        <ToggleButton x:Name="TogglePlaylistBtn"
-                                      Style="{StaticResource AccentIconToggleStyle}"
-                                      Width="42"
-                                      Height="42"
-                                      Margin="16,0,0,0"
-                                      IsChecked="{Binding IsPlaylistVisible, Mode=TwoWay}"
-                                      ToolTip="{DynamicResource Lib_ToggleList}">
-                            <ui:SymbolIcon Symbol="Collections24"/>
+                        <ToggleButton
+                            x:Name="TogglePlaylistBtn"
+                            Style="{StaticResource AccentIconToggleStyle}"
+                            Width="42"
+                            Height="42"
+                            Margin="16,0,0,0"
+                            IsChecked="{Binding IsPlaylistVisible, Mode=TwoWay}"
+                            ToolTip="{DynamicResource Lib_ToggleList}">
+                            <ui:SymbolIcon Symbol="Collections24" />
                         </ToggleButton>
                     </StackPanel>
 
                     <!-- Barra de progreso -->
-                    <Grid x:Name="SeekBarGrid"
-                          Grid.Column="1"
-                          Grid.Row="0"
-                          Margin="32,0">
+                    <Grid
+                        x:Name="SeekBarGrid"
+                        Grid.Column="1"
+                        Grid.Row="0"
+                        Margin="32,0">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Slider x:Name="SeekSlider"
-                                VerticalAlignment="Center"
-                                behaviors:SeekBarBehavior.BeginCommand="{Binding BeginSeekCommand}"
-                                behaviors:SeekBarBehavior.PreviewCommand="{Binding PreviewSeekCommand}"
-                                behaviors:SeekBarBehavior.CommitCommand="{Binding CommitSeekCommand}"
-                                Value="{Binding SeekValue, Mode=TwoWay}"
-                                Maximum="{Binding SeekMaximum}"
-                                Foreground="{Binding DataContext.AccentBrush, ElementName=PageRoot}"/>
-                        <Grid Grid.Row="1"
-                              Margin="0,4,0,0">
-                            <TextBlock x:Name="CurrentTimeText"
-                                       Text="{Binding CurrentTime}"
-                                       Opacity="0.7"
-                                       HorizontalAlignment="Left"
-                                       FontSize="12"/>
-                            <TextBlock x:Name="TotalTimeText"
-                                       Text="{Binding TotalTime}"
-                                       Opacity="0.7"
-                                       HorizontalAlignment="Right"
-                                       FontSize="12"/>
+                        <Slider
+                            x:Name="SeekSlider"
+                            VerticalAlignment="Center"
+                            behaviors:SeekBarBehavior.BeginCommand="{Binding BeginSeekCommand}"
+                            behaviors:SeekBarBehavior.PreviewCommand="{Binding PreviewSeekCommand}"
+                            behaviors:SeekBarBehavior.CommitCommand="{Binding CommitSeekCommand}"
+                            Value="{Binding SeekValue, Mode=TwoWay}"
+                            Maximum="{Binding SeekMaximum}"
+                            Foreground="{Binding DataContext.AccentBrush, ElementName=PageRoot}" />
+                        <Grid
+                            Grid.Row="1"
+                            Margin="0,4,0,0">
+                            <TextBlock
+                                x:Name="CurrentTimeText"
+                                Text="{Binding CurrentTime}"
+                                Opacity="0.7"
+                                HorizontalAlignment="Left"
+                                FontSize="12" />
+                            <TextBlock
+                                x:Name="TotalTimeText"
+                                Text="{Binding TotalTime}"
+                                Opacity="0.7"
+                                HorizontalAlignment="Right"
+                                FontSize="12" />
                         </Grid>
                     </Grid>
 
-                    <!-- Volumen y visualizador de ondas -->
-                    <StackPanel x:Name="VolumeAndVisualizerPanel"
-                                Grid.Column="2"
-                                Grid.Row="0"
-                                Orientation="Horizontal"
-                                VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Speaker224"
-                                       Margin="0,0,8,0"
-                                       VerticalAlignment="Center"
-                                       Opacity="0.7"/>
-                        <Slider x:Name="VolumeSlider"
-                                Width="100"
-                                Minimum="0"
-                                Maximum="1"
-                                VerticalAlignment="Center"
-                                Value="{Binding Volume, Mode=TwoWay}"
-                                Foreground="{Binding DataContext.AccentBrush, ElementName=PageRoot}"/>
-
-                        <ui:Button x:Name="EqualizerButton"
-                                   Style="{StaticResource IconButtonStyle}"
-                                   Command="{Binding OpenEqualizerCommand}"
-                                   VerticalAlignment="Center"
-                                   Margin="16,0,0,0"
-                                   ToolTip="{DynamicResource AudioEffects_Title}">
-                            <ui:SymbolIcon Symbol="Settings24"/>
+                    <!-- Volumen y visualizador -->
+                    <StackPanel
+                        x:Name="VolumeAndVisualizerPanel"
+                        Grid.Column="2"
+                        Grid.Row="0"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                        <ui:SymbolIcon
+                            Symbol="Speaker224"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center"
+                            Opacity="0.7" />
+                        <Slider
+                            x:Name="VolumeSlider"
+                            Width="100"
+                            Minimum="0"
+                            Maximum="1"
+                            VerticalAlignment="Center"
+                            Value="{Binding Volume, Mode=TwoWay}"
+                            Foreground="{Binding DataContext.AccentBrush, ElementName=PageRoot}" />
+                        <ui:Button
+                            x:Name="EqualizerButton"
+                            Style="{StaticResource IconButtonStyle}"
+                            Command="{Binding OpenEqualizerCommand}"
+                            VerticalAlignment="Center"
+                            Margin="16,0,0,0"
+                            ToolTip="{DynamicResource AudioEffects_Title}">
+                            <ui:SymbolIcon Symbol="Settings24" />
                         </ui:Button>
-
-                        <Image x:Name="VisualizerContainer"
-                               Width="140"
-                               Height="48"
-                               VerticalAlignment="Center"
-                               Margin="10,0,0,0"
-                               Source="{Binding DataContext.VisualizerSource, RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
-                               Stretch="Uniform"/>
+                        <Image
+                            x:Name="VisualizerContainer"
+                            Width="140"
+                            Height="48"
+                            VerticalAlignment="Center"
+                            Margin="10,0,0,0"
+                            Source="{Binding DataContext.VisualizerSource, RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
+                            Stretch="Uniform" />
                     </StackPanel>
                 </Grid>
             </ui:Card>

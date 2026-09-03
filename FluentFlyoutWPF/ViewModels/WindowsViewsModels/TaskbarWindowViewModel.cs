@@ -302,17 +302,17 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var preferredSession = resolved.ExternalSession;
-            var timeline = preferredSession.ControlSession.GetTimelineProperties();
+            var timeline = preferredSession.ControlSession.SafeGetTimelineProperties();
             if (timeline == null)
             {
                 UpdateProgress(0, 0);
                 return;
             }
 
-            var playbackInfo = preferredSession.ControlSession.GetPlaybackInfo();
+            var playbackInfo = preferredSession.ControlSession.SafeGetPlaybackInfo();
             var currentPosition = timeline.Position;
 
-            if (playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            if (playbackInfo?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
             {
                 currentPosition += DateTime.Now - timeline.LastUpdatedTime.DateTime;
             }

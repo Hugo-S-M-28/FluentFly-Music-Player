@@ -255,7 +255,7 @@ public class ResponsiveLayoutTests
     }
 
     [Fact]
-    public void HomePageCoverGlow_UsesAccentAndSwitchesGeometryWithTurntableMode()
+    public void HomePageCoverGlow_UsesAccentAndSquareGeometryConsistently()
     {
         string projectDirectory = FindProjectDirectory();
         var home = XDocument.Load(Path.Combine(
@@ -273,7 +273,6 @@ public class ResponsiveLayoutTests
         Assert.Equal("Grid", normalGlow.Name.LocalName);
         string normalMarkup = normalGlow.ToString(SaveOptions.DisableFormatting);
         Assert.Contains("Settings.CoverArtGlowEnabled", normalMarkup, StringComparison.Ordinal);
-        Assert.Contains("Settings.TurntableModeEnabled", normalMarkup, StringComparison.Ordinal);
 
         XElement normalAmbient = FindNamedElement(home, "NormalCoverGlowAmbient");
         XElement normalCore = FindNamedElement(home, "NormalCoverGlowCore");
@@ -301,26 +300,6 @@ public class ResponsiveLayoutTests
                     StringComparison.Ordinal);
             });
 
-        XElement turntableGlow = FindNamedElement(home, "TurntableCoverGlow");
-        Assert.Equal("Ellipse", turntableGlow.Name.LocalName);
-        Assert.Contains(
-            "AccentFillColorDefaultBrush",
-            Assert.IsType<XAttribute>(turntableGlow.Attribute("Stroke")).Value,
-            StringComparison.Ordinal);
-
-        XElement turntableEffect = Assert.Single(
-            turntableGlow.Descendants(),
-            element => element.Name.LocalName == "DropShadowEffect");
-        Assert.Contains(
-            "SystemAccentColor",
-            Assert.IsType<XAttribute>(turntableEffect.Attribute("Color")).Value,
-            StringComparison.Ordinal);
-        Assert.Equal("26.4", turntableEffect.Attribute("BlurRadius")?.Value);
-        Assert.Equal("0.99", turntableEffect.Attribute("Opacity")?.Value);
-        string turntableMarkup = turntableGlow.ToString(SaveOptions.DisableFormatting);
-        Assert.Contains("Settings.CoverArtGlowEnabled", turntableMarkup, StringComparison.Ordinal);
-        Assert.Contains("Settings.TurntableModeEnabled", turntableMarkup, StringComparison.Ordinal);
-
         XElement glowToggle = Assert.Single(
             system.Descendants(),
             element => element.Name.LocalName == "ToggleSwitch" &&
@@ -332,6 +311,52 @@ public class ResponsiveLayoutTests
             "Settings.CoverArtGlowEnabled",
             glowToggle.Attribute("IsChecked")!.Value,
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TurntableMode_StructureAndContracts_HomePageAndExternalHomePage()
+    {
+        string projectDirectory = FindProjectDirectory();
+        var home = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "HomePage.xaml"));
+        var external = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Views",
+            "Pages",
+            "ExternalHomePage.xaml"));
+        var playerResources = XDocument.Load(Path.Combine(
+            projectDirectory,
+            "Resources",
+            "Styles",
+            "PlayerThemeResources.xaml"));
+
+        // Verify PlayerThemeResources has specular sheen brushes and shadow effect
+        Assert.Contains(playerResources.Descendants(), e => e.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == "PlayerTurntableSheenBrush"));
+        Assert.Contains(playerResources.Descendants(), e => e.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == "PlayerTurntableCrossSheenBrush"));
+        Assert.Contains(playerResources.Descendants(), e => e.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == "PlayerTurntableArmShadowEffect"));
+
+        // Verify HomePage Turntable components
+        XElement homeTurntable = FindNamedElement(home, "TurntableModeView");
+        Assert.NotNull(homeTurntable);
+        XElement homeDisc = FindNamedElement(home, "RotatingDisc");
+        Assert.NotNull(homeDisc);
+        XElement homeTonearm = FindNamedElement(home, "TonearmRotation");
+        Assert.NotNull(homeTonearm);
+        Assert.Equal("350", homeTonearm.Attribute("CenterX")?.Value);
+        Assert.Equal("40", homeTonearm.Attribute("CenterY")?.Value);
+
+        // Verify ExternalHomePage Turntable components
+        XElement externalTurntable = FindNamedElement(external, "ExternalTurntableModeView");
+        Assert.NotNull(externalTurntable);
+        XElement externalDisc = FindNamedElement(external, "ExternalRotatingDisc");
+        Assert.NotNull(externalDisc);
+        XElement externalTonearm = FindNamedElement(external, "ExternalTonearmRotation");
+        Assert.NotNull(externalTonearm);
+        Assert.Equal("350", externalTonearm.Attribute("CenterX")?.Value);
+        Assert.Equal("40", externalTonearm.Attribute("CenterY")?.Value);
     }
 
     [Fact]
@@ -947,6 +972,39 @@ public class ResponsiveLayoutTests
                 element.Attribute("Property")?.Value == "Margin").Attribute("Value")?.Value);
     }
 
+    [Theory]
+    [InlineData(-100.0, 5)]
+    [InlineData(0.0, 5)]
+    [InlineData(400.0, 1)]
+    [InlineData(539.9, 1)]
+    [InlineData(540.0, 2)]
+    [InlineData(799.9, 2)]
+    [InlineData(800.0, 3)]
+    [InlineData(1099.9, 3)]
+    [InlineData(1100.0, 5)]
+    [InlineData(1920.0, 5)]
+    public void ResponsiveLayoutMetrics_ResolveGridColumns_ReturnsExpectedColumnCounts(double width, int expectedColumns)
+    {
+        int actual = ResponsiveLayoutMetrics.ResolveGridColumns(width);
+        Assert.Equal(expectedColumns, actual);
+
+        var converter = new FluentFlyoutWPF.Helpers.Converters.ResponsiveColumnsConverter();
+        int converted = (int)converter.Convert(width, typeof(int), null!, CultureInfo.InvariantCulture);
+        Assert.Equal(expectedColumns, converted);
+    }
+
+    [Theory]
+    [InlineData(-1.0, true)]
+    [InlineData(0.0, true)]
+    [InlineData(767.9, true)]
+    [InlineData(768.0, false)]
+    [InlineData(1200.0, false)]
+    public void ResponsiveLayoutMetrics_IsCompactLayout_MatchesBreakpointThreshold(double width, bool expectedCompact)
+    {
+        Assert.Equal(expectedCompact, ResponsiveLayoutMetrics.IsCompactLayout(width));
+        Assert.Equal(expectedCompact, FluentFlyoutWPF.Services.PageBackdropPositionService.IsCompactLayout(width));
+    }
+
     private static string FindProjectDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -964,5 +1022,4 @@ public class ResponsiveLayoutTests
         throw new DirectoryNotFoundException(
             "Could not locate the FluentFlyoutWPF project directory.");
     }
-
 }

@@ -101,4 +101,43 @@ public class ExternalPlaybackCatalogTests
                 hasProcessIcon,
                 hasPackageIcon));
     }
+
+    [Fact]
+    public void SmtcExtensions_IsTransientMediaSessionException_HandlesNestedAndAggregateExceptions()
+    {
+        var inner = new COMException("ERROR_NOT_READY", unchecked((int)0x80070015));
+        var agg = new AggregateException(new InvalidOperationException("wrap", inner));
+
+        Assert.True(SmtcExtensions.IsTransientMediaSessionException(agg));
+        Assert.True(SmtcExtensions.IsTransientMediaSessionException(inner));
+        Assert.False(SmtcExtensions.IsTransientMediaSessionException(null));
+    }
+
+    [Fact]
+    public async Task SmtcExtensions_SafeAccessors_ReturnNullOrFalseForNullSession()
+    {
+        Windows.Media.Control.GlobalSystemMediaTransportControlsSession? nullSession = null;
+
+        var media = await nullSession.SafeTryGetMediaPropertiesAsync();
+        var playback = nullSession.SafeGetPlaybackInfo();
+        var timeline = nullSession.SafeGetTimelineProperties();
+        bool play = await nullSession.SafeTryPlayAsync();
+        bool pause = await nullSession.SafeTryPauseAsync();
+        bool next = await nullSession.SafeTrySkipNextAsync();
+        bool prev = await nullSession.SafeTrySkipPreviousAsync();
+        bool seek = await nullSession.SafeTryChangePlaybackPositionAsync(100);
+        bool shuffle = await nullSession.SafeTryChangeShuffleActiveAsync(true);
+        bool repeat = await nullSession.SafeTryChangeAutoRepeatModeAsync(Windows.Media.MediaPlaybackAutoRepeatMode.List);
+
+        Assert.Null(media);
+        Assert.Null(playback);
+        Assert.Null(timeline);
+        Assert.False(play);
+        Assert.False(pause);
+        Assert.False(next);
+        Assert.False(prev);
+        Assert.False(seek);
+        Assert.False(shuffle);
+        Assert.False(repeat);
+    }
 }

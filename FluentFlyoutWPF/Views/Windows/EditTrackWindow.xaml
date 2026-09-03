@@ -9,7 +9,7 @@
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.WindowsViewsModels"
     mc:Ignorable="d"
     Title="{DynamicResource Edit_WindowTitle}"
-    Icon="pack://application:,,,/Resources/FluentFlyout2.ico"
+    Icon="pack://application:,,,/Resources/FluentFlyout4.ico"
     Height="620"
     Width="520"
     WindowStartupLocation="CenterOwner"

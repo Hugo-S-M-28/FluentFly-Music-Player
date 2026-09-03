@@ -49,4 +49,21 @@ public class EditTrackWindowModelTests
         Assert.Equal("Plain lyrics", lyrics);
         Assert.Equal(0, offsetMs);
     }
+
+    [Theory]
+    [InlineData("Arcane", "Mike Shinoda; Emily Armstrong", "Unknown Artist", "Arcane (feat. Mike Shinoda; Emily Armstrong)")]
+    [InlineData("Arcane", "", "Unknown Artist", "Arcane")]
+    [InlineData("", "Mike Shinoda; Emily Armstrong", "Unknown Artist", "Mike Shinoda; Emily Armstrong")]
+    [InlineData("Unknown Artist", "Mike Shinoda", "Unknown Artist", "Mike Shinoda")]
+    [InlineData("", "", "Unknown Artist", "Unknown Artist")]
+    [InlineData(null, null, "Unknown Artist", "Unknown Artist")]
+    public void FormatHeaderArtist_CombinesArtistAndCollaborators(
+        string? artist,
+        string? collaborators,
+        string fallbackUnknownArtist,
+        string expected)
+    {
+        var result = EditTrackWindowModel.FormatHeaderArtist(artist, collaborators, fallbackUnknownArtist);
+        Assert.Equal(expected, result);
+    }
 }

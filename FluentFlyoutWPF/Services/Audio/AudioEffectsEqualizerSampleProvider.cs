@@ -111,7 +111,7 @@ public class AudioEffectsEqualizerSampleProvider : ISampleProvider
             // Apply coefficient smoothing sample-by-sample for channel 0 (once per frame)
             if (ch == 0 && _smoothingSamplesRemaining > 0)
             {
-                float step = 1.0f / _smoothingSamplesRemaining;
+                double step = 1.0 / _smoothingSamplesRemaining;
                 for (int b = 0; b < bandCount; b++)
                 {
                     ref var curr = ref _currentCoeffs[b];

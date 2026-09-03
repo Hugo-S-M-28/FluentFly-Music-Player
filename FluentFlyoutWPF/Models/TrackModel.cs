@@ -73,10 +73,61 @@ public partial class TrackModel : ObservableObject
     [ObservableProperty]
     private int displayIndex;
 
-    public string FullArtistDisplay =>
-        string.IsNullOrWhiteSpace(Collaborators)
-            ? Artist
-            : $"{Artist} (feat. {Collaborators})";
+    public string FullArtistDisplay
+    {
+        get
+        {
+            bool hasCollaborators = !string.IsNullOrWhiteSpace(Collaborators);
+            bool hasValidArtist = !string.IsNullOrWhiteSpace(Artist) &&
+                                  !string.Equals(Artist, UnknownArtist, StringComparison.OrdinalIgnoreCase);
+
+            if (hasCollaborators && hasValidArtist)
+            {
+                return $"{Artist} (feat. {Collaborators})";
+            }
+
+            if (hasCollaborators)
+            {
+                return Collaborators;
+            }
+
+            return Artist;
+        }
+    }
+
+    public IEnumerable<string> GetAllArtists()
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(Artist) &&
+            !string.Equals(Artist, UnknownArtist, StringComparison.OrdinalIgnoreCase))
+        {
+            result.Add(Artist.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(Collaborators))
+        {
+            var parts = Collaborators.Split(
+                new[] { ';', ',' },
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            foreach (var part in parts)
+            {
+                if (!string.IsNullOrWhiteSpace(part) &&
+                    !string.Equals(part, UnknownArtist, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add(part);
+                }
+            }
+        }
+
+        if (result.Count == 0)
+        {
+            result.Add(UnknownArtist);
+        }
+
+        return result;
+    }
 
     public string SearchIndex =>
         _searchIndex ??= BuildSearchIndex();

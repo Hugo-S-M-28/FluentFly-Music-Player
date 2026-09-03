@@ -26,7 +26,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private readonly IPlaybackService _playbackService;
     private readonly ISettingsService _settingsService;
-    private readonly IAppShellService _appShellService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly IMessenger _messenger;
     private readonly IMediaArtworkAnalysisService _artworkAnalysisService;
@@ -39,7 +38,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         NowPlayingViewModel nowPlaying,
         IPlaybackService playbackService,
         ISettingsService settingsService,
-        IAppShellService appShellService,
         IPlaybackSourceResolver playbackSourceResolver,
         IMessenger messenger,
         MainWindowModel windowModel,
@@ -48,7 +46,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         NowPlaying = nowPlaying;
         _playbackService = playbackService;
         _settingsService = settingsService;
-        _appShellService = appShellService;
         _playbackSourceResolver = playbackSourceResolver;
         _messenger = messenger;
         _artworkAnalysisService = artworkAnalysisService;
@@ -143,14 +140,14 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            var status = session.ControlSession.GetPlaybackInfo().PlaybackStatus;
+            var status = session.ControlSession.SafeGetPlaybackInfo()?.PlaybackStatus;
             if (status == global::Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
             {
-                await session.ControlSession.TryPauseAsync();
+                await session.ControlSession.SafeTryPauseAsync();
             }
             else
             {
-                await session.ControlSession.TryPlayAsync();
+                await session.ControlSession.SafeTryPlayAsync();
             }
         }
     }
@@ -168,7 +165,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            await session.ControlSession.TrySkipNextAsync();
+            await session.ControlSession.SafeTrySkipNextAsync();
         }
     }
 
@@ -185,7 +182,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            await session.ControlSession.TrySkipPreviousAsync();
+            await session.ControlSession.SafeTrySkipPreviousAsync();
         }
     }
 
@@ -207,18 +204,18 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            var playbackInfo = session.ControlSession.GetPlaybackInfo();
-            if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
+            var playbackInfo = session.ControlSession.SafeGetPlaybackInfo();
+            if (playbackInfo is null || playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
             {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.List);
+                await session.ControlSession.SafeTryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.List);
             }
             else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List)
             {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.Track);
+                await session.ControlSession.SafeTryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.Track);
             }
             else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track)
             {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.None);
+                await session.ControlSession.SafeTryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.None);
             }
         }
     }
@@ -230,8 +227,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            bool current = session.ControlSession.GetPlaybackInfo().IsShuffleActive ?? false;
-            await session.ControlSession.TryChangeShuffleActiveAsync(!current);
+            bool current = session.ControlSession.SafeGetPlaybackInfo()?.IsShuffleActive ?? false;
+            await session.ControlSession.SafeTryChangeShuffleActiveAsync(!current);
         }
         else if (resolved.Kind == PlaybackSourceKind.Internal)
         {
@@ -282,8 +279,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var seekPosition = TimeSpan.FromSeconds(seekPositionSeconds);
-            long ticks = seekPosition.Ticks > 0 ? seekPosition.Ticks : 1;
-            _ = resolved.ExternalSession.ControlSession.TryChangePlaybackPositionAsync(ticks);
+            _ = resolved.ExternalSession.ControlSession.SafeTryChangePlaybackPositionAsync(seekPosition.Ticks);
         }
     }
 
@@ -296,8 +292,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            long ticks = seekPosition.Ticks > 0 ? seekPosition.Ticks : 1;
-            await session.ControlSession.TryChangePlaybackPositionAsync(ticks);
+            await session.ControlSession.SafeTryChangePlaybackPositionAsync(seekPosition.Ticks);
         }
         else if (resolved.Kind == PlaybackSourceKind.Internal)
         {
@@ -350,24 +345,6 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     private void CloseFlyout()
     {
         _messenger.Send(new ShowMediaFlyoutMessage(toggleMode: true));
-    }
-
-    [RelayCommand]
-    private void OpenSettings()
-    {
-        _appShellService.OpenSettings();
-    }
-
-    [RelayCommand]
-    private void OpenLogsFolder()
-    {
-        _appShellService.OpenLogsFolder();
-    }
-
-    [RelayCommand]
-    private void QuitApplication()
-    {
-        _messenger.Send(new RequestApplicationShutdownMessage());
     }
 
     #endregion

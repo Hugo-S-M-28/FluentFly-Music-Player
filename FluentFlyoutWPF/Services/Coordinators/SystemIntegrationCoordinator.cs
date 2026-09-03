@@ -94,8 +94,7 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             viewModel.NotifyAccentColorChanged,
             viewModel.NowPlaying.UpdateForegrounds,
             _animationService,
-            _systemHookService,
-            _trayIconCoordinator);
+            _systemHookService);
         _taskbarCoordinator.AttachAccentSink(ApplyAccentColor);
         _nextUpCoordinator.AttachMediaFlyoutVisibility(() => _host?.IsVisible == true);
         _timelineCoordinator.Attach(viewModel, () => _host?.IsVisible == true);
@@ -109,7 +108,6 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         _host.Loaded += OnMainWindowLoaded;
         _host.PointerEntered += OnMainWindowPointerEntered;
         _host.Closed += OnMainWindowClosed;
-        _host.TrayLeftClicked += OnTrayLeftClicked;
     }
 
     #endregion
@@ -314,9 +312,6 @@ public sealed class SystemIntegrationCoordinator : IDisposable
     private void OnMainWindowPointerEntered(object? sender, EventArgs e) =>
         TryShowMediaFlyoutDebounced();
 
-    private void OnTrayLeftClicked(object? sender, EventArgs e) =>
-        HandleTrayLeftClick();
-
     private void OnMainWindowClosed(object? sender, EventArgs e) => Dispose();
 
     #endregion
@@ -459,9 +454,7 @@ public sealed class SystemIntegrationCoordinator : IDisposable
     }
 
     private Task RecreateTrayIconAsync(int maxAttempts = 3, int delayMs = 500) =>
-        _host is null
-            ? Task.CompletedTask
-            : _host.RecreateTrayIconAsync(maxAttempts, delayMs);
+        _trayIconCoordinator.RecreateTrayIconAsync(maxAttempts, delayMs);
 
     #endregion
 
@@ -503,7 +496,6 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             _host.Loaded -= OnMainWindowLoaded;
             _host.PointerEntered -= OnMainWindowPointerEntered;
             _host.Closed -= OnMainWindowClosed;
-            _host.TrayLeftClicked -= OnTrayLeftClicked;
             _host.Dispose();
         }
         _hotKeyService.HotKeyPressed -= OnHotKeyPressed;

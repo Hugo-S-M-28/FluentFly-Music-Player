@@ -70,20 +70,12 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
 
     #region Session Enumeration & SMTC Aggregation
 
-    public Task<IReadOnlyList<ExternalPlaybackSessionInfo>> GetSessionsAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ExternalPlaybackSessionInfo>> GetSessionsAsync(CancellationToken cancellationToken)
     {
-        if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
-        {
-            return dispatcher.InvokeAsync(
-                    () => GetSessionsOnUiThreadAsync(cancellationToken))
-                .Task
-                .Unwrap();
-        }
-
-        return GetSessionsOnUiThreadAsync(cancellationToken);
+        return await GetSessionsCoreAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<IReadOnlyList<ExternalPlaybackSessionInfo>> GetSessionsOnUiThreadAsync(
+    private async Task<IReadOnlyList<ExternalPlaybackSessionInfo>> GetSessionsCoreAsync(
         CancellationToken cancellationToken)
     {
         IReadOnlyList<MediaSession> sessions;
@@ -91,11 +83,11 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
         {
             sessions = _mediaService.GetExternalSessions();
         }
-        catch (COMException ex) when (IsTransientMediaSessionException(ex))
+        catch (Exception ex) when (IsTransientMediaSessionException(ex))
         {
             Logger.Debug(ex,
                 "External media session catalog is temporarily unavailable. HResult=0x{HResult:X8}",
-                ex.HResult);
+                (ex as COMException)?.HResult ?? 0);
             throw new ExternalPlaybackCatalogUnavailableException(
                 "The Windows media session catalog is temporarily unavailable.",
                 ex);
@@ -112,31 +104,26 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
             if (cancellationToken.IsCancellationRequested)
                 return result;
 
+            if (session.ControlSession is null)
+                continue;
+
             try
             {
                 GlobalSystemMediaTransportControlsSessionMediaProperties? media =
-                    await session.ControlSession
-                        .TryGetMediaPropertiesAsync()
-                        // Do not forward the refresh token into the WinRT
-                        // operation. SMTC events arrive in bursts and routinely
-                        // supersede a refresh; canceling the underlying COM
-                        // task turns that normal coalescing into a visible
-                        // TaskCanceledException. The result is discarded by
-                        // the token checks immediately before and after this
-                        // await instead.
-                        .AsTask();
+                    await session.ControlSession.SafeTryGetMediaPropertiesAsync().ConfigureAwait(false);
                 if (cancellationToken.IsCancellationRequested)
                     return result;
 
-                GlobalSystemMediaTransportControlsSessionPlaybackInfo playback =
-                    session.ControlSession.GetPlaybackInfo();
-                GlobalSystemMediaTransportControlsSessionTimelineProperties timeline =
-                    session.ControlSession.GetTimelineProperties();
-                GlobalSystemMediaTransportControlsSessionPlaybackControls controls = playback.Controls;
+                GlobalSystemMediaTransportControlsSessionPlaybackInfo? playback =
+                    session.ControlSession.SafeGetPlaybackInfo();
+                GlobalSystemMediaTransportControlsSessionTimelineProperties? timeline =
+                    session.ControlSession.SafeGetTimelineProperties();
+                GlobalSystemMediaTransportControlsSessionPlaybackControls? controls = playback?.Controls;
+
                 var artwork = (await _artworkService.LoadThumbnailAsync(
                     media?.Thumbnail,
                     MediaArtworkSize.MainCover,
-                    cancellationToken).ConfigureAwait(true)).Image;
+                    cancellationToken).ConfigureAwait(false)).Image;
                 if (cancellationToken.IsCancellationRequested)
                     return result;
 
@@ -145,34 +132,41 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                      !string.IsNullOrWhiteSpace(media.Artist) ||
                      !string.IsNullOrWhiteSpace(media.AlbumTitle));
 
-                bool hasPlaybackControls = controls.IsPlayEnabled ||
-                    controls.IsPauseEnabled ||
-                    controls.IsNextEnabled ||
-                    controls.IsPreviousEnabled;
+                bool hasPlaybackControls = controls is not null &&
+                    (controls.IsPlayEnabled ||
+                     controls.IsPauseEnabled ||
+                     controls.IsNextEnabled ||
+                     controls.IsPreviousEnabled);
 
-                bool isPlaying = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                bool isPlaying = playback?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
 
                 if (!hasMediaInfo && !hasPlaybackControls && !isPlaying)
                 {
                     continue;
                 }
 
-                TimeSpan duration = ExternalHomePageModel.CalculateDuration(
-                    timeline.StartTime,
-                    timeline.EndTime,
-                    timeline.MaxSeekTime);
-                TimeSpan position = ExternalHomePageModel.CalculatePosition(
-                    timeline.Position,
-                    timeline.StartTime,
-                    timeline.EndTime,
-                    timeline.MaxSeekTime,
-                    timeline.LastUpdatedTime,
-                    isPlaying,
-                    DateTimeOffset.Now);
+                TimeSpan duration = timeline is not null
+                    ? ExternalHomePageModel.CalculateDuration(
+                        timeline.StartTime,
+                        timeline.EndTime,
+                        timeline.MaxSeekTime)
+                    : TimeSpan.Zero;
+
+                TimeSpan position = timeline is not null
+                    ? ExternalHomePageModel.CalculatePosition(
+                        timeline.Position,
+                        timeline.StartTime,
+                        timeline.EndTime,
+                        timeline.MaxSeekTime,
+                        timeline.LastUpdatedTime,
+                        isPlaying,
+                        DateTimeOffset.Now)
+                    : TimeSpan.Zero;
+
                 PackageApplicationMetadata? packageMetadata =
                     await PackageDisplayNameResolver
                         .TryResolveMetadataAsync(session.Id)
-                        .ConfigureAwait(true);
+                        .ConfigureAwait(false);
                 if (cancellationToken.IsCancellationRequested)
                     return result;
 
@@ -203,14 +197,14 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                     Artwork: artwork,
                     new ExternalPlaybackState(
                         HasMedia: media is not null,
-                        IsPlaying: playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
-                        CanNext: controls.IsNextEnabled,
-                        CanPrevious: controls.IsPreviousEnabled,
+                        IsPlaying: isPlaying,
+                        CanNext: controls?.IsNextEnabled ?? false,
+                        CanPrevious: controls?.IsPreviousEnabled ?? false,
                         Position: position,
                         Duration: duration),
-                    CanSeek: controls.IsPlaybackPositionEnabled,
-                    CanShuffle: controls.IsShuffleEnabled,
-                    CanRepeat: controls.IsRepeatEnabled,
+                    CanSeek: controls?.IsPlaybackPositionEnabled ?? false,
+                    CanShuffle: controls?.IsShuffleEnabled ?? false,
+                    CanRepeat: controls?.IsRepeatEnabled ?? false,
                     IsSelected: string.Equals(session.Id, selectedSessionId, StringComparison.OrdinalIgnoreCase)));
             }
             catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
@@ -227,7 +221,7 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                 // A newer page refresh superseded this catalog request.
                 return result;
             }
-            catch (COMException ex) when (IsTransientMediaSessionException(ex))
+            catch (Exception ex) when (IsTransientMediaSessionException(ex))
             {
                 // Windows may retain a session briefly after its application,
                 // audio device, or remote endpoint disappears. Skip only that
@@ -235,7 +229,7 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
                 Logger.Debug(ex,
                     "Skipping unavailable external media session {SessionId}. HResult=0x{HResult:X8}",
                     session.Id,
-                    ex.HResult);
+                    (ex as COMException)?.HResult ?? 0);
             }
             catch (Exception ex)
             {
@@ -248,14 +242,8 @@ public sealed class ExternalPlaybackCatalog : IExternalPlaybackCatalog
         return result;
     }
 
-    internal static bool IsTransientMediaSessionException(COMException exception) =>
-        exception.HResult is
-            unchecked((int)0x80070015) or // ERROR_NOT_READY
-            unchecked((int)0x80070490) or // ERROR_NOT_FOUND
-            unchecked((int)0x800706BA) or // RPC_S_SERVER_UNAVAILABLE
-            unchecked((int)0x800706BE) or // RPC_S_CALL_FAILED
-            unchecked((int)0x80010108) or // RPC_E_DISCONNECTED
-            unchecked((int)0x8001010E);   // RPC_E_WRONG_THREAD
+    internal static bool IsTransientMediaSessionException(Exception exception) =>
+        SmtcExtensions.IsTransientMediaSessionException(exception);
 
     #endregion
 

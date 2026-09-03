@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">Regola l'effetto trasparenza nei flyout acrilici (predefinito: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Opacità Sfocatura Acrilica</system:String>
     <system:String x:Key="AcrylicWindowDescription">Applica l'effetto sfocatura acrilica trasparente al flyout (disattivato torna a Mica)</system:String>
@@ -346,6 +346,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">Cartelle monitorate</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Esclusioni</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">Rimuovi cartella</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">Nascondi cartella</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">Mostra cartella</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Rimuovi esclusione</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Stile visivo dello sfondo</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Scegli come elaborare la copertina multimediale corrente (o il gradiente di riserva) per generare lo sfondo visivo standard di MainWindow, HomePage, ExternalHomePage e TaskbarWindow.</system:String>
@@ -459,4 +461,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">Illimitato</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">Riproduzione continua senza pause (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">Precarica e collega i brani consecutivi senza silenzi o interruzioni tra le tracce</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">Driver di uscita audio</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">Seleziona la modalità di comunicazione con l&apos;hardware audio e il DAC</system:String>
+    <system:String x:Key="AudioDriverWaveOut">Standard (WaveOut - Massima compatibilità)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI Condiviso (Bassa latenza)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI Esclusivo (Bit-Perfect Audiofilo)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quando è attivo, Windows applica Acrylic al contenitore reale del flyout e ne combina la trasparenza con lo stile visivo dello sfondo selezionato. L&apos;opacità controlla l&apos;intensità del livello Acrylic. Se disattivato, il contenitore torna a Mica; HomePage, ExternalHomePage e TaskbarWindow mantengono e aggiornano lo sfondo visivo standard.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">Eliminazione sicura</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">Eliminazione sicura</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">Spostare &quot;{0}&quot; e i testi associati (.lrc) nel Cestino?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">Impossibile spostare il file nel Cestino: {0}</system:String>
 </ResourceDictionary>

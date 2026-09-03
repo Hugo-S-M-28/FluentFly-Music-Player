@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">அக்ரிலிக் பிளையவுட்களின் ஒளிஊடுருவும் தன்மையைச் சரிசெய்யவும் (இயல்புநிலை: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">அக்ரிலிக் பிளர் ஒளிபுகாநிலை</system:String>
     <system:String x:Key="AcrylicWindowDescription">பிளையவுட்டில் வெளிப்படையான அக்ரிலிக் பிளர் விளைவைப் பயன்படுத்தவும் (முடக்கினால் Mica-நிலைக்குத் திரும்பும்)</system:String>
@@ -349,6 +349,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">கண்காணிக்கப்படும் கோப்புறைகள்</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">விலக்குகள்</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">கோப்புறையை நீக்கு</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">கோப்புறையை மறை</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">கோப்புறையைக் காட்டு</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">விலக்கை நீக்கு</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">பின்னணியின் காட்சியியல் பாணி</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">MainWindow, HomePage, ExternalHomePage மற்றும் TaskbarWindow ஆகியவற்றிற்கான நிலையான காட்சி பின்னணியை உருவாக்க தற்போதைய ஊடக அட்டைப்படம் (அல்லது மாற்று சாய்வு) எவ்வாறு செயலாக்கப்பட வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.</system:String>
@@ -462,4 +464,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">வரம்பற்றது</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">இடைவெளியற்ற பின்னணி இயக்கம் (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">பாடல்களுக்கு இடையே அமைதியோ இடைவெளியோ இன்றி அடுத்தடுத்த பாடல்களை முன்கூட்டியே ஏற்றி இணைக்கிறது</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">ஆடியோ வெளியீட்டு இயக்கி</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">ஒலி வன்பொருள் மற்றும் DAC உடனான தொடர்பு பயன்முறையைத் தேர்ந்தெடுக்கிறது</system:String>
+    <system:String x:Key="AudioDriverWaveOut">நிலையானது (WaveOut - அதிகபட்ச இணக்கத்தன்மை)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI பகிரப்பட்டது (குறைந்த தாமதம்)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI பிரத்தியேகமானது (Bit-Perfect ஆடியோஃபைல்)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">இயக்கப்பட்டால், Windows உண்மையான flyout கொள்கலனில் Acrylic-ஐப் பயன்படுத்தி அதன் வெளிப்படைத்தன்மையை தேர்ந்தெடுக்கப்பட்ட காட்சி பின்னணி பாணியுடன் கலக்கிறது. ஒளிபுகாமை Acrylic அடுக்கின் வலிமையை கட்டுப்படுத்துகிறது. முடக்கப்பட்டால் கொள்கலன் Mica-க்கு திரும்பும்; HomePage, ExternalHomePage மற்றும் TaskbarWindow நிலையான காட்சி பின்னணியைப் பராமரித்து புதுப்பிக்கும்.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">பாதுகாப்பான நீக்கம்</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">பாதுகாப்பான நீக்கம்</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">&quot;{0}&quot; மற்றும் அதனுடன் தொடர்புடைய பாடல் வரிக் கோப்புகளை (.lrc) குப்பைத் தொட்டிக்கு நகர்த்த விரும்புகிறீர்களா?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">கோப்பை குப்பைத் தொட்டிக்கு நகர்த்த முடியவில்லை: {0}</system:String>
 </ResourceDictionary>

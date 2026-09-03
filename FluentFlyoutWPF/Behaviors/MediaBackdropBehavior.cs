@@ -186,6 +186,16 @@ public static class MediaBackdropBehavior
         {
             EnsureLayoutSubscriptions(image);
             DetachDownloadHandlers(image);
+
+            if (!GetIsEnabled(image))
+            {
+                StopAlchemySubscription(image);
+                MediaBackdropStyleService.ReleaseBackdropImageSource(GetSource(image));
+                image.Source = null;
+                MediaBackdropStyleService.ApplyPresetToImageStyle(image, 0, GetSurface(image));
+                return;
+            }
+
             // Set up new subscription if the new source is downloading
             if (GetSource(image) is BitmapImage newSource && newSource.IsDownloading)
             {
@@ -202,7 +212,11 @@ public static class MediaBackdropBehavior
                     image.ClearValue(ActiveDownloadingImageProperty);
                     image.ClearValue(DownloadCompletedHandlerProperty);
                     image.ClearValue(DownloadFailedHandlerProperty);
-                    image.Dispatcher.Invoke(() => Apply(image, force: true));
+                    image.Dispatcher.Invoke(() =>
+                    {
+                        Apply(image, force: true);
+                        UpdateAlchemySubscription(image);
+                    });
                 };
                 failedHandler = (sender, args) =>
                 {
@@ -214,7 +228,11 @@ public static class MediaBackdropBehavior
                     image.ClearValue(ActiveDownloadingImageProperty);
                     image.ClearValue(DownloadCompletedHandlerProperty);
                     image.ClearValue(DownloadFailedHandlerProperty);
-                    image.Dispatcher.Invoke(() => Apply(image, force: true));
+                    image.Dispatcher.Invoke(() =>
+                    {
+                        Apply(image, force: true);
+                        UpdateAlchemySubscription(image);
+                    });
                 };
                 image.SetValue(ActiveDownloadingImageProperty, newSource);
                 image.SetValue(DownloadCompletedHandlerProperty, completedHandler);
@@ -264,12 +282,39 @@ public static class MediaBackdropBehavior
         image.IsVisibleChanged += ImageOnIsVisibleChanged;
     }
 
+    private static bool IsElementEffectivelyActiveAndVisible(Image image)
+    {
+        if (!image.IsLoaded || !image.IsVisible || !GetIsEnabled(image))
+        {
+            return false;
+        }
+
+        var window = Window.GetWindow(image);
+        if (window != null)
+        {
+            if (!window.IsVisible || window.WindowState == WindowState.Minimized || window.Visibility != Visibility.Visible)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static void ImageOnLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is Image image)
         {
-            Apply(image, force: true);
-            UpdateAlchemySubscription(image);
+            if (GetIsEnabled(image))
+            {
+                Apply(image, force: true);
+                UpdateAlchemySubscription(image);
+            }
+            else
+            {
+                StopAlchemySubscription(image);
+                image.Source = null;
+            }
         }
     }
 
@@ -277,7 +322,7 @@ public static class MediaBackdropBehavior
     {
         if (sender is Image image)
         {
-            if (image.IsVisible)
+            if (IsElementEffectivelyActiveAndVisible(image))
             {
                 Apply(image, force: false);
                 UpdateAlchemySubscription(image);
@@ -420,9 +465,7 @@ public static class MediaBackdropBehavior
     private static void UpdateAlchemySubscription(Image image)
     {
         bool shouldRun =
-            image.IsLoaded &&
-            image.IsVisible &&
-            GetIsEnabled(image) &&
+            IsElementEffectivelyActiveAndVisible(image) &&
             GetPreset(image) == 4;
         var currentState = (AlchemyAudioMotionState?)image.GetValue(AlchemyMotionStateProperty);
         if (!shouldRun)
@@ -460,7 +503,7 @@ public static class MediaBackdropBehavior
         }
         if (state != null)
         {
-            state.CancelInFlightFrame();
+            state.ReleaseBuffers();
             var spectrumSource = ResolveSpectrumSource(image);
             spectrumSource?.SpectrumUpdated -= state.UpdateSpectrum;
         }
@@ -491,11 +534,15 @@ public static class MediaBackdropBehavior
         return null;
     }
 
+    private static readonly IAlchemyFrameScheduler s_defaultScheduler = new AlchemyFrameScheduler();
+
+    internal static IAlchemyFrameScheduler DefaultScheduler => s_defaultScheduler;
+
     /// <summary>
     /// Walks the WPF visual/logical tree to find an <see cref="IAlchemyFrameScheduler"/>
     /// stored via <see cref="FrameSchedulerProperty"/> on the nearest parent window or element.
     /// </summary>
-    private static IAlchemyFrameScheduler? ResolveFrameScheduler(DependencyObject element)
+    private static IAlchemyFrameScheduler ResolveFrameScheduler(DependencyObject element)
     {
         DependencyObject? current = element;
         while (current is not null)
@@ -508,7 +555,7 @@ public static class MediaBackdropBehavior
                 ? (fe.Parent ?? System.Windows.Media.VisualTreeHelper.GetParent(fe))
                 : System.Windows.Media.VisualTreeHelper.GetParent(current);
         }
-        return null;
+        return s_defaultScheduler;
     }
 
     private static void RenderAudioReactiveAlchemy(
@@ -516,9 +563,7 @@ public static class MediaBackdropBehavior
         AlchemyAudioMotionState state,
         EventArgs args)
     {
-        if (!image.IsLoaded ||
-            !image.IsVisible ||
-            !GetIsEnabled(image) ||
+        if (!IsElementEffectivelyActiveAndVisible(image) ||
             GetPreset(image) != 4)
         {
             StopAlchemySubscription(image);
@@ -640,9 +685,6 @@ internal sealed class AlchemyAudioMotionState
     private int _targetTrebleBits;
     private long _targetSequence;
     private long _targetTimestampUtcTicks;
-
-    private uint[]? _fractalPixelBuffer;
-    private uint[]? _coverJuliaPixelBuffer;
     private ImageSource? _cachedAlbumArtSource;
     private uint[]? _cachedCoverPixels;
     private int _cachedArtW;
@@ -688,8 +730,36 @@ internal sealed class AlchemyAudioMotionState
     internal bool HasSettledFrameRendered => _hasSettledFrameRendered;
     internal ImageSource? CachedAlbumArtSource => _cachedAlbumArtSource;
 
+    internal AudioSpectrumFrame CurrentSpectrum => new(
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetBassBits)),
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetMidBits)),
+        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetTrebleBits)),
+        Volatile.Read(ref _targetSequence),
+        Volatile.Read(ref _targetTimestampUtcTicks));
+
     internal void SetRenderingSuspended(bool suspended) => _isRenderingSuspended = suspended;
     internal void InvalidateRestFrame() => _hasSettledFrameRendered = false;
+
+    internal void UpdateSpectrum(AudioSpectrumFrame frame)
+    {
+        Volatile.Write(
+            ref _targetBassBits,
+            BitConverter.SingleToInt32Bits(frame.Bass));
+        Volatile.Write(
+            ref _targetMidBits,
+            BitConverter.SingleToInt32Bits(frame.Mid));
+        Volatile.Write(
+            ref _targetTrebleBits,
+            BitConverter.SingleToInt32Bits(frame.Treble));
+        Volatile.Write(ref _targetSequence, frame.Sequence);
+        Volatile.Write(ref _targetTimestampUtcTicks, frame.TimestampUtcTicks);
+
+        if (frame.Bass > 0.002f || frame.Mid > 0.002f || frame.Treble > 0.002f)
+        {
+            _isSettledAtRest = false;
+            _hasSettledFrameRendered = false;
+        }
+    }
 
     #endregion
 
@@ -784,59 +854,7 @@ internal sealed class AlchemyAudioMotionState
 
     #endregion
 
-    #region Spectrum Update & Audio State
-
-    internal AudioSpectrumFrame CurrentSpectrum => new(
-        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetBassBits)),
-        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetMidBits)),
-        BitConverter.Int32BitsToSingle(Volatile.Read(ref _targetTrebleBits)),
-        Volatile.Read(ref _targetSequence),
-        Volatile.Read(ref _targetTimestampUtcTicks));
-
-    internal void UpdateSpectrum(AudioSpectrumFrame frame)
-    {
-        Volatile.Write(
-            ref _targetBassBits,
-            BitConverter.SingleToInt32Bits(frame.Bass));
-        Volatile.Write(
-            ref _targetMidBits,
-            BitConverter.SingleToInt32Bits(frame.Mid));
-        Volatile.Write(
-            ref _targetTrebleBits,
-            BitConverter.SingleToInt32Bits(frame.Treble));
-        Volatile.Write(ref _targetSequence, frame.Sequence);
-        Volatile.Write(ref _targetTimestampUtcTicks, frame.TimestampUtcTicks);
-
-        if (frame.Bass > 0.002f || frame.Mid > 0.002f || frame.Treble > 0.002f)
-        {
-            _isSettledAtRest = false;
-            _hasSettledFrameRendered = false;
-        }
-    }
-
-    #endregion
-
     #region Buffer Allocation & In-Flight Frame Cancellation
-
-    internal uint[] GetFractalBuffer(int requiredLength)
-    {
-        if (_fractalPixelBuffer == null || _fractalPixelBuffer.Length < requiredLength)
-        {
-            _fractalPixelBuffer = new uint[requiredLength];
-        }
-
-        return _fractalPixelBuffer;
-    }
-
-    internal uint[] GetCoverJuliaBuffer(int requiredLength)
-    {
-        if (_coverJuliaPixelBuffer == null || _coverJuliaPixelBuffer.Length < requiredLength)
-        {
-            _coverJuliaPixelBuffer = new uint[requiredLength];
-        }
-
-        return _coverJuliaPixelBuffer;
-    }
 
     internal void CancelInFlightFrame()
     {
@@ -844,6 +862,13 @@ internal sealed class AlchemyAudioMotionState
         cts?.Cancel();
         cts?.Dispose();
         Interlocked.Exchange(ref _isFrameRunning, 0);
+    }
+
+    internal void ReleaseBuffers()
+    {
+        CancelInFlightFrame();
+        _cachedCoverPixels = null;
+        _cachedAlbumArtSource = null;
     }
 
     #endregion
@@ -864,6 +889,7 @@ internal sealed class AlchemyAudioMotionState
         IAlchemyFrameScheduler? scheduler = null,
         MediaBackdropSurface surface = MediaBackdropSurface.Home)
     {
+        scheduler ??= MediaBackdropBehavior.DefaultScheduler;
         double elapsedSeconds = _lastRenderingTime == TimeSpan.Zero
             ? 1.0 / 60.0
             : (renderingTime - _lastRenderingTime).TotalSeconds;
@@ -934,103 +960,40 @@ internal sealed class AlchemyAudioMotionState
                 {
                     if (!(_isSettledAtRest && _hasSettledFrameRendered))
                     {
-                        if (scheduler != null)
+                        if (Interlocked.CompareExchange(ref _isFrameRunning, 1, 0) == 0)
                         {
-                            if (Interlocked.CompareExchange(ref _isFrameRunning, 1, 0) == 0)
+                            var cts = new CancellationTokenSource();
+                            var oldCts = Interlocked.Exchange(ref _frameCts, cts);
+                            oldCts?.Cancel();
+                            oldCts?.Dispose();
+                            long gen = Interlocked.Increment(ref _frameGeneration);
+
+                            WriteableBitmap? coverJuliaBitmap = null;
+                            RotateTransform? coverJuliaRotate = null;
+                            int coverSegments = isTaskbar ? 8 : 12;
+
+                            if (root.Children.Count >= 3 &&
+                                root.Children[2] is DrawingGroup animatedPatternGroup &&
+                                animatedPatternGroup.Children.Count >= 1 &&
+                                animatedPatternGroup.Children[0] is DrawingGroup cjl)
                             {
-                                var cts = new CancellationTokenSource();
-                                var oldCts = Interlocked.Exchange(ref _frameCts, cts);
-                                oldCts?.Cancel();
-                                oldCts?.Dispose();
-                                long gen = Interlocked.Increment(ref _frameGeneration);
-
-                                var req = new AlchemyFrameRequest(
-                                    fractalBitmap.PixelWidth,
-                                    fractalBitmap.PixelHeight,
-                                    0,
-                                    0,
-                                    coverPixels,
-                                    artW,
-                                    artH,
-                                    _time,
-                                    _rotationAngle,
-                                    _bass,
-                                    _mid,
-                                    _treble,
-                                    bgSegments,
-                                    0,
-                                    gen);
-
-                                var token = cts.Token;
-                                _ = scheduler.RenderAsync(req, token).ContinueWith(t =>
+                                if (cjl.Children.Count >= 1 &&
+                                    cjl.Children[0] is ImageDrawing cid &&
+                                    cid.ImageSource is WriteableBitmap cjb)
                                 {
-                                    bool dispatched = false;
-                                    try
-                                    {
-                                        if (t.IsCompletedSuccessfully && t.Result is { } result)
-                                        {
-                                            if (result.BackgroundPixels != null && !token.IsCancellationRequested)
-                                            {
-                                                var app = Application.Current;
-                                                if (app != null)
-                                                {
-                                                    dispatched = true;
-                                                    app.Dispatcher.BeginInvoke(() =>
-                                                    {
-                                                        try
-                                                        {
-                                                            if (!token.IsCancellationRequested && result.BackgroundPixels != null)
-                                                            {
-                                                                int stride = fractalBitmap.PixelWidth * 4;
-                                                                fractalBitmap.WritePixels(
-                                                                    new Int32Rect(0, 0, fractalBitmap.PixelWidth, fractalBitmap.PixelHeight),
-                                                                    result.BackgroundPixels,
-                                                                    stride,
-                                                                    0);
-                                                                RecordRenderDuration(result.Duration, surface);
-                                                            }
-                                                        }
-                                                        finally
-                                                        {
-                                                            if (_isSettledAtRest)
-                                                            {
-                                                                _hasSettledFrameRendered = true;
-                                                            }
-                                                            result.Dispose();
-                                                            Interlocked.Exchange(ref _isFrameRunning, 0);
-                                                        }
-                                                    }, System.Windows.Threading.DispatcherPriority.Render);
-                                                }
-                                                else
-                                                {
-                                                    result.Dispose();
-                                                }
-                                            }
-                                            else
-                                            {
-                                                result.Dispose();
-                                            }
-                                        }
-                                    }
-                                    finally
-                                    {
-                                        if (_isSettledAtRest)
-                                        {
-                                            _hasSettledFrameRendered = true;
-                                        }
-                                        if (!dispatched)
-                                        {
-                                            Interlocked.Exchange(ref _isFrameRunning, 0);
-                                        }
-                                    }
-                                }, TaskScheduler.Default);
+                                    coverJuliaBitmap = cjb;
+                                }
+                                if (cjl.Transform is RotateTransform cjr)
+                                {
+                                    coverJuliaRotate = cjr;
+                                }
                             }
-                        }
-                        else
-                        {
-                            var buffer = GetFractalBuffer(fractalBitmap.PixelWidth * fractalBitmap.PixelHeight);
-                            MediaBackdropStyleService.RenderCoverArtJuliaFractalTunnelFrame(
-                                fractalBitmap,
+
+                            var req = new AlchemyFrameRequest(
+                                fractalBitmap.PixelWidth,
+                                fractalBitmap.PixelHeight,
+                                coverJuliaBitmap?.PixelWidth ?? 0,
+                                coverJuliaBitmap?.PixelHeight ?? 0,
                                 coverPixels,
                                 artW,
                                 artH,
@@ -1040,12 +1003,89 @@ internal sealed class AlchemyAudioMotionState
                                 _mid,
                                 _treble,
                                 bgSegments,
-                                buffer);
+                                coverJuliaBitmap != null ? coverSegments : 0,
+                                gen);
 
-                            if (_isSettledAtRest)
+                            var token = cts.Token;
+                            _ = scheduler.RenderAsync(req, token).ContinueWith(t =>
                             {
-                                _hasSettledFrameRendered = true;
-                            }
+                                bool dispatched = false;
+                                try
+                                {
+                                    if (t.IsCompletedSuccessfully && t.Result is { } result)
+                                    {
+                                        if (!token.IsCancellationRequested &&
+                                            (result.BackgroundPixels != null || result.CoverPixels != null))
+                                        {
+                                            var app = Application.Current;
+                                            if (app != null)
+                                            {
+                                                dispatched = true;
+                                                app.Dispatcher.BeginInvoke(() =>
+                                                {
+                                                    try
+                                                    {
+                                                        if (!token.IsCancellationRequested)
+                                                        {
+                                                            if (result.BackgroundPixels != null)
+                                                            {
+                                                                int stride = fractalBitmap.PixelWidth * 4;
+                                                                fractalBitmap.WritePixels(
+                                                                    new Int32Rect(0, 0, fractalBitmap.PixelWidth, fractalBitmap.PixelHeight),
+                                                                    result.BackgroundPixels,
+                                                                    stride,
+                                                                    0);
+                                                            }
+                                                            if (result.CoverPixels != null && coverJuliaBitmap != null)
+                                                            {
+                                                                int stride = coverJuliaBitmap.PixelWidth * 4;
+                                                                coverJuliaBitmap.WritePixels(
+                                                                    new Int32Rect(0, 0, coverJuliaBitmap.PixelWidth, coverJuliaBitmap.PixelHeight),
+                                                                    result.CoverPixels,
+                                                                    stride,
+                                                                    0);
+                                                            }
+                                                            if (coverJuliaRotate != null)
+                                                            {
+                                                                coverJuliaRotate.Angle = -_rotationAngle;
+                                                            }
+                                                            RecordRenderDuration(result.Duration, surface);
+                                                        }
+                                                    }
+                                                    finally
+                                                    {
+                                                        if (_isSettledAtRest)
+                                                        {
+                                                            _hasSettledFrameRendered = true;
+                                                        }
+                                                        result.Dispose();
+                                                        Interlocked.Exchange(ref _isFrameRunning, 0);
+                                                    }
+                                                }, System.Windows.Threading.DispatcherPriority.Render);
+                                            }
+                                            else
+                                            {
+                                                result.Dispose();
+                                            }
+                                        }
+                                        else
+                                        {
+                                            result.Dispose();
+                                        }
+                                    }
+                                }
+                                finally
+                                {
+                                    if (_isSettledAtRest)
+                                    {
+                                        _hasSettledFrameRendered = true;
+                                    }
+                                    if (!dispatched)
+                                    {
+                                        Interlocked.Exchange(ref _isFrameRunning, 0);
+                                    }
+                                }
+                            }, TaskScheduler.Default);
                         }
                     }
                 }
@@ -1058,43 +1098,10 @@ internal sealed class AlchemyAudioMotionState
                 }
             }
 
-            // Layer 2: Update Album Cover Art Real-time Julia Set Fractal Star & Mandala Geometry (Desactivado temporalmente)
+            // Layer 2: Update Album Cover Art Real-time Julia Set Fractal Star & Mandala Geometry
             if (root.Children.Count >= 3 &&
                 root.Children[2] is DrawingGroup animatedPattern)
             {
-                if (renderPixels &&
-                    animatedPattern.Children.Count >= 1 &&
-                    animatedPattern.Children[0] is DrawingGroup coverJuliaLayer &&
-                    coverJuliaLayer.Children.Count >= 1 &&
-                    coverJuliaLayer.Children[0] is ImageDrawing coverImageDrawing &&
-                    coverImageDrawing.ImageSource is WriteableBitmap coverJuliaBitmap)
-                {
-                    if (!(_isSettledAtRest && _hasSettledFrameRendered))
-                    {
-                        var coverPixels = _cachedCoverPixels;
-                        int artW = _cachedArtW;
-                        int artH = _cachedArtH;
-                        int segmentCount = isTaskbar ? 8 : 12;
-                        var coverBuffer = GetCoverJuliaBuffer(coverJuliaBitmap.PixelWidth * coverJuliaBitmap.PixelHeight);
-                        MediaBackdropStyleService.RenderCoverArtJuliaFractalFrame(
-                            coverJuliaBitmap,
-                            coverPixels,
-                            artW,
-                            artH,
-                            _time,
-                            _rotationAngle,
-                            _bass,
-                            _mid,
-                            _treble,
-                            segmentCount,
-                            coverBuffer);
-                        if (coverJuliaLayer.Transform is RotateTransform coverJuliaRotate)
-                        {
-                            coverJuliaRotate.Angle = -_rotationAngle;
-                        }
-                    }
-                }
-
                 if (animatedPattern.Transform is TransformGroup transformGroup &&
                     transformGroup.Children.Count >= 2 &&
                     transformGroup.Children[0] is ScaleTransform patternScale &&
@@ -1117,7 +1124,7 @@ internal sealed class AlchemyAudioMotionState
                 if (!(_isSettledAtRest && _hasSettledFrameRendered))
                 {
                     RenderAttractorRibbonLayer(ribbonParticleLayer, root.ClipGeometry?.Bounds ?? Rect.Empty, isTaskbar, isAudioActive);
-                    if (scheduler == null && _isSettledAtRest)
+                    if (_isSettledAtRest)
                     {
                         _hasSettledFrameRendered = true;
                     }
@@ -1204,8 +1211,6 @@ internal sealed class AlchemyAudioMotionState
             {
                 double shockRadius = (minDim * 0.12) + (_bass * minDim * 0.4);
                 byte shockAlpha = (byte)(180 * _bass);
-                _shockBrush.Color = Color.FromArgb(shockAlpha, 120, 210, 255);
-                // Outer shockwave ring
                 _shockBrush.Color = Color.FromArgb(shockAlpha, rMain, gMain, bMain);
                 _shockPen.Thickness = Math.Max(1.0, _bass * 3.7);
                 dc.DrawEllipse(null, _shockPen, center, shockRadius, shockRadius);
@@ -1255,24 +1260,20 @@ internal sealed class AlchemyAudioMotionState
             _innerRibbonBrush.Color = Color.FromArgb(innerRibbonAlpha, rInner, gInner, bInner);
             _innerRibbonPen.Thickness = Math.Max(0.8, ribbonThickness * 0.55);
             dc.DrawGeometry(null, _innerRibbonPen, _innerRibbonPath);
-            // Pillar 4 & 5: Particles and Motion-Blur Trail Estelas
-            for (int trailIndex = 0; trailIndex < TrailDepth; trailIndex++)
+            // Pillar 4 & 5: Particles and Motion-Blur Trail Estelas (Batched by trail brush)
+            for (int t = 0; t < TrailDepth; t++)
             {
-                double fade = 1.0 - ((double)trailIndex / TrailDepth);
-                SolidColorBrush particleBrush = _particleBrushes[trailIndex];
+                double fade = 1.0 - ((double)t / TrailDepth);
+                SolidColorBrush particleBrush = _particleBrushes[t];
                 particleBrush.Color = Color.FromRgb(rMain, gMain, bMain);
-                particleBrush.Opacity = (165.0 / 255.0) * fade *
-                (isAudioActive ? 1.0 : 0.45);
-            }
-            for (int i = 0; i < NodeCount; i++)
-            {
-                for (int t = 0; t < TrailDepth; t++)
+                particleBrush.Opacity = (165.0 / 255.0) * fade * (isAudioActive ? 1.0 : 0.45);
+                double dotRadius = Math.Max(1.2, 3.2 * fade * (1.0 + (_treble * 0.85)));
+
+                for (int i = 0; i < NodeCount; i++)
                 {
                     Point pt = _nodeTrails[i][t];
                     if (pt.X <= 0 || pt.Y <= 0) continue;
-                    double fade = 1.0 - ((double)t / TrailDepth);
-                    double dotRadius = Math.Max(1.2, 3.2 * fade * (1.0 + (_treble * 0.85)));
-                    dc.DrawEllipse(_particleBrushes[t], null, pt, dotRadius, dotRadius);
+                    dc.DrawEllipse(particleBrush, null, pt, dotRadius, dotRadius);
                 }
             }
         }

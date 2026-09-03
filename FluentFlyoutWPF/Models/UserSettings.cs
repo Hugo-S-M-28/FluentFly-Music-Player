@@ -16,6 +16,13 @@ using PlaybackMode = FluentFlyoutWPF.Models.PlaybackSourceMode;
 
 namespace FluentFlyoutWPF.Models;
 
+public enum AudioOutputDriverKind
+{
+    StandardWaveOut = 0,
+    WasapiShared = 1,
+    WasapiExclusive = 2
+}
+
 /// <summary>
 /// User Settings data model.
 /// </summary>
@@ -79,8 +86,12 @@ public partial class UserSettings : ObservableObject
         EqualizerEnabled = true;
         ActiveEqPresetName = "Normal";
         EqualizerGains = new float[10];
+        EqualizerPreampMode = 1;
+        EqualizerManualPreampDb = 0.0f;
         PlaybackSpeed = 1.0f;
         PlaybackPitchSemitones = 0.0f;
+        GaplessPlaybackEnabled = true;
+        AudioOutputDriverIndex = 0;
         MediaFlyoutAlwaysDisplay = false;
         MediaFlyoutVolumeKeysExcluded = false;
         NIconSymbol = true;
@@ -134,6 +145,7 @@ public partial class UserSettings : ObservableObject
         LibrarySelectedTab = 0;
         LibraryLyricsFilterEnabled = false;
         LibraryPlaylistVisible = true;
+        SettingsPaneOpen = true;
         TurntableModeEnabled = true;
         DeveloperModeEnabled = false;
         VerboseLoggingEnabled = false;
@@ -858,6 +870,11 @@ public partial class UserSettings : ObservableObject
     public ObservableCollection<string> ExcludedLibraryPaths { get; set; } = new ObservableCollection<string>();
 
     /// <summary>
+    /// User selected music library folders that are hidden/disabled from the library
+    /// </summary>
+    public ObservableCollection<string> HiddenMusicLibraryFolders { get; set; } = new ObservableCollection<string>();
+
+    /// <summary>
     /// Size of track icons in the library list view
     /// </summary>
     [ObservableProperty]
@@ -949,6 +966,12 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty]
     public partial bool LibraryPlaylistVisible { get; set; } = false;
 
+    /// <summary>
+    /// Whether the navigation sidebar pane in the settings window is open (expanded) or closed (compact).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool SettingsPaneOpen { get; set; } = true;
+
     public void ResetLibraryAppearance()
     {
         ApplyLibraryAppearance(LibraryAppearanceRules.DefaultProfile);
@@ -964,7 +987,7 @@ public partial class UserSettings : ObservableObject
 
     #endregion
 
-    #region Audio Effects (Equalizer, Speed, Pitch)
+    #region Audio Effects (Equalizer, Speed, Pitch, Gapless)
 
     /// <summary>
     /// Whether the equalizer is enabled
@@ -985,6 +1008,18 @@ public partial class UserSettings : ObservableObject
     public partial float[] EqualizerGains { get; set; } = new float[10];
 
     /// <summary>
+    /// Equalizer preamplifier operating mode (0 = Auto, 1 = Manual).
+    /// </summary>
+    [ObservableProperty]
+    public partial int EqualizerPreampMode { get; set; } = 1;
+
+    /// <summary>
+    /// User-defined manual preamplifier gain in dB (-12.0 to +12.0 dB).
+    /// </summary>
+    [ObservableProperty]
+    public partial float EqualizerManualPreampDb { get; set; } = 0.0f;
+
+    /// <summary>
     /// Playback speed multiplier (0.1x to 4.0x; 1.0 = normal)
     /// </summary>
     [ObservableProperty]
@@ -995,6 +1030,25 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial float PlaybackPitchSemitones { get; set; } = 0.0f;
+
+    /// <summary>
+    /// Enables seamless gapless playback between continuous audio tracks without silence.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool GaplessPlaybackEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Selected audio output driver (Standard WaveOut, WASAPI Shared, or WASAPI Exclusive Bit-Perfect).
+    /// </summary>
+    [ObservableProperty]
+    public partial int AudioOutputDriverIndex { get; set; } = 0;
+
+    [XmlIgnore]
+    public AudioOutputDriverKind AudioOutputDriver
+    {
+        get => (AudioOutputDriverKind)Math.Clamp(AudioOutputDriverIndex, 0, 2);
+        set => AudioOutputDriverIndex = (int)value;
+    }
 
     #endregion
 
@@ -1235,9 +1289,11 @@ public partial class UserSettings : ObservableObject
     {
         MusicLibraryFolders.CollectionChanged -= MusicLibraryFolders_CollectionChanged;
         ExcludedLibraryPaths.CollectionChanged -= ExcludedLibraryPaths_CollectionChanged;
+        HiddenMusicLibraryFolders.CollectionChanged -= HiddenMusicLibraryFolders_CollectionChanged;
 
         MusicLibraryFolders.CollectionChanged += MusicLibraryFolders_CollectionChanged;
         ExcludedLibraryPaths.CollectionChanged += ExcludedLibraryPaths_CollectionChanged;
+        HiddenMusicLibraryFolders.CollectionChanged += HiddenMusicLibraryFolders_CollectionChanged;
     }
 
     private void MusicLibraryFolders_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -1248,6 +1304,11 @@ public partial class UserSettings : ObservableObject
     private void ExcludedLibraryPaths_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         PersistCollectionChange(nameof(ExcludedLibraryPaths));
+    }
+
+    private void HiddenMusicLibraryFolders_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        PersistCollectionChange(nameof(HiddenMusicLibraryFolders));
     }
 
     private void PersistCollectionChange(string propertyName)
@@ -1321,6 +1382,7 @@ public partial class UserSettings : ObservableObject
     {
         RemoveDuplicateEntries(MusicLibraryFolders);
         RemoveDuplicateEntries(ExcludedLibraryPaths);
+        RemoveDuplicateEntries(HiddenMusicLibraryFolders);
     }
 
     private static void RemoveDuplicateEntries(ObservableCollection<string> paths)

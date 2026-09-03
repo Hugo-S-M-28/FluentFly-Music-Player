@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">Налаштуйте ефект напівпрозорості в акрилових вікнах (за замовчуванням: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Прозорість акрилового розмиття</system:String>
     <system:String x:Key="AcrylicWindowDescription">Застосувати ефект прозорого акрилового розмиття до вікна (вимкнення повертає Mica)</system:String>
@@ -346,6 +346,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">Відстежувані папки</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Винятки</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">Видалити папку</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">Сховати папку</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">Показати папку</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Видалити виняток</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Візуальний стиль фону</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Виберіть спосіб обробки поточної обкладинки (або резервного градієнта) для створення стандартного візуального тла MainWindow, HomePage, ExternalHomePage і TaskbarWindow.</system:String>
@@ -459,4 +461,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">Без обмежень</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">Відтворення без пауз (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">Попередньо завантажує та з&apos;єднує послідовні треки без тиші та пауз між піснями</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">Драйвер виведення аудіо</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">Вибирає режим зв&apos;язку зі звуковим обладнанням та ЦАП</system:String>
+    <system:String x:Key="AudioDriverWaveOut">Стандартний (WaveOut - Максимальна сумісність)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI Shared (Низька затримка)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI Exclusive (Bit-Perfect Аудіофіл)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Коли цей параметр увімкнено, Windows застосовує Acrylic до реального контейнера спливаючого вікна та поєднує його прозорість із вибраним візуальним стилем тла. Непрозорість визначає інтенсивність шару Acrylic. Після вимкнення контейнер повертається до Mica; HomePage, ExternalHomePage і TaskbarWindow зберігають та оновлюють стандартне візуальне тло.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">Безпечне видалення</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">Безпечне видалення</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">Ви дійсно бажаєте перемістити «{0}» та пов&apos;язані файли текстів (.lrc) до кошика?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">Не вдалося перемістити файл до кошика: {0}</system:String>
 </ResourceDictionary>

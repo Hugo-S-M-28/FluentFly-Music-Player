@@ -28,6 +28,7 @@ public partial class SettingsWindow : FluentWindow
     #region View Model Accessor & Visual Lifetime
 
     private readonly CancellationTokenSource _visualLifetime = new();
+    private bool _isSyncingPane;
 
     public SettingsWindowViewModel ViewModel { get; }
 
@@ -55,9 +56,11 @@ public partial class SettingsWindow : FluentWindow
         Width = fittedSize.Width;
         Height = fittedSize.Height;
 
+        _isSyncingPane = true;
         RootNavigation.SetCurrentValue(
             NavigationView.IsPaneOpenProperty,
-            false);
+            ViewModel.Settings.SettingsPaneOpen);
+        _isSyncingPane = false;
 
         ViewModel.NavigationRequested += OnNavigationRequested;
         ViewModel.ThemeRefreshRequested += OnThemeRefreshRequested;
@@ -75,21 +78,23 @@ public partial class SettingsWindow : FluentWindow
         RoutedEventArgs e)
     {
         CancellationToken visualToken = _visualLifetime.Token;
+        bool targetPaneOpen = ViewModel.Settings.SettingsPaneOpen;
 
-        RootNavigation.IsPaneOpen = false;
+        _isSyncingPane = true;
+        RootNavigation.IsPaneOpen = targetPaneOpen;
 
         // Workaround for the WPF-UI NavigationView theme-change bug.
-        // Force pane initialization by toggling it once.
-        // This prevents width corruption when the application theme changes.
+        // Force pane initialization by toggling it once if needed, then
+        // restore the user's saved compact/expanded preference.
         try
         {
             await Task.Delay(100, visualToken);
 
-            RootNavigation.IsPaneOpen = true;
+            RootNavigation.IsPaneOpen = !targetPaneOpen;
 
             await Task.Delay(10, visualToken);
 
-            RootNavigation.IsPaneOpen = false;
+            RootNavigation.IsPaneOpen = targetPaneOpen;
         }
         catch (OperationCanceledException)
         {
@@ -99,6 +104,11 @@ public partial class SettingsWindow : FluentWindow
         {
             Debug.WriteLine($"Settings visual initialization failed: {ex}");
         }
+        finally
+        {
+            RootNavigation.IsPaneOpen = targetPaneOpen;
+            _isSyncingPane = false;
+        }
     }
 
     private void SettingsWindow_Closing(
@@ -106,6 +116,8 @@ public partial class SettingsWindow : FluentWindow
         CancelEventArgs e)
     {
         _visualLifetime.Cancel();
+
+        ViewModel.Settings.SettingsPaneOpen = RootNavigation.IsPaneOpen;
 
         ViewModel.NavigationRequested -= OnNavigationRequested;
         ViewModel.ThemeRefreshRequested -= OnThemeRefreshRequested;
@@ -154,6 +166,30 @@ public partial class SettingsWindow : FluentWindow
 
     #endregion
 
+    #region Navigation Pane State Synchronization
+
+    private void RootNavigation_PaneOpened(
+        NavigationView sender,
+        RoutedEventArgs args)
+    {
+        if (!_isSyncingPane && ViewModel.Settings is not null)
+        {
+            ViewModel.Settings.SettingsPaneOpen = true;
+        }
+    }
+
+    private void RootNavigation_PaneClosed(
+        NavigationView sender,
+        RoutedEventArgs args)
+    {
+        if (!_isSyncingPane && ViewModel.Settings is not null)
+        {
+            ViewModel.Settings.SettingsPaneOpen = false;
+        }
+    }
+
+    #endregion
+
     #region Theme Refresh Animation
 
     private async void OnThemeRefreshRequested(
@@ -167,12 +203,14 @@ public partial class SettingsWindow : FluentWindow
             await Dispatcher.InvokeAsync(
                 async () =>
                 {
-                    bool wasPaneOpen = RootNavigation.IsPaneOpen;
+                    bool wasPaneOpen = ViewModel.Settings.SettingsPaneOpen;
+                    _isSyncingPane = true;
 
                     await Task.Delay(100, visualToken);
 
                     if (!IsLoaded)
                     {
+                        _isSyncingPane = false;
                         return;
                     }
 
@@ -182,10 +220,12 @@ public partial class SettingsWindow : FluentWindow
 
                     if (!IsLoaded)
                     {
+                        _isSyncingPane = false;
                         return;
                     }
 
                     RootNavigation.IsPaneOpen = wasPaneOpen;
+                    _isSyncingPane = false;
 
                     await Task.Delay(300, visualToken);
 
@@ -212,6 +252,10 @@ public partial class SettingsWindow : FluentWindow
         catch
         {
             // The visual tree may disappear while the theme transition is pending.
+        }
+        finally
+        {
+            _isSyncingPane = false;
         }
     }
 

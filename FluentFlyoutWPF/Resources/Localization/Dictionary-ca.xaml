@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">Ajusta l'efecte de transparència en els flyouts acrílics (per defecte: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Opacitat del desenfocament acrílic</system:String>
     <system:String x:Key="AcrylicWindowDescription">Aplica l'efecte de desenfocament acrílic transparent al flyout (si està desactivat, torna a Mica)</system:String>
@@ -348,6 +348,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">Carpetes monitorades</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Exclusions</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">Eliminar carpeta</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">Amagar carpeta</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">Mostrar carpeta</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Eliminar exclusió</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Estil visual del fons</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Trieu com es processa la caràtula actual (o el degradat alternatiu) per generar el fons visual estàndard de MainWindow, HomePage, ExternalHomePage i TaskbarWindow.</system:String>
@@ -461,4 +463,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">Sense límit</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">Reproducció contínua sense pauses (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">Precarrega i connecta cançons consecutives sense silencis ni talls entre pistes</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">Controlador de sortida d&apos;àudio</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">Selecciona el mode de comunicació amb el maquinari de so i DAC</system:String>
+    <system:String x:Key="AudioDriverWaveOut">Estàndard (WaveOut - Màxima compatibilitat)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI Compartit (Baixa latència)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI Exclusiu (Bit-Perfect Audiòfil)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Quan està activat, Windows aplica Acrylic al contenidor real del flyout i combina la transparència amb l&apos;estil visual de fons seleccionat. L&apos;opacitat controla la intensitat de la capa Acrylic. Si es desactiva, el contenidor torna a Mica; HomePage, ExternalHomePage i TaskbarWindow mantenen i actualitzen el fons visual estàndard.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">Eliminació segura</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">Eliminació segura</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">Esteu segur que voleu moure «{0}» i els seus fitxers de lletres associats (.lrc) a la paperera de reciclatge?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">No s&apos;ha pogut moure el fitxer a la paperera de reciclatge: {0}</system:String>
 </ResourceDictionary>

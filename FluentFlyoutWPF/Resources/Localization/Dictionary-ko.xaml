@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">아크릴 플라이아웃의 투명도 효과를 조절합니다 (기본값: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">아크릴 블러 투명도</system:String>
     <system:String x:Key="AcrylicWindowDescription">플라이아웃에 투명 아크릴 블러 효과를 적용합니다 (해제 시 Mica로 복구)</system:String>
@@ -349,6 +349,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">모니터링된 폴더</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">제외 항목</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">폴더 제거</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">폴더 숨기기</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">폴더 표시</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">제외 항목 제거</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">배경 시각 스타일</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">현재 미디어 앨범 아트(또는 대체 그라데이션)를 처리하여 MainWindow, HomePage, ExternalHomePage 및 TaskbarWindow의 표준 시각적 배경을 생성하는 방법을 선택하세요.</system:String>
@@ -462,4 +464,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">무제한</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">끊김 없는 재생 (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">곡 사이의 무음이나 끊김 없이 연속 트랙을 미리 로드하여 연결합니다</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">오디오 출력 드라이버</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">사운드 하드웨어 및 DAC와의 통신 모드를 선택합니다</system:String>
+    <system:String x:Key="AudioDriverWaveOut">표준 (WaveOut - 최대 호환성)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI 공유 (낮은 지연 시간)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI 단독 (Bit-Perfect 오디오 애호가)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">활성화하면 Windows가 실제 플라이아웃 컨테이너에 Acrylic을 적용하고 투명도를 선택한 시각적 배경 스타일과 혼합합니다. 불투명도는 Acrylic 레이어의 강도를 조절합니다. 비활성화하면 컨테이너가 Mica로 돌아가며 HomePage, ExternalHomePage 및 TaskbarWindow는 표준 시각적 배경을 유지하고 새로 고칩니다.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">안전하게 삭제</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">안전한 삭제</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">&quot;{0}&quot; 및 연결된 가사 파일(.lrc)을 휴지통으로 이동하시겠습니까?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">파일을 휴지통으로 이동할 수 없습니다: {0}</system:String>
 </ResourceDictionary>

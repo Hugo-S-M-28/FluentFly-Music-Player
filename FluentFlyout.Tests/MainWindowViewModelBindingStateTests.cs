@@ -117,7 +117,6 @@ public class MainWindowViewModelBindingStateTests
             nowPlaying,
             new MockPlaybackService(),
             new MockSettingsService(),
-            new MockAppShellService(),
             new MockPlaybackSourceResolver(),
             new StrongReferenceMessenger(),
             new MainWindowModel(),

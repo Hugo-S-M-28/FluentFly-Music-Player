@@ -55,7 +55,7 @@ public class TrayIconCoordinatorTests
         Assert.Equal(2, icon.RegisterCalls);
         Assert.Equal(2, usedResources.Count);
         Assert.Contains("TrayIcons", usedResources[0]);
-        Assert.EndsWith("Resources/FluentFlyout2.ico", usedResources[1]);
+        Assert.EndsWith("Resources/FluentFlyout4.ico", usedResources[1]);
     }
 
     [Fact]

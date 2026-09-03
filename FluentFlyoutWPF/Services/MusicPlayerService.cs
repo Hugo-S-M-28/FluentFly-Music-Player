@@ -52,12 +52,15 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
     private readonly SmtcService _smtcService;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly ILyricsContentService _lyricsContentService;
+    private readonly AudioDeviceMonitor? _deviceMonitor;
 
     private readonly Func<IWavePlayer> _wavePlayerFactory;
     private readonly object _playbackLifecycleLock = new();
     private IWavePlayer? _waveOut;
     private WaveStream? _audioStream;
     private PitchSpeedSampleProvider? _pitchSpeedProvider;
+    private MicroFadeSampleProvider? _microFadeProvider;
+    private DitherSampleProvider? _ditherProvider;
     private TimeSpan _waveOutLatency = TimeSpan.Zero;
     private IWavePlayer? _pendingPlaybackErrorPlayer;
     private DispatcherTimer? _positionTimer;
@@ -66,6 +69,11 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
 
     private readonly Random _random = new();
     private volatile bool _manualStop = false;
+
+    // Gapless pre-buffering state
+    private Task<AudioReaderFactory.ReaderSelection?>? _preloadedReaderTask;
+    private string? _preloadedFilePath;
+    private readonly object _preloadLock = new();
 
     // Lyrics
     private List<LyricLine> _currentLyrics = new();
@@ -118,7 +126,8 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
         SmtcService smtcService,
         IUiDispatcher uiDispatcher,
         ILyricsContentService lyricsContentService,
-        Func<IWavePlayer>? wavePlayerFactory = null)
+        Func<IWavePlayer>? wavePlayerFactory = null,
+        AudioDeviceMonitor? deviceMonitor = null)
     {
         _settingsService = settingsService;
         _libraryManager = libraryManager;
@@ -127,7 +136,8 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
         _smtcService = smtcService;
         _uiDispatcher = uiDispatcher;
         _lyricsContentService = lyricsContentService;
-        _wavePlayerFactory = wavePlayerFactory ?? (() => new WaveOut());
+        _deviceMonitor = deviceMonitor;
+        _wavePlayerFactory = wavePlayerFactory ?? CreateDefaultWavePlayer;
         _positionTimer = new DispatcherTimer(PositionTimerPriority)
         {
             Interval = TimeSpan.FromMilliseconds(100)
@@ -158,6 +168,12 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
 
         // Listen for real-time speed/pitch changes from AudioEffectsService
         _audioEffectsService.PropertyChanged += OnAudioEffectsServicePropertyChanged;
+
+        // Monitor hardware audio endpoint changes for WASAPI
+        if (_deviceMonitor != null)
+        {
+            _deviceMonitor.DefaultDeviceChanged += OnDefaultDeviceChanged;
+        }
     }
 
     #endregion
@@ -481,6 +497,7 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
     {
         if (_waveOut != null && _waveOut.PlaybackState == PlaybackState.Playing)
         {
+            _microFadeProvider?.StartFadeOut();
             _waveOut.Pause();
             IsPlaying = false;
             ResetStallDetection();
@@ -498,6 +515,7 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
         if (_waveOut != null && _waveOut.PlaybackState == PlaybackState.Paused)
         {
             _manualStop = false;
+            _microFadeProvider?.StartFadeIn();
             _waveOut.Play();
             IsPlaying = true;
             ResetStallDetection();
@@ -542,6 +560,7 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
     {
         _manualStop = true;
         _lastFiredUpcomingTrackKey = ""; // Reset upcoming tracking key
+        CancelAndDisposePreloadInternal();
         ReleasePlaybackResources();
     }
 
@@ -652,6 +671,8 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
 
             try
             {
+                CancelAndDisposePreloadInternal();
+                _microFadeProvider?.StartFadeOut();
                 if (resumePlayback)
                 {
                     _waveOut?.Pause();
@@ -669,6 +690,7 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
             {
                 ResetStallDetection();
                 _pitchSpeedProvider?.Reset();
+                _microFadeProvider?.StartFadeIn();
                 UpdateCurrentLyricLine(CurrentPosition);
                 OnPropertyChanged(nameof(CurrentPosition));
 
@@ -739,7 +761,39 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
         Stopwatch initializationTimer = Stopwatch.StartNew();
         try
         {
-            var readerSelection = AudioReaderFactory.CreateReader(filePath);
+            AudioReaderFactory.ReaderSelection readerSelection;
+            lock (_preloadLock)
+            {
+                if (_preloadedFilePath == filePath && _preloadedReaderTask != null)
+                {
+                    try
+                    {
+                        if (_preloadedReaderTask.Wait(500) && _preloadedReaderTask.Result != null)
+                        {
+                            readerSelection = _preloadedReaderTask.Result;
+                            _preloadedReaderTask = null;
+                            _preloadedFilePath = null;
+                            Logger.Debug("Reused preloaded reader for {FilePath}", filePath);
+                        }
+                        else
+                        {
+                            CancelAndDisposePreloadInternal();
+                            readerSelection = AudioReaderFactory.CreateReader(filePath);
+                        }
+                    }
+                    catch
+                    {
+                        CancelAndDisposePreloadInternal();
+                        readerSelection = AudioReaderFactory.CreateReader(filePath);
+                    }
+                }
+                else
+                {
+                    CancelAndDisposePreloadInternal();
+                    readerSelection = AudioReaderFactory.CreateReader(filePath);
+                }
+            }
+
             long readerElapsedMilliseconds = initializationTimer.ElapsedMilliseconds;
             WaveStream readerStream = readerSelection.Reader;
             Logger.Info("Decoder selected for {FilePath}: {FormatName} ({DecoderKind})",
@@ -758,21 +812,30 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
             };
             AdjustPositionTimerInterval();
 
-            // Apply equalizer processing
+            // Apply equalizer processing (64-bit double precision Direct Form II Transposed)
             var equalized = new AudioEffectsEqualizerSampleProvider(_pitchSpeedProvider, _audioEffectsService);
 
-            // Apply True-Peak dynamic limiter (4x oversampled peak detection, -0.1 dBFS ceiling)
+            // Apply True-Peak dynamic limiter (4x oversampled peak detection, -0.1 dBFS ceiling with 64-bit precision)
             var limited = new TruePeakLimiterSampleProvider(equalized, ceilingDb: -0.1f);
 
+            // Apply zero-crossing Micro-Fade anti-pop protection (3-5 ms S-curve)
+            _microFadeProvider = new MicroFadeSampleProvider(limited, fadeDurationMs: 4.0f);
+
+            // Apply TPDF Dithering for 24-bit high-resolution output
+            _ditherProvider = new DitherSampleProvider(_microFadeProvider, targetBitDepth: 24);
+
             _waveOut = _wavePlayerFactory();
-            _waveOut.Init(limited);
+            _waveOut.Init(_ditherProvider);
             // Capture the WaveOut driver buffer latency so CurrentPosition can compensate.
             // WaveOut BufferMilliseconds * NumberOfBuffers is the pre-filled buffer time.
             // This offset is constant per session — once Play() starts, the driver always
             // stays this many milliseconds ahead of what is audible.
+#pragma warning disable CS0618
             _waveOutLatency = _waveOut is NAudio.Wave.WaveOut wo
                 ? TimeSpan.FromMilliseconds(wo.BufferMilliseconds * wo.NumberOfBuffers)
-                : TimeSpan.Zero;
+                : (_waveOut is NAudio.Wave.WasapiOut
+                    ? TimeSpan.FromMilliseconds(100)
+                    : TimeSpan.Zero);
             long waveOutInitElapsedMilliseconds = initializationTimer.ElapsedMilliseconds;
             _waveOut.PlaybackStopped += WaveOut_PlaybackStopped;
 
@@ -791,6 +854,65 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
         }
     }
 
+    private IWavePlayer CreateDefaultWavePlayer()
+    {
+        var driver = _settingsService.Current.AudioOutputDriver;
+        try
+        {
+            switch (driver)
+            {
+                case AudioOutputDriverKind.WasapiExclusive:
+                    try
+                    {
+                        var mmDevice = _deviceMonitor?.GetDefaultRenderDevice();
+                        if (mmDevice != null)
+                        {
+                            Logger.Info("Initializing WASAPI Exclusive bit-perfect output player for {Device}", mmDevice.FriendlyName);
+                            return new NAudio.Wave.WasapiOut(mmDevice, NAudio.CoreAudioApi.AudioClientShareMode.Exclusive, false, 100);
+                        }
+                        Logger.Info("Initializing WASAPI Exclusive default bit-perfect output player");
+                        return new NAudio.Wave.WasapiOut(NAudio.CoreAudioApi.AudioClientShareMode.Exclusive, 100);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Warn(ex, "WASAPI Exclusive mode unavailable (busy or unsupported format); falling back to WASAPI Shared");
+                        return new NAudio.Wave.WasapiOut(NAudio.CoreAudioApi.AudioClientShareMode.Shared, 100);
+                    }
+
+                case AudioOutputDriverKind.WasapiShared:
+                    Logger.Info("Initializing WASAPI Shared output player");
+                    return new NAudio.Wave.WasapiOut(NAudio.CoreAudioApi.AudioClientShareMode.Shared, 100);
+
+                case AudioOutputDriverKind.StandardWaveOut:
+                default:
+                    return new WaveOut();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to initialize requested audio player {Driver}; falling back to standard WaveOut", driver);
+            return new WaveOut();
+        }
+    }
+#pragma warning restore CS0618
+
+    private void OnDefaultDeviceChanged(object? sender, NAudio.CoreAudioApi.DefaultDeviceChangedEventArgs e)
+    {
+        Logger.Info("Default audio endpoint changed: {DeviceId}", e.DeviceId);
+        if (IsPlaying && _settingsService.Current.AudioOutputDriver != AudioOutputDriverKind.StandardWaveOut)
+        {
+            _ = _uiDispatcher.InvokeAsync(() =>
+            {
+                if (IsPlaying && CurrentTrack != null)
+                {
+                    var pos = CurrentPosition;
+                    PlayTrackDirectly(CurrentTrack);
+                    Seek(pos);
+                }
+            });
+        }
+    }
+
     private void ReleasePlaybackResources()
     {
         lock (_playbackLifecycleLock)
@@ -804,6 +926,8 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
             _waveOut = null;
             _audioStream = null;
             _pitchSpeedProvider = null;
+            _microFadeProvider = null;
+            _ditherProvider = null;
             _waveOutLatency = TimeSpan.Zero;
 
             if (waveOut is not null)
@@ -1092,11 +1216,70 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
             var upcomingTrack = GetNextTrackPreview();
             if (currentTrack != null && upcomingTrack != null)
             {
+                // Trigger asynchronous background pre-buffering for Gapless playback
+                PreloadNextTrackForGapless(upcomingTrack);
+
                 string triggerKey = $"{currentTrack.FilePath}|{upcomingTrack.FilePath}";
                 if (_lastFiredUpcomingTrackKey != triggerKey)
                 {
                     _lastFiredUpcomingTrackKey = triggerKey;
                     UpcomingTrackDue?.Invoke(this, new UpcomingTrackEventArgs(currentTrack, upcomingTrack, remaining));
+                }
+            }
+        }
+    }
+
+    private void PreloadNextTrackForGapless(TrackModel? nextTrack)
+    {
+        if (!_settingsService.Current.GaplessPlaybackEnabled || nextTrack == null || string.IsNullOrEmpty(nextTrack.FilePath))
+        {
+            return;
+        }
+
+        lock (_preloadLock)
+        {
+            if (_preloadedFilePath == nextTrack.FilePath && _preloadedReaderTask != null)
+            {
+                return; // Already preloaded or preloading
+            }
+
+            CancelAndDisposePreloadInternal();
+
+            string path = nextTrack.FilePath;
+            _preloadedFilePath = path;
+            _preloadedReaderTask = Task.Run(() =>
+            {
+                try
+                {
+                    if (!File.Exists(path)) return null;
+                    return AudioReaderFactory.CreateReader(path);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warn(ex, "Gapless pre-buffering decoder failed for {FilePath}", path);
+                    return null;
+                }
+            });
+        }
+    }
+
+    private void CancelAndDisposePreloadInternal()
+    {
+        lock (_preloadLock)
+        {
+            var task = _preloadedReaderTask;
+            _preloadedReaderTask = null;
+            _preloadedFilePath = null;
+
+            if (task != null && task.IsCompletedSuccessfully && task.Result != null)
+            {
+                try
+                {
+                    task.Result.Reader.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    Logger.Warn(ex, "Error disposing unused preloaded reader");
                 }
             }
         }
@@ -1398,8 +1581,11 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
         return -1;
     }
 
-    private void OnQueueChanged(object? sender, EventArgs e) =>
+    private void OnQueueChanged(object? sender, EventArgs e)
+    {
         _lastFiredUpcomingTrackKey = "";
+        CancelAndDisposePreloadInternal();
+    }
 
     #endregion
 
@@ -1892,6 +2078,11 @@ public class MusicPlayerService : ObservableObject, IPlaybackService, IDisposabl
             try { _loadLyricsCts.Cancel(); } catch { }
             _loadLyricsCts.Dispose();
             _loadLyricsCts = null;
+        }
+
+        if (_deviceMonitor != null)
+        {
+            _deviceMonitor.DefaultDeviceChanged -= OnDefaultDeviceChanged;
         }
 
         StopInternal();

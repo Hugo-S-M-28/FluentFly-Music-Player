@@ -129,6 +129,110 @@ public sealed class LibraryGridVirtualizingPanelTests
         });
     }
 
+    [Fact]
+    public void LibraryGridVirtualizingPanel_Measure_NeverReturnsPositiveInfinityWhenPassedInfinityConstraint()
+    {
+        RunOnSta(() =>
+        {
+            var panel = new LibraryGridVirtualizingPanel
+            {
+                ItemWidth = 100d,
+                ItemHeight = 100d,
+                HeaderHeight = 52d
+            };
+
+            // Test 1: Medición de panel aislado sin elementos con infinito
+            panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.True(double.IsFinite(panel.DesiredSize.Width));
+            Assert.True(double.IsFinite(panel.DesiredSize.Height));
+
+            panel.Measure(new Size(640, double.PositiveInfinity));
+            Assert.True(double.IsFinite(panel.DesiredSize.Width));
+            Assert.True(double.IsFinite(panel.DesiredSize.Height));
+
+            panel.Measure(new Size(double.PositiveInfinity, 480));
+            Assert.True(double.IsFinite(panel.DesiredSize.Width));
+            Assert.True(double.IsFinite(panel.DesiredSize.Height));
+
+            // Test 2: Medición dentro de ListView con elementos pasando restricción infinita
+            ListView listView = CreateListView(BuildEntries(25), double.NaN, double.NaN);
+            var panelFactory = new FrameworkElementFactory(typeof(LibraryGridVirtualizingPanel));
+            panelFactory.SetValue(LibraryGridVirtualizingPanel.ItemWidthProperty, 100d);
+            panelFactory.SetValue(LibraryGridVirtualizingPanel.ItemHeightProperty, 100d);
+            listView.ItemsPanel = new ItemsPanelTemplate(panelFactory);
+
+            listView.Measure(new Size(640, double.PositiveInfinity));
+            Assert.True(double.IsFinite(listView.DesiredSize.Width));
+            Assert.True(double.IsFinite(listView.DesiredSize.Height));
+
+            listView.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.True(double.IsFinite(listView.DesiredSize.Width));
+            Assert.True(double.IsFinite(listView.DesiredSize.Height));
+        });
+    }
+
+    [Fact]
+    public void LibraryGridVirtualizingPanel_Recycling_CorrectlyPreparesAndArrangesHeadersAndCards()
+    {
+        RunOnSta(() =>
+        {
+            List<LibraryItemEntry> entries = new();
+            for (int i = 0; i < 50; i++)
+            {
+                if (i % 10 == 0)
+                {
+                    entries.Add(new LibraryGroupHeaderEntry(((char)('A' + (i / 10))).ToString()));
+                }
+                entries.Add(new LibraryAlbumEntry(new LibraryAlbum { Title = $"Album {i}" }));
+            }
+
+            ListView listView = CreateListView(entries, 640, 480);
+            ScrollViewer.SetCanContentScroll(listView, true);
+            VirtualizingPanel.SetIsVirtualizing(listView, true);
+            VirtualizingPanel.SetVirtualizationMode(listView, VirtualizationMode.Recycling);
+
+            var panelFactory = new FrameworkElementFactory(typeof(LibraryGridVirtualizingPanel));
+            panelFactory.SetValue(LibraryGridVirtualizingPanel.ItemWidthProperty, 100d);
+            panelFactory.SetValue(LibraryGridVirtualizingPanel.ItemHeightProperty, 100d);
+            panelFactory.SetValue(LibraryGridVirtualizingPanel.HeaderHeightProperty, 52d);
+            panelFactory.SetValue(LibraryGridVirtualizingPanel.CacheRowsProperty, 2);
+            panelFactory.SetValue(LibraryGridVirtualizingPanel.FullWidthMemberPathProperty, "IsHeader");
+            listView.ItemsPanel = new ItemsPanelTemplate(panelFactory);
+
+            Window window = CreateHostWindow(listView, 640, 480);
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                LibraryGridVirtualizingPanel panel = Assert.IsType<LibraryGridVirtualizingPanel>(
+                    FindDescendant<LibraryGridVirtualizingPanel>(listView));
+
+                // Verificar que el encabezado 'A' (índice 0) tiene el ancho completo del viewport
+                Assert.Equal(panel.ViewportWidth, panel.ItemBounds[0].Width);
+                Assert.Equal(52d, panel.ItemBounds[0].Height);
+
+                // Desplazarse hacia abajo pasando el primer encabezado
+                panel.SetVerticalOffset(300d);
+                listView.UpdateLayout();
+
+                // Verificar que no se corrompe el conteo de elementos y el panel sigue respondiendo
+                Assert.True(panel.RealizedItemCount > 0);
+                Assert.InRange(panel.RealizedItemCount, 1, 60);
+
+                // Desplazarse de regreso al inicio
+                panel.SetVerticalOffset(0);
+                listView.UpdateLayout();
+
+                Assert.Equal(panel.ViewportWidth, panel.ItemBounds[0].Width);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     private static List<LibraryItemEntry> BuildEntries(int cardCount)
     {
         var result = new List<LibraryItemEntry>(cardCount + 26);

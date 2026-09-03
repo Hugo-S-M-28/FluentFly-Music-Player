@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using Microsoft.Win32;
 using NLog;
@@ -13,6 +14,32 @@ namespace FluentFlyoutWPF.Services;
 
 public class SystemShellService : ISystemShellService
 {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct SHFILEOPSTRUCT
+    {
+        public IntPtr hwnd;
+        public uint wFunc;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string pFrom;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string? pTo;
+        public ushort fFlags;
+        [MarshalAs(UnmanagedType.Bool)]
+        public bool fAnyOperationsAborted;
+        public IntPtr hNameMappings;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string? lpszProgressTitle;
+    }
+
+    private const uint FO_DELETE = 0x0003;
+    private const ushort FOF_ALLOWUNDO = 0x0040;
+    private const ushort FOF_NOCONFIRMATION = 0x0010;
+    private const ushort FOF_SILENT = 0x0004;
+    private const ushort FOF_NOERRORUI = 0x0400;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int SHFileOperation(ref SHFILEOPSTRUCT lpFileOp);
+
     public void RevealInFileExplorer(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
@@ -43,6 +70,44 @@ public class SystemShellService : ISystemShellService
         catch (Exception ex)
         {
             LogManager.GetCurrentClassLogger().Error(ex, "Failed to open URL: {Url}", url);
+        }
+    }
+
+    public bool SendToRecycleBin(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        {
+            return false;
+        }
+
+        try
+        {
+            var shf = new SHFILEOPSTRUCT
+            {
+                wFunc = FO_DELETE,
+                pFrom = filePath + "\0\0",
+                fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
+            };
+
+            int result = SHFileOperation(ref shf);
+            if (result == 0 && !shf.fAnyOperationsAborted)
+            {
+                return true;
+            }
+
+            LogManager.GetCurrentClassLogger().Warn(
+                "SHFileOperation to recycle bin returned {Result} for {FilePath}",
+                result,
+                filePath);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            LogManager.GetCurrentClassLogger().Error(
+                ex,
+                "Failed to send file to recycle bin: {FilePath}",
+                filePath);
+            return false;
         }
     }
 }

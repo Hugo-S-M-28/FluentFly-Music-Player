@@ -51,24 +51,24 @@ public static class CompositeEqResponseCalculator
 
         ReadOnlySpan<BiQuadCoefficients> activeCoeffs = coeffs.Slice(0, activeCount);
 
-        // Evaluate |H_total(f)|^2 logarithmically
-        float logMin = MathF.Log(MinFrequency);
-        float logMax = MathF.Log(maxFreq);
-        float logStep = (logMax - logMin) / Math.Max(1, points - 1);
+        // Evaluate |H_total(f)|^2 logarithmically with double precision
+        double logMin = Math.Log(MinFrequency);
+        double logMax = Math.Log(maxFreq);
+        double logStep = (logMax - logMin) / Math.Max(1, points - 1);
 
-        float maxMagSq = 1.0f;
+        double maxMagSq = 1.0;
 
         for (int p = 0; p < points; p++)
         {
-            float freq = MathF.Exp(logMin + p * logStep);
-            float omega = 2.0f * MathF.PI * freq / sampleRate;
+            double freq = Math.Exp(logMin + p * logStep);
+            double omega = 2.0 * Math.PI * freq / sampleRate;
 
-            float cosW = MathF.Cos(omega);
-            float sinW = MathF.Sin(omega);
-            float cos2W = MathF.Cos(2.0f * omega);
-            float sin2W = MathF.Sin(2.0f * omega);
+            double cosW = Math.Cos(omega);
+            double sinW = Math.Sin(omega);
+            double cos2W = Math.Cos(2.0 * omega);
+            double sin2W = Math.Sin(2.0 * omega);
 
-            float totalMagSq = 1.0f;
+            double totalMagSq = 1.0;
             for (int k = 0; k < activeCount; k++)
             {
                 totalMagSq *= activeCoeffs[k].EvaluateMagnitudeSquared(cosW, sinW, cos2W, sin2W);
@@ -80,8 +80,8 @@ public static class CompositeEqResponseCalculator
             }
         }
 
-        float maxGainDb = 10.0f * MathF.Log10(Math.Max(1e-12f, maxMagSq));
-        return Math.Max(0.0f, maxGainDb);
+        double maxGainDb = 10.0 * Math.Log10(Math.Max(1e-18, maxMagSq));
+        return (float)Math.Max(0.0, maxGainDb);
     }
 
     #endregion
@@ -145,19 +145,19 @@ public static class CompositeEqResponseCalculator
                 continue;
             }
 
-            float omega = 2.0f * MathF.PI * freq / sampleRate;
-            float cosW = MathF.Cos(omega);
-            float sinW = MathF.Sin(omega);
-            float cos2W = MathF.Cos(2.0f * omega);
-            float sin2W = MathF.Sin(2.0f * omega);
+            double omega = 2.0 * Math.PI * freq / sampleRate;
+            double cosW = Math.Cos(omega);
+            double sinW = Math.Sin(omega);
+            double cos2W = Math.Cos(2.0 * omega);
+            double sin2W = Math.Sin(2.0 * omega);
 
-            float totalMagSq = 1.0f;
+            double totalMagSq = 1.0;
             for (int k = 0; k < activeCount; k++)
             {
                 totalMagSq *= activeCoeffs[k].EvaluateMagnitudeSquared(cosW, sinW, cos2W, sin2W);
             }
 
-            outputGainsDb[i] = 10.0f * MathF.Log10(Math.Max(1e-12f, totalMagSq));
+            outputGainsDb[i] = (float)(10.0 * Math.Log10(Math.Max(1e-18, totalMagSq)));
         }
     }
 

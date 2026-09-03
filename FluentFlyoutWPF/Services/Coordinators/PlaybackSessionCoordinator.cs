@@ -12,7 +12,6 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 {
     #region Coordinator Dependencies, State & Initialization Lifecycle
 
-    private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
     private readonly IPlaybackService _playbackService;
     private readonly IExternalMediaService _externalMediaService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
@@ -183,7 +182,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             return;
         }
 
-        var playbackInfo = session.ControlSession.GetPlaybackInfo();
+        var playbackInfo = session.ControlSession.SafeGetPlaybackInfo();
         string externalTrackId = (songInfo.Title ?? string.Empty) + (songInfo.Artist ?? string.Empty);
         if (!string.Equals(_lastTrackId, externalTrackId, StringComparison.Ordinal))
         {
@@ -214,8 +213,9 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
         if (_settingsService.Current.SeekbarEnabled)
         {
+            var timeline = session.ControlSession.SafeGetTimelineProperties();
             bool supportsSeekbar =
-                session.ControlSession.GetTimelineProperties().MaxSeekTime.TotalSeconds >= 1;
+                timeline is not null && timeline.MaxSeekTime.TotalSeconds >= 1;
             if (_viewModel.MediaSessionSupportsSeekbar != supportsSeekbar)
             {
                 _viewModel.MediaSessionSupportsSeekbar = supportsSeekbar;
@@ -339,7 +339,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             return;
         }
 
-        var selectedPlaybackInfo = selected.ControlSession.GetPlaybackInfo();
+        var selectedPlaybackInfo = selected.ControlSession.SafeGetPlaybackInfo();
         var thumbnail = (await _mediaArtworkService.LoadThumbnailAsync(
             songInfo.Thumbnail,
             400,
@@ -405,7 +405,12 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             return;
         }
 
-        var playbackInfo = selected.ControlSession.GetPlaybackInfo();
+        var playbackInfo = selected.ControlSession.SafeGetPlaybackInfo();
+        if (playbackInfo is null)
+        {
+            return;
+        }
+
         string fingerprint =
             $"External_{selected.Id}_{songInfo.Title}_{songInfo.Artist}_{playbackInfo.PlaybackStatus}";
         int thumbnailHash = songInfo.Thumbnail?.GetHashCode() ?? 0;
@@ -481,7 +486,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
     private void PauseOtherSessionsIfNeeded(MediaSession mediaSession)
     {
         if (_settingsService.Current.PauseOtherSessionsEnabled &&
-            mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus ==
+            mediaSession.ControlSession.SafeGetPlaybackInfo()?.PlaybackStatus ==
             GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
         {
             _ = _externalMediaService.PauseOtherSessions(mediaSession);
@@ -510,17 +515,9 @@ public sealed class PlaybackSessionCoordinator : IDisposable
     }
 
     private static async Task<GlobalSystemMediaTransportControlsSessionMediaProperties?>
-        TryGetMediaPropertiesAsync(GlobalSystemMediaTransportControlsSession controlSession)
+        TryGetMediaPropertiesAsync(GlobalSystemMediaTransportControlsSession? controlSession)
     {
-        try
-        {
-            return await controlSession.TryGetMediaPropertiesAsync().AsTask().ConfigureAwait(false);
-        }
-        catch (COMException ex)
-        {
-            Logger.Error(ex, "Failed to retrieve media properties.");
-            return null;
-        }
+        return await controlSession.SafeTryGetMediaPropertiesAsync().ConfigureAwait(false);
     }
 
     #endregion

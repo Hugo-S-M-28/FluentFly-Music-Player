@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">ปรับเอฟเฟกต์การมองทะลุบนฟลายเอาต์แบบอะคริลิก (ค่าเริ่มต้น: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">ความโปร่งใสของอะคริลิกเบลอ</system:String>
     <system:String x:Key="AcrylicWindowDescription">ใช้เอฟเฟกต์อะคริลิกเบลอแบบโปร่งใสกับฟลายเอาต์ (หากปิดจะกลับไปใช้ Mica)</system:String>
@@ -348,6 +348,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">โฟลเดอร์ที่ติดตาม</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">ข้อยกเว้น</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">ลบโฟลเดอร์</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">ซ่อนโฟลเดอร์</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">แสดงโฟลเดอร์</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">ลบข้อยกเว้น</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">รูปแบบภาพพื้นหลัง</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">เลือกวิธีประมวลผลภาพปกสื่อปัจจุบัน (หรือไล่ระดับสีสำรอง) เพื่อสร้างพื้นหลังภาพมาตรฐานสำหรับ MainWindow, HomePage, ExternalHomePage และ TaskbarWindow</system:String>
@@ -461,4 +463,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">ไม่จำกัด</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">เล่นเพลงต่อเนื่องไร้รอยต่อ (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">โหลดแทร็กล่วงหน้าและเชื่อมต่อเพลงต่อเนื่องโดยไม่มีช่วงเงียบหรือสะดุด</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">ไดรเวอร์เอาต์พุตเสียง</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">เลือกโหมดการสื่อสารกับฮาร์ดแวร์เสียงและ DAC</system:String>
+    <system:String x:Key="AudioDriverWaveOut">มาตรฐาน (WaveOut - ความเข้ากันได้สูงสุด)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI Shared (ความหน่วงต่ำ)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI Exclusive (Bit-Perfect สำหรับคนรักเสียงเพลง)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">เมื่อเปิดใช้งาน Windows จะใช้ Acrylic กับคอนเทนเนอร์ flyout จริงและผสานความโปร่งใสเข้ากับรูปแบบพื้นหลังภาพที่เลือก ความทึบจะควบคุมความเข้มของชั้น Acrylic เมื่อปิดใช้งาน คอนเทนเนอร์จะกลับไปใช้ Mica ส่วน HomePage, ExternalHomePage และ TaskbarWindow จะคงไว้และรีเฟรชพื้นหลังภาพมาตรฐาน</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">ลบอย่างปลอดภัย</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">ลบอย่างปลอดภัย</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">คุณแน่ใจหรือไม่ว่าต้องการย้าย &quot;{0}&quot; และไฟล์เนื้อเพลงที่เกี่ยวข้อง (.lrc) ไปยังถังรีไซเคิล?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">ไม่สามารถย้ายไฟล์ไปยังถังรีไซเคิลได้: {0}</system:String>
 </ResourceDictionary>

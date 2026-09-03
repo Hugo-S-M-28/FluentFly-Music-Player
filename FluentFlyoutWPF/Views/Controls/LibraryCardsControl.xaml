@@ -43,6 +43,13 @@
                         Value="8,4"/>
             </Style>
 
+            <Style TargetType="{x:Type ListViewItem}">
+                <Setter Property="HorizontalContentAlignment"
+                        Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment"
+                        Value="Stretch"/>
+            </Style>
+
             <Style x:Key="AnimatedListViewStyle"
                    TargetType="ListView"
                    BasedOn="{StaticResource {x:Type ListView}}">
@@ -141,6 +148,10 @@
             </ListView.Style>
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment"
+                            Value="Stretch"/>
+                    <Setter Property="VerticalContentAlignment"
+                            Value="Stretch"/>
                     <Setter Property="Padding"
                             Value="0"/>
                     <Setter Property="Margin"
@@ -338,6 +349,10 @@
             </ListView.Style>
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment"
+                            Value="Stretch"/>
+                    <Setter Property="VerticalContentAlignment"
+                            Value="Stretch"/>
                     <Setter Property="Padding"
                             Value="0"/>
                     <Setter Property="Margin"

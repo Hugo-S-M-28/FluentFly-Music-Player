@@ -16,7 +16,6 @@ public interface IMainWindowHost : IDisposable
     event EventHandler? Loaded;
     event EventHandler? PointerEntered;
     event EventHandler? Closed;
-    event EventHandler? TrayLeftClicked;
 
     #endregion
 
@@ -38,7 +37,6 @@ public interface IMainWindowHost : IDisposable
     void CloseAnimated();
     void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers);
     void InitializePlatformHooks();
-    Task RecreateTrayIconAsync(int maxAttempts = 3, int delayMs = 500);
     void Invoke(Action action);
     void InvokeAsync(Action action);
     void InvokeAsync(Func<Task> action);

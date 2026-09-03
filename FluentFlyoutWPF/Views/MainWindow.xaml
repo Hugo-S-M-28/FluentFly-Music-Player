@@ -6,7 +6,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
     xmlns:controls="clr-namespace:MicaWPF.Controls;assembly=MicaWPF"
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
     xmlns:behaviors="clr-namespace:FluentFlyoutWPF.Behaviors"
@@ -28,7 +27,7 @@
     FontFamily="{Binding Settings.FontFamily}"
     FlowDirection="{Binding Settings.FlowDirection, Mode=OneWay, Converter={StaticResource LayoutFlowDirectionConverter}}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    Icon="/Resources/FluentFlyout2.ico"
+    Icon="pack://application:,,,/Resources/FluentFlyout4.ico"
     behaviors:AnimatedWindowHeightBehavior.IsEnabled="True"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance viewModels:MainWindowViewModel}">
@@ -406,45 +405,5 @@
                 </DockPanel>
             </Grid>
         </Grid>
-
-        <tray:NotifyIcon x:Name="nIcon"
-                         FocusOnLeftClick="False"
-                         MenuOnRightClick="True"
-                         TooltipText="{DynamicResource App_ProductName}"
-                         Icon="/Resources/FluentFlyout2.ico"
-                         Margin="0,127,0,114"
-                         Visibility="Collapsed">
-            <tray:NotifyIcon.Menu>
-                <ContextMenu>
-                    <ui:MenuItem x:Name="NotifyIconSettings"
-                                 Header="{DynamicResource TrayIcon_SettingsOption}"
-                                 Command="{Binding OpenSettingsCommand}">
-                        <ui:MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Settings20"/>
-                        </ui:MenuItem.Icon>
-                    </ui:MenuItem>
-
-                    <Separator/>
-
-                    <ui:MenuItem x:Name="NotifyIconViewLogs"
-                                 Header="{DynamicResource TrayIcon_ViewLogsOption}"
-                                 Command="{Binding OpenLogsFolderCommand}">
-                        <ui:MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="FolderOpen20"/>
-                        </ui:MenuItem.Icon>
-                    </ui:MenuItem>
-                    <Separator/>
-
-                    <ui:MenuItem x:Name="NotifyIconQuit"
-                                 Header="{DynamicResource TrayIcon_QuitOption}"
-                                 Command="{Binding QuitApplicationCommand}">
-                        <ui:MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="ArrowExit20"/>
-                        </ui:MenuItem.Icon>
-                    </ui:MenuItem>
-                </ContextMenu>
-            </tray:NotifyIcon.Menu>
-        </tray:NotifyIcon>
-
     </Grid>
 </controls:MicaWindow>

@@ -42,6 +42,13 @@
                         Value="8,4"/>
             </Style>
 
+            <Style TargetType="{x:Type ListViewItem}">
+                <Setter Property="HorizontalContentAlignment"
+                        Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment"
+                        Value="Center"/>
+            </Style>
+
             <Style x:Key="AnimatedListViewStyle"
                    TargetType="ListView"
                    BasedOn="{StaticResource {x:Type ListView}}">
@@ -112,6 +119,14 @@
                           CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                     <MenuItem.Icon>
                         <ui:SymbolIcon Symbol="FolderOpen24"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="{DynamicResource Lib_ContextMenu_SafeDelete}"
+                          Command="{Binding PlacementTarget.Tag.SafeDeleteTrackCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                    <MenuItem.Icon>
+                        <ui:SymbolIcon Symbol="Delete24"/>
                     </MenuItem.Icon>
                 </MenuItem>
             </ContextMenu>
@@ -192,6 +207,10 @@
             </ListView.GroupStyle>
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment"
+                            Value="Stretch"/>
+                    <Setter Property="VerticalContentAlignment"
+                            Value="Center"/>
                     <Setter Property="ContextMenu"
                             Value="{StaticResource TrackItemContextMenu}"/>
                     <!-- Bind Tag to Root's DataContext (the ViewModel) -->
@@ -292,7 +311,7 @@
                                                VerticalAlignment="Center"
                                                SnapsToDevicePixels="True"/>
                                 </Border>
-                                <TextBlock Text="{Binding Artist}"
+                                <TextBlock Text="{Binding FullArtistDisplay}"
                                            FontSize="12"
                                            Opacity="0.6"
                                            TextTrimming="CharacterEllipsis"

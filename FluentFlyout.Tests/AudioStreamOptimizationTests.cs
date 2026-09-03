@@ -16,11 +16,11 @@ public class AudioStreamOptimizationTests
     {
         Assert.Equal(160, MediaArtworkSize.TrackItem);
         Assert.Equal(256, MediaArtworkSize.AlbumCard);
-        Assert.Equal(400, MediaArtworkSize.MainCover);
-        Assert.Equal(540, MediaArtworkSize.Backdrop);
+        Assert.Equal(800, MediaArtworkSize.MainCover);
+        Assert.Equal(800, MediaArtworkSize.Backdrop);
         Assert.Equal(240, MediaArtworkSize.TaskbarBackdrop);
         Assert.Equal(320, MediaArtworkSize.MarketingCard);
-        Assert.Equal(720, MediaArtworkSize.VisualizerPanorama);
+        Assert.Equal(1080, MediaArtworkSize.VisualizerPanorama);
     }
 
     [Fact]

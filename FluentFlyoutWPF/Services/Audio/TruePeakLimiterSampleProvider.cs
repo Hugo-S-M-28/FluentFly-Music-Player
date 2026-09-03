@@ -14,11 +14,11 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
 
     private readonly ISampleProvider _source;
     private readonly int _channels;
-    private readonly float _sampleRate;
+    private readonly double _sampleRate;
 
-    // Configuration parameters
-    private readonly float _ceilingLinear;
-    private readonly float _releaseCoeff;
+    // Configuration parameters in 64-bit double precision
+    private readonly double _ceilingLinear;
+    private readonly double _releaseCoeff;
     private readonly int _lookaheadFrames;
     private readonly int _lookaheadSamples;
 
@@ -28,23 +28,23 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
     private int _writeIndex;
 
     // Circular buffer for minimum target gain tracking across the lookahead window
-    private readonly float[] _gainBuffer;
+    private readonly double[] _gainBuffer;
     private int _gainBufferIndex;
 
-    // Previous sample history per channel for 4x polyphase true-peak interpolation
-    private readonly float[] _historyX0; // x[n-1]
-    private readonly float[] _historyX1; // x[n-2]
-    private readonly float[] _historyX2; // x[n-3]
+    // Previous sample history per channel for 4x polyphase true-peak interpolation (double precision)
+    private readonly double[] _historyX0; // x[n-1]
+    private readonly double[] _historyX1; // x[n-2]
+    private readonly double[] _historyX2; // x[n-3]
 
-    // Smoothed gain tracking state
-    private float _currentGain = 1.0f;
+    // Smoothed gain tracking state in double precision
+    private double _currentGain = 1.0;
 
     public WaveFormat WaveFormat => _source.WaveFormat;
 
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
-    /// Constructs a True-Peak dynamic limiter.
+    /// Constructs a True-Peak dynamic limiter with 64-bit double precision processing.
     /// </summary>
     /// <param name="source">Input sample provider.</param>
     /// <param name="ceilingDb">Limiter ceiling in dBFS (default -0.1 dBFS for bit-perfect output with peak protection).</param>
@@ -58,15 +58,15 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
         _channels = Math.Max(1, source.WaveFormat.Channels);
-        _sampleRate = Math.Max(8000f, source.WaveFormat.SampleRate);
+        _sampleRate = Math.Max(8000.0, (double)source.WaveFormat.SampleRate);
 
-        _ceilingLinear = MathF.Pow(10.0f, ceilingDb / 20.0f); // e.g. -0.1 dBFS = 0.98855
+        _ceilingLinear = Math.Pow(10.0, ceilingDb / 20.0); // e.g. -0.1 dBFS = 0.988553
 
-        float releaseSec = Math.Max(0.001f, releaseMs * 0.001f);
-        _releaseCoeff = MathF.Exp(-1.0f / (_sampleRate * releaseSec));
+        double releaseSec = Math.Max(0.001, releaseMs * 0.001);
+        _releaseCoeff = Math.Exp(-1.0 / (_sampleRate * releaseSec));
 
         // Lookahead buffer sizing (power of two for fast bitwise masking)
-        _lookaheadFrames = Math.Max(16, (int)(_sampleRate * (lookaheadMs * 0.001f)));
+        _lookaheadFrames = Math.Max(16, (int)(_sampleRate * (lookaheadMs * 0.001)));
         _lookaheadSamples = _lookaheadFrames * _channels;
 
         int minBufferSize = _lookaheadSamples * 2;
@@ -77,12 +77,12 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
         _delayBuffer = new float[bufferSize];
         _delayBufferMask = bufferSize - 1;
 
-        _gainBuffer = new float[_lookaheadFrames];
-        Array.Fill(_gainBuffer, 1.0f);
+        _gainBuffer = new double[_lookaheadFrames];
+        Array.Fill(_gainBuffer, 1.0);
 
-        _historyX0 = new float[_channels];
-        _historyX1 = new float[_channels];
-        _historyX2 = new float[_channels];
+        _historyX0 = new double[_channels];
+        _historyX1 = new double[_channels];
+        _historyX2 = new double[_channels];
     }
 
     #endregion
@@ -104,40 +104,40 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
             return samplesRead;
 
         int channels = _channels;
-        float ceiling = _ceilingLinear;
-        float releaseCoeff = _releaseCoeff;
+        double ceiling = _ceilingLinear;
+        double releaseCoeff = _releaseCoeff;
         int lookaheadOffset = _lookaheadSamples;
         int lookaheadFrames = _lookaheadFrames;
         int mask = _delayBufferMask;
         float[] delayBuf = _delayBuffer;
-        float[] gainBuf = _gainBuffer;
+        double[] gainBuf = _gainBuffer;
 
         int frameCount = samplesRead / channels;
 
         for (int frame = 0; frame < frameCount; frame++)
         {
             int baseSampleIndex = frame * channels;
-            float maxFrameTruePeak = 0.0f;
+            double maxFrameTruePeak = 0.0;
 
-            // 1. Ingest input channels and calculate 4x oversampled True-Peak
+            // 1. Ingest input channels and calculate 4x oversampled True-Peak in 64-bit double precision
             for (int ch = 0; ch < channels; ch++)
             {
-                float xn = buffer[baseSampleIndex + ch];
-                float xn1 = _historyX0[ch];
-                float xn2 = _historyX1[ch];
-                float xn3 = _historyX2[ch];
+                double xn = buffer[baseSampleIndex + ch];
+                double xn1 = _historyX0[ch];
+                double xn2 = _historyX1[ch];
+                double xn3 = _historyX2[ch];
 
                 // Write incoming sample to circular delay buffer
                 int writePos = (_writeIndex + ch) & mask;
-                delayBuf[writePos] = xn;
+                delayBuf[writePos] = (float)xn;
 
-                // 4x polyphase sub-sample peak evaluation (ITU-R BS.1770-4 filter model)
-                float p0 = MathF.Abs(xn);
-                float p1 = MathF.Abs(-0.0625f * xn3 + 0.5625f * xn2 + 0.5625f * xn1 - 0.0625f * xn);
-                float p2 = MathF.Abs(-0.15625f * xn3 + 0.84375f * xn2 + 0.34375f * xn1 - 0.03125f * xn);
-                float p3 = MathF.Abs(-0.03125f * xn3 + 0.34375f * xn2 + 0.84375f * xn1 - 0.15625f * xn);
+                // 4x polyphase sub-sample peak evaluation (ITU-R BS.1770-4 filter model) in double
+                double p0 = Math.Abs(xn);
+                double p1 = Math.Abs(-0.0625 * xn3 + 0.5625 * xn2 + 0.5625 * xn1 - 0.0625 * xn);
+                double p2 = Math.Abs(-0.15625 * xn3 + 0.84375 * xn2 + 0.34375 * xn1 - 0.03125 * xn);
+                double p3 = Math.Abs(-0.03125 * xn3 + 0.34375 * xn2 + 0.84375 * xn1 - 0.15625 * xn);
 
-                float channelTruePeak = MathF.Max(MathF.Max(p0, p1), MathF.Max(p2, p3));
+                double channelTruePeak = Math.Max(Math.Max(p0, p1), Math.Max(p2, p3));
                 if (channelTruePeak > maxFrameTruePeak)
                 {
                     maxFrameTruePeak = channelTruePeak;
@@ -150,9 +150,9 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
             }
 
             // 2. Compute instantaneous target gain for this incoming frame
-            float targetGain = maxFrameTruePeak > ceiling
+            double targetGain = maxFrameTruePeak > ceiling
                 ? ceiling / maxFrameTruePeak
-                : 1.0f;
+                : 1.0;
 
             gainBuf[_gainBufferIndex] = targetGain;
             _gainBufferIndex++;
@@ -162,7 +162,7 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
             }
 
             // 3. Find minimum target gain across the lookahead window to anticipate peaks
-            float minLookaheadGain = 1.0f;
+            double minLookaheadGain = 1.0;
             for (int k = 0; k < lookaheadFrames; k++)
             {
                 if (gainBuf[k] < minLookaheadGain)
@@ -171,14 +171,14 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
                 }
             }
 
-            // 4. Update smoothed gain: fast instant attack to anticipate peak, smooth exponential release
+            // 4. Update smoothed gain: fast instant attack to anticipate peak, smooth exponential release in double
             if (minLookaheadGain < _currentGain)
             {
                 _currentGain = minLookaheadGain;
             }
             else
             {
-                _currentGain = releaseCoeff * _currentGain + (1.0f - releaseCoeff) * 1.0f;
+                _currentGain = releaseCoeff * _currentGain + (1.0 - releaseCoeff) * 1.0;
             }
 
             // 5. Retrieve lookahead delayed sample and apply gain
@@ -187,10 +187,10 @@ public sealed class TruePeakLimiterSampleProvider : ISampleProvider
                 int readPos = (_writeIndex + ch - lookaheadOffset) & mask;
                 float delayedSample = delayBuf[readPos];
 
-                float limitedSample = delayedSample * _currentGain;
+                double limitedSample = delayedSample * _currentGain;
 
                 // Safety clamp
-                buffer[baseSampleIndex + ch] = Math.Clamp(limitedSample, -1.0f, 1.0f);
+                buffer[baseSampleIndex + ch] = (float)Math.Clamp(limitedSample, -1.0, 1.0);
             }
 
             _writeIndex = (_writeIndex + channels) & mask;

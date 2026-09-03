@@ -12,6 +12,9 @@ public interface ISystemShellService
     void OpenUrl(
         string url);
 
+    bool SendToRecycleBin(
+        string filePath) => false;
+
     #endregion
 }
 

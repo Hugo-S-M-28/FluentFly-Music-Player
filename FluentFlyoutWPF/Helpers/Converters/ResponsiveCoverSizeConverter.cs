@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Windows.Data;
+using FluentFlyoutWPF.Helpers.Utils;
 
 namespace FluentFlyoutWPF.Helpers.Converters;
 
@@ -18,7 +19,7 @@ public class ResponsiveCoverSizeConverter : IMultiValueConverter
             width > 0 &&
             height > 0)
         {
-            bool isCompact = width < 768;
+            bool isCompact = ResponsiveLayoutMetrics.IsCompactLayout(width);
             double effectiveHeight = isCompact
                 ? Math.Max(120.0, (height * 0.50) - 72.0)
                 : height;

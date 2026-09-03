@@ -101,20 +101,9 @@ public class CenteredUniformGrid : Panel
 
     private int ResolveColumns(double availableWidth)
     {
-        if (Columns > 0)
-        {
-            return Columns;
-        }
-
-        if (!double.IsFinite(availableWidth) || availableWidth <= 0)
-        {
-            return 5;
-        }
-
-        if (availableWidth < 540) return 1;
-        if (availableWidth < 800) return 2;
-        if (availableWidth < 1100) return 3;
-        return 5;
+        return Columns > 0
+            ? Columns
+            : ResponsiveLayoutMetrics.ResolveGridColumns(availableWidth);
     }
 
     #endregion

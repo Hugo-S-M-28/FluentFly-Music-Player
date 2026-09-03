@@ -77,12 +77,6 @@ public static class StringWidth
 
     public static double GetStringWidth(
         string candidate,
-        double unusedParam,
-        double fontSize) =>
-        MeasureString(candidate, fontSize, DefaultFontFamily);
-
-    public static double GetStringWidth(
-        string candidate,
         double fontSize,
         FontFamily font) =>
         MeasureString(candidate, fontSize, font);

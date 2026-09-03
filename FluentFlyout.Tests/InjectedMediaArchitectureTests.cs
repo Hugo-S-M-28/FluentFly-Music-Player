@@ -60,6 +60,23 @@ public class InjectedMediaArchitectureTests
         Assert.DoesNotContain("_ = SyncWithPlayerAsync", viewModel, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void MediaBackdrop_Pages_BindModeConditionedIsEnabled()
+    {
+        string projectDirectory = FindProjectDirectory();
+        string homePageXaml = File.ReadAllText(Path.Combine(
+            projectDirectory,
+            "Views", "Pages",
+            "HomePage.xaml"));
+        string externalHomePageXaml = File.ReadAllText(Path.Combine(
+            projectDirectory,
+            "Views", "Pages",
+            "ExternalHomePage.xaml"));
+
+        Assert.Contains("behaviors:MediaBackdropBehavior.IsEnabled=\"{Binding Settings.IsInternalPlayerMode}\"", homePageXaml, StringComparison.Ordinal);
+        Assert.Contains("behaviors:MediaBackdropBehavior.IsEnabled=\"{Binding Player.Settings.IsExternalMediaControlMode}\"", externalHomePageXaml, StringComparison.Ordinal);
+    }
+
     private static string FindProjectDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

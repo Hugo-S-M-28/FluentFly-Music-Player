@@ -46,9 +46,25 @@ public static class ThemeResourceHelper
         return brush;
     }
 
+    public static double GetLuminance(Color color)
+        => GetLuminance(color.R, color.G, color.B);
+
+    public static double GetLuminance(byte r, byte g, byte b)
+        => ((0.2126 * r) + (0.7152 * g) + (0.0722 * b)) / 255d;
+
+    public static (float Chroma, float Lightness) AnalyzeColor(byte rByte, byte gByte, byte bByte)
+    {
+        float r = rByte / 255f;
+        float g = gByte / 255f;
+        float b = bByte / 255f;
+        float max = MathF.Max(r, MathF.Max(g, b));
+        float min = MathF.Min(r, MathF.Min(g, b));
+        return (max - min, (max + min) / 2f);
+    }
+
     public static SolidColorBrush GetContrastBrush(Color color)
     {
-        double luminance = ((0.2126 * color.R) + (0.7152 * color.G) + (0.0722 * color.B)) / 255d;
+        double luminance = GetLuminance(color);
         return luminance > 0.62
             ? DarkContrastBrush
             : LightContrastBrush;
@@ -214,41 +230,15 @@ public static class AccentColorResolver
     public static bool TryParseCustomAccent(string? hex, out SolidColorBrush? brush)
     {
         brush = null;
-        if (string.IsNullOrWhiteSpace(hex))
+        if (!FluentFlyoutWPF.Models.ControlsModels.ColorPickerControlModel.TryParseHex(hex, out var rgba))
         {
             return false;
         }
 
-        string cleaned = hex.Trim();
-        if (cleaned.StartsWith("#"))
-        {
-            cleaned = cleaned.Substring(1);
-        }
-
-        if (cleaned.Length != 6 && cleaned.Length != 8)
-        {
-            return false;
-        }
-
-        foreach (char c in cleaned)
-        {
-            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
-            {
-                return false;
-            }
-        }
-
-        try
-        {
-            var color = (Color)ColorConverter.ConvertFromString(hex.StartsWith("#") ? hex : "#" + hex);
-            brush = new SolidColorBrush(color);
-            brush.Freeze();
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
+        var color = Color.FromArgb(rgba.A, rgba.R, rgba.G, rgba.B);
+        brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return true;
     }
 
     public static SolidColorBrush ResolveReadableAccentBrush(
@@ -320,9 +310,7 @@ public static class AccentColorResolver
     }
 
     private static double GetLuminance(Color color)
-        => ((0.2126 * color.R) +
-            (0.7152 * color.G) +
-            (0.0722 * color.B)) / 255d;
+        => ThemeResourceHelper.GetLuminance(color);
 
     private static byte ScaleChannel(byte channel, double scale)
         => (byte)Math.Clamp(

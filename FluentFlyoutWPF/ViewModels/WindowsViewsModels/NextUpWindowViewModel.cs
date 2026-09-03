@@ -91,9 +91,9 @@ public partial class NextUpWindowViewModel : ObservableObject
 
     private void CalculateWindowWidth(string upNextText, string title, string artist)
     {
-        double upNextWidth = StringWidth.GetStringWidth(upNextText, 500, 12);
-        double titleWidth = StringWidth.GetStringWidth(title, 500, 14);
-        double artistWidth = StringWidth.GetStringWidth(artist, 500, 14);
+        double upNextWidth = StringWidth.GetStringWidth(upNextText, 12);
+        double titleWidth = StringWidth.GetStringWidth(title, 14);
+        double artistWidth = StringWidth.GetStringWidth(artist, 14);
         Layout = Model.CalculateLayout(upNextWidth, titleWidth, artistWidth);
         WindowWidth = Layout.WindowWidth;
     }

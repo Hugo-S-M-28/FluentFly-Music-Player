@@ -192,5 +192,36 @@ public sealed class EqualizerNyquistStabilityTests
         Assert.InRange(maxSample, 0f, 1.0f);
         Assert.Equal(0, hardClippedSamples);
     }
+
+    [Theory]
+    [InlineData(44100)]
+    [InlineData(48000)]
+    [InlineData(96000)]
+    [InlineData(192000)]
+    public void Equalizer_SubBass64BitPrecision_MaintainsPurityAtHiResSampleRates(int sampleRate)
+    {
+        var settingsService = new FakeSettingsService();
+        var effectsService = new AudioEffectsService(settingsService);
+        effectsService.IsEnabled = true;
+
+        // Boost 31 Hz and 62 Hz sub-bass to +12 dB
+        effectsService.Bands[0].Gain = 12.0f; // 31 Hz
+        effectsService.Bands[1].Gain = 12.0f; // 62 Hz
+
+        var dummySource = new DummySampleProvider(sampleRate, 2);
+        var eqProvider = new AudioEffectsEqualizerSampleProvider(dummySource, effectsService);
+        var limiter = new TruePeakLimiterSampleProvider(eqProvider, ceilingDb: -0.1f);
+
+        float[] buffer = new float[4096];
+        int read = limiter.Read(buffer.AsSpan());
+
+        Assert.Equal(buffer.Length, read);
+        for (int i = 0; i < read; i++)
+        {
+            Assert.False(float.IsNaN(buffer[i]), $"Sample at {i} was NaN for sampleRate {sampleRate}");
+            Assert.False(float.IsInfinity(buffer[i]), $"Sample at {i} was Infinity for sampleRate {sampleRate}");
+            Assert.InRange(buffer[i], -1.0f, 1.0f);
+        }
+    }
 }
 

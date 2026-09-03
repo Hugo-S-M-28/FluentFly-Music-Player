@@ -17,472 +17,514 @@
     d:DesignWidth="340"
     d:DataContext="{d:DesignInstance viewModels:PlaylistControlViewModel, IsDesignTimeCreatable=False}"
     x:Name="RootControl">
-    
+
     <UserControl.Resources>
         <ResourceDictionary>
-            <converters:IsCurrentTrackConverter x:Key="IsCurrentTrackConverter"/>
+            <converters:IsCurrentTrackConverter x:Key="IsCurrentTrackConverter" />
 
+            <Style TargetType="{x:Type ListViewItem}">
+                <Setter Property="HorizontalContentAlignment"
+                        Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment"
+                        Value="Center"/>
+            </Style>
+
+            <!-- Menú contextual de la lista de reproducción -->
             <ContextMenu x:Key="PlaylistContextMenu">
-                <MenuItem Header="{DynamicResource Lib_ContextMenu_Play}"
-                          Command="{Binding PlacementTarget.Tag.PlayTrackCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem
+                    Header="{DynamicResource Lib_ContextMenu_Play}"
+                    Command="{Binding PlacementTarget.Tag.PlayTrackCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                     <MenuItem.Icon>
-                        <ui:SymbolIcon Symbol="Play24"/>
+                        <ui:SymbolIcon Symbol="Play24" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{DynamicResource Playlist_PlayNext}"
-                          Command="{Binding PlacementTarget.Tag.PlayNextCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem
+                    Header="{DynamicResource Playlist_PlayNext}"
+                    Command="{Binding PlacementTarget.Tag.PlayNextCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                     <MenuItem.Icon>
-                        <ui:SymbolIcon Symbol="Play24"/>
+                        <ui:SymbolIcon Symbol="Play24" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{DynamicResource Playlist_RemoveFromQueue}"
-                          Command="{Binding PlacementTarget.Tag.RemoveFromQueueCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem
+                    Header="{DynamicResource Playlist_RemoveFromQueue}"
+                    Command="{Binding PlacementTarget.Tag.RemoveFromQueueCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                     <MenuItem.Icon>
-                        <ui:SymbolIcon Symbol="Delete24"/>
+                        <ui:SymbolIcon Symbol="Delete24" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <Separator/>
-                <MenuItem Header="{DynamicResource Playlist_ViewInfo}"
-                          Command="{Binding PlacementTarget.Tag.ViewInfoCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <Separator />
+                <MenuItem
+                    Header="{DynamicResource Playlist_ViewInfo}"
+                    Command="{Binding PlacementTarget.Tag.ViewInfoCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                     <MenuItem.Icon>
-                        <ui:SymbolIcon Symbol="Info24"/>
+                        <ui:SymbolIcon Symbol="Info24" />
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{DynamicResource Playlist_OpenLocation}"
-                          Command="{Binding PlacementTarget.Tag.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                <MenuItem
+                    Header="{DynamicResource Playlist_OpenLocation}"
+                    Command="{Binding PlacementTarget.Tag.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                    CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
                     <MenuItem.Icon>
-                        <ui:SymbolIcon Symbol="Folder24"/>
+                        <ui:SymbolIcon Symbol="Folder24" />
                     </MenuItem.Icon>
                 </MenuItem>
             </ContextMenu>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <ui:Card x:Name="RootCard"
-             DataContext="{Binding ViewModel, ElementName=RootControl}"
-             Padding="0"
-             VerticalAlignment="Stretch"
-             Background="{DynamicResource ControlFillColorDefaultBrush}">
+    <ui:Card
+        x:Name="RootCard"
+        DataContext="{Binding ViewModel, ElementName=RootControl}"
+        Padding="0"
+        VerticalAlignment="Stretch"
+        Background="{DynamicResource ControlFillColorDefaultBrush}">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
+            <!-- Encabezado de la lista de reproducción -->
             <Grid Margin="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ui:SymbolIcon Symbol="Collections24"
-                               FontSize="18"
-                               Margin="0,0,8,0"
-                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                               Grid.Column="0"/>
-                <ui:TextBlock FontSize="15"
-                              FontWeight="SemiBold"
-                              Text="{DynamicResource Playlist_Title}"
-                              Grid.Column="1"
-                              VerticalAlignment="Center"/>
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal">
-                    <ui:Button Appearance="Transparent"
-                               Padding="4"
-                               Margin="0,0,2,0"
-                               ToolTip="{DynamicResource Playlist_LoadQueue}"
-                               Command="{Binding LoadPlaylistCommand}">
-                        <ui:SymbolIcon Symbol="FolderOpen24"
-                                       FontSize="16"
-                                       Opacity="0.8"/>
+
+                <ui:SymbolIcon
+                    Grid.Column="0"
+                    Symbol="Collections24"
+                    FontSize="18"
+                    Margin="0,0,8,0"
+                    Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+
+                <ui:TextBlock
+                    Grid.Column="1"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Text="{DynamicResource Playlist_Title}"
+                    VerticalAlignment="Center" />
+
+                <StackPanel
+                    Grid.Column="2"
+                    Orientation="Horizontal">
+                    <ui:Button
+                        Appearance="Transparent"
+                        Padding="4"
+                        Margin="0,0,2,0"
+                        ToolTip="{DynamicResource Playlist_LoadQueue}"
+                        Command="{Binding LoadPlaylistCommand}">
+                        <ui:SymbolIcon
+                            Symbol="FolderOpen24"
+                            FontSize="16"
+                            Opacity="0.8" />
                     </ui:Button>
-                    <ui:Button Appearance="Transparent"
-                               Padding="4"
-                               Margin="0,0,2,0"
-                               ToolTip="{DynamicResource Playlist_SaveQueue}"
-                               Command="{Binding SavePlaylistCommand}">
-                        <ui:SymbolIcon Symbol="Save24"
-                                       FontSize="16"
-                                       Opacity="0.8"/>
+                    <ui:Button
+                        Appearance="Transparent"
+                        Padding="4"
+                        Margin="0,0,2,0"
+                        ToolTip="{DynamicResource Playlist_SaveQueue}"
+                        Command="{Binding SavePlaylistCommand}">
+                        <ui:SymbolIcon
+                            Symbol="Save24"
+                            FontSize="16"
+                            Opacity="0.8" />
                     </ui:Button>
-                    <ui:Button Appearance="Transparent"
-                               Padding="4"
-                               ToolTip="{DynamicResource Playlist_ClearQueue}"
-                               Command="{Binding ClearQueueCommand}">
-                        <ui:SymbolIcon Symbol="Delete24"
-                                       FontSize="16"
-                                       Opacity="0.8"/>
+                    <ui:Button
+                        Appearance="Transparent"
+                        Padding="4"
+                        ToolTip="{DynamicResource Playlist_ClearQueue}"
+                        Command="{Binding ClearQueueCommand}">
+                        <ui:SymbolIcon
+                            Symbol="Delete24"
+                            FontSize="16"
+                            Opacity="0.8" />
                     </ui:Button>
-                    <ui:Button Appearance="Transparent"
-                               Padding="4"
-                               Margin="2,0,0,0"
-                               ToolTip="{DynamicResource Playlist_Close}"
-                               Command="{Binding ElementName=RootControl, Path=CloseCommand}">
-                        <ui:SymbolIcon Symbol="Dismiss24"
-                                       FontSize="16"
-                                       Opacity="0.8"/>
+                    <ui:Button
+                        Appearance="Transparent"
+                        Padding="4"
+                        Margin="2,0,0,0"
+                        ToolTip="{DynamicResource Playlist_Close}"
+                        Command="{Binding ElementName=RootControl, Path=CloseCommand}">
+                        <ui:SymbolIcon
+                            Symbol="Dismiss24"
+                            FontSize="16"
+                            Opacity="0.8" />
                     </ui:Button>
                 </StackPanel>
             </Grid>
 
-            <ui:TextBox x:Name="SearchBox"
-                        Grid.Row="1"
-                        Margin="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
-                        PlaceholderText="{DynamicResource Playlist_SearchPlaceholder}"
-                        Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                        Icon="Search24"
-                        ClearButtonEnabled="True"/>
+            <!-- Campo de búsqueda -->
+            <ui:TextBox
+                x:Name="SearchBox"
+                Grid.Row="1"
+                Margin="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
+                PlaceholderText="{DynamicResource Playlist_SearchPlaceholder}"
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                Icon="Search24"
+                ClearButtonEnabled="True" />
 
-            <TextBlock x:Name="QueueSummaryText"
-                       Grid.Row="2"
-                       Margin="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
-                       FontSize="12"
-                       Opacity="0.6"
-                       Text="{Binding QueueSummaryText}"
-                       TextWrapping="Wrap"
-                       Visibility="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsiveCompactVisibilityConverter}}"/>
+            <!-- Texto resumen de la cola -->
+            <TextBlock
+                x:Name="QueueSummaryText"
+                Grid.Row="2"
+                Margin="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
+                FontSize="12"
+                Opacity="0.6"
+                Text="{Binding QueueSummaryText}"
+                TextWrapping="Wrap"
+                Visibility="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsiveCompactVisibilityConverter}}" />
 
-            <ListView x:Name="PlaylistListView"
-                      Grid.Row="3"
-                      ItemsSource="{Binding PlaylistView}"
-                      SelectionMode="Extended"
-                      Background="Transparent"
-                      BorderThickness="0"
-                      Padding="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
-                      AllowDrop="True"
-                      behaviors:PlaylistInteractionBehavior.IsEnabled="True"
-                      behaviors:PlaylistInteractionBehavior.ViewModel="{Binding}"
-                      behaviors:PlaylistInteractionBehavior.DropIndicator="{Binding ElementName=DropIndicator}"
-                      ScrollViewer.VerticalScrollBarVisibility="Auto"
-                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                      ScrollViewer.CanContentScroll="True"
-                      VirtualizingPanel.IsVirtualizing="True"
-                      VirtualizingPanel.ScrollUnit="Pixel"
-                      VirtualizingPanel.VirtualizationMode="Recycling"
-                      VirtualizingPanel.CacheLength="2,2"
-                      VirtualizingPanel.CacheLengthUnit="Page"
-                      RenderOptions.BitmapScalingMode="LowQuality"
-                      RenderOptions.ClearTypeHint="Enabled"
-                      HorizontalContentAlignment="Stretch"
-                      VerticalContentAlignment="Center">
+            <!-- Lista de reproducción principal -->
+            <ListView
+                x:Name="PlaylistListView"
+                Grid.Row="3"
+                ItemsSource="{Binding PlaylistView}"
+                SelectionMode="Extended"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}"
+                AllowDrop="True"
+                behaviors:PlaylistInteractionBehavior.IsEnabled="True"
+                behaviors:PlaylistInteractionBehavior.ViewModel="{Binding}"
+                behaviors:PlaylistInteractionBehavior.DropIndicator="{Binding ElementName=DropIndicator}"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                ScrollViewer.CanContentScroll="True"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.ScrollUnit="Pixel"
+                VirtualizingPanel.VirtualizationMode="Recycling"
+                VirtualizingPanel.CacheLength="2,2"
+                VirtualizingPanel.CacheLengthUnit="Page"
+                RenderOptions.BitmapScalingMode="LowQuality"
+                RenderOptions.ClearTypeHint="Enabled"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Center">
+
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem">
-                        <!-- Do not defer these values to the parent ItemsControl.
-                             Virtualized containers can be materialized before they
-                             are attached, which otherwise emits binding errors. -->
-                        <Setter Property="HorizontalContentAlignment"
-                                Value="Stretch"/>
-                        <Setter Property="VerticalContentAlignment"
-                                Value="Center"/>
-                        <Setter Property="Padding"
-                                Value="8,5"/>
-                        <Setter Property="ContextMenu"
-                                Value="{StaticResource PlaylistContextMenu}"/>
-                        <Setter Property="Tag"
-                                Value="{Binding DataContext, ElementName=RootCard}"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                        <Setter Property="Padding" Value="8,5" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
+                        <Setter Property="ContextMenu" Value="{StaticResource PlaylistContextMenu}" />
+                        <Setter Property="Tag" Value="{Binding DataContext, ElementName=RootCard}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListViewItem">
+                                    <Border
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        Padding="{TemplateBinding Padding}"
+                                        SnapsToDevicePixels="True">
+                                        <ContentPresenter
+                                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
                     </Style>
                 </ListView.ItemContainerStyle>
+
                 <ListView.ItemTemplate>
                     <DataTemplate DataType="{x:Type models:TrackModel}">
-                        <Grid Margin="0,3"
-                              Background="Transparent">
+                        <Grid Margin="0,3" Background="Transparent">
                             <Grid.InputBindings>
-                                <MouseBinding MouseAction="LeftDoubleClick"
-                                              Command="{Binding DataContext.PlayTrackCommand, ElementName=RootCard}"
-                                              CommandParameter="{Binding}"/>
+                                <MouseBinding
+                                    MouseAction="LeftDoubleClick"
+                                    Command="{Binding DataContext.PlayTrackCommand, ElementName=RootCard}"
+                                    CommandParameter="{Binding}" />
                             </Grid.InputBindings>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <!-- Drag handle -->
-                                <ColumnDefinition Width="Auto"/>
-                                <!-- Track number -->
-                                <ColumnDefinition Width="Auto"/>
-                                <!-- Album art -->
-                                <ColumnDefinition Width="*"/>
-                                <!-- Title/Artist -->
-                                <ColumnDefinition Width="Auto"/>
-                                <!-- Duration -->
+                                <ColumnDefinition Width="Auto" />
+                                <!-- Mango de arrastre -->
+                                <ColumnDefinition Width="Auto" />
+                                <!-- Número de pista -->
+                                <ColumnDefinition Width="Auto" />
+                                <!-- Portada -->
+                                <ColumnDefinition Width="*" />
+                                <!-- Título/Artista -->
+                                <ColumnDefinition Width="Auto" />
+                                <!-- Duración -->
                             </Grid.ColumnDefinitions>
 
-                            <!-- Current track row background highlight -->
-                            <Border Grid.ColumnSpan="5"
-                                    CornerRadius="6"
-                                    Margin="-4,0"
-                                    IsHitTestVisible="False">
+                            <!-- Resaltado de la pista actual -->
+                            <Border
+                                Grid.ColumnSpan="5"
+                                CornerRadius="6"
+                                Margin="-4,0"
+                                IsHitTestVisible="False">
                                 <Border.Background>
-                                    <SolidColorBrush Color="{DynamicResource SystemAccentColor}"
-                                                     Opacity="0.10"/>
+                                    <SolidColorBrush Color="{DynamicResource SystemAccentColor}" Opacity="0.10" />
                                 </Border.Background>
                                 <Border.Visibility>
                                     <MultiBinding Converter="{StaticResource IsCurrentTrackConverter}">
-                                        <Binding/>
-                                        <Binding Path="ViewModel.CurrentTrack"
-                                                 RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                        <Binding />
+                                        <Binding Path="ViewModel.CurrentTrack" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
                                     </MultiBinding>
                                 </Border.Visibility>
                             </Border>
 
-                            <!-- Drag handle -->
-                            <ui:SymbolIcon x:Name="DragHandle"
-                                           Symbol="ReOrderDotsVertical24"
-                                           FontSize="16"
-                                           Opacity="0.2"
-                                           VerticalAlignment="Center"
-                                           Margin="0,0,8,0"
-                                           Cursor="SizeAll"
-                                           Visibility="{Binding Path=ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}, Converter={StaticResource ResponsiveCompactVisibilityConverter}}"/>
+                            <!-- Mango de arrastre (visible solo en modo no compacto) -->
+                            <ui:SymbolIcon
+                                x:Name="DragHandle"
+                                Symbol="ReOrderDotsVertical24"
+                                FontSize="16"
+                                Opacity="0.2"
+                                VerticalAlignment="Center"
+                                Margin="0,0,8,0"
+                                Cursor="SizeAll"
+                                Visibility="{Binding Path=ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}, Converter={StaticResource ResponsiveCompactVisibilityConverter}}" />
 
-                            <!-- Track Number — binds to TrackModel.DisplayIndex (1-based, set by SyncQueue).
-                                 Immune to VirtualizationMode=Recycling scroll bugs. -->
-                            <TextBlock Grid.Column="1"
-                                       FontSize="13"
-                                       Opacity="0.4"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,10,0"
-                                       Width="22"
-                                       TextAlignment="Right"
-                                       Text="{Binding DisplayIndex, StringFormat={}{0}.}"
-                                       Visibility="{Binding Path=ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}, Converter={StaticResource ResponsiveCompactVisibilityConverter}}"/>
+                            <!-- Número de pista (enlazado a DisplayIndex, 1‑based) -->
+                            <TextBlock
+                                Grid.Column="1"
+                                FontSize="13"
+                                Opacity="0.4"
+                                VerticalAlignment="Center"
+                                Margin="0,0,10,0"
+                                Width="22"
+                                TextAlignment="Right"
+                                Text="{Binding DisplayIndex, StringFormat={}{0}.}"
+                                Visibility="{Binding Path=ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}, Converter={StaticResource ResponsiveCompactVisibilityConverter}}" />
 
-                            <!-- Album art -->
-                            <Border Grid.Column="2"
-                                    x:Name="QueueArtworkHost"
-                                    Width="40"
-                                    Height="40"
-                                    Margin="0,0,12,0"
-                                    Background="{DynamicResource ControlFillColorDefaultBrush}">
+                            <!-- Portada del álbum -->
+                            <Border
+                                x:Name="QueueArtworkHost"
+                                Grid.Column="2"
+                                Width="40"
+                                Height="40"
+                                Margin="0,0,12,0"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}">
                                 <Border.CornerRadius>
                                     <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                        <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
-                                                RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                        <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
-                                                RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                        <Binding ElementName="QueueArtworkHost"
-                                                Path="ActualWidth"/>
+                                        <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                        <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                        <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                     </MultiBinding>
                                 </Border.CornerRadius>
                                 <Border ClipToBounds="True">
                                     <Border.CornerRadius>
                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                            <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
-                                                    RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                            <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
-                                                    RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                            <Binding ElementName="QueueArtworkHost"
-                                                    Path="ActualWidth"/>
+                                            <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                            <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                            <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                         </MultiBinding>
                                     </Border.CornerRadius>
                                     <Grid>
                                         <behaviors:RoundedClipBehavior.Radius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
-                                                        RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
-                                                        RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                <Binding ElementName="QueueArtworkHost"
-                                                        Path="ActualWidth"/>
+                                                <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                             </MultiBinding>
                                         </behaviors:RoundedClipBehavior.Radius>
-                                        <ui:SymbolIcon Symbol="MusicNote124"
-                                                       Opacity="0.3"
-                                                       FontSize="20"/>
-                                        <Image Stretch="UniformToFill"
-                                               RenderOptions.BitmapScalingMode="HighQuality"
-                                               behaviors:AsyncArtworkBehavior.SourcePath="{Binding AlbumArtPath}"
-                                               behaviors:AsyncArtworkBehavior.DecodeWidth="160"
-                                               behaviors:AsyncArtworkBehavior.Loader="{Binding Path=ViewModel.ArtworkLoader, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}}"/>
+                                        <ui:SymbolIcon Symbol="MusicNote124" Opacity="0.3" FontSize="20" />
+                                        <Image
+                                            Stretch="UniformToFill"
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            behaviors:AsyncArtworkBehavior.SourcePath="{Binding AlbumArtPath}"
+                                            behaviors:AsyncArtworkBehavior.DecodeWidth="160"
+                                            behaviors:AsyncArtworkBehavior.Loader="{Binding Path=ViewModel.ArtworkLoader, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}}" />
 
-                                        <!-- Playing Now Indicator: animated equalizer bars when playing, pause icon when paused -->
-                                        <Border x:Name="PlayingIndicator"
-                                                Background="#88000000">
+                                        <!-- Indicador de reproducción actual: ecualizador animado o icono de pausa -->
+                                        <Border
+                                            x:Name="PlayingIndicator"
+                                            Background="#88000000">
                                             <Border.CornerRadius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                    <Binding Path="ViewModel.Settings.LibraryItemCornerRadius"
-                                                            RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                    <Binding Path="ViewModel.Settings.LibraryTrackIconSize"
-                                                            RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
-                                                    <Binding ElementName="QueueArtworkHost"
-                                                            Path="ActualWidth"/>
+                                                    <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                    <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                    <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                                 </MultiBinding>
                                             </Border.CornerRadius>
                                             <Border.Visibility>
                                                 <MultiBinding Converter="{StaticResource IsCurrentTrackConverter}">
-                                                    <Binding/>
-                                                    <Binding Path="ViewModel.CurrentTrack"
-                                                             RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                                    <Binding />
+                                                    <Binding Path="ViewModel.CurrentTrack" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
                                                 </MultiBinding>
                                             </Border.Visibility>
-                                            <Grid HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center">
-                                                <!-- Equalizer Bars (Visible when IsPlaying = True) -->
-                                                <Grid x:Name="EqGrid"
-                                                      Width="26"
-                                                        Height="20"
-                                                      HorizontalAlignment="Center"
-                                                      VerticalAlignment="Center"
-                                                      Visibility="Collapsed">
-                                                    <StackPanel Orientation="Horizontal"
-                                                                HorizontalAlignment="Center"
-                                                                VerticalAlignment="Bottom">
-                                                        <Rectangle x:Name="EqBar1"
-                                                                   Width="4"
-                                                                Height="16"
-                                                                   Fill="{DynamicResource AccentFillColorDefaultBrush}"
-                                                                Opacity="0.92"
-                                                                   RadiusX="2"
-                                                                RadiusY="2"
-                                                                   VerticalAlignment="Bottom"
-                                                                   Margin="0,0,3,0">
+                                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <!-- Barras del ecualizador (visibles cuando IsPlaying = True) -->
+                                                <Grid
+                                                    x:Name="EqGrid"
+                                                    Width="26"
+                                                    Height="20"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="Collapsed">
+                                                    <StackPanel
+                                                        Orientation="Horizontal"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Bottom">
+                                                        <Rectangle
+                                                            x:Name="EqBar1"
+                                                            Width="4"
+                                                            Height="16"
+                                                            Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                                            Opacity="0.92"
+                                                            RadiusX="2"
+                                                            RadiusY="2"
+                                                            VerticalAlignment="Bottom"
+                                                            Margin="0,0,3,0">
                                                             <Rectangle.RenderTransformOrigin>0.5,1</Rectangle.RenderTransformOrigin>
                                                             <Rectangle.RenderTransform>
-                                                                <ScaleTransform x:Name="EqBar1Scale"
-                                                                        ScaleY="0.4"/>
+                                                                <ScaleTransform x:Name="EqBar1Scale" ScaleY="0.4" />
                                                             </Rectangle.RenderTransform>
                                                         </Rectangle>
-                                                        <Rectangle x:Name="EqBar2"
-                                                                   Width="4"
-                                                                Height="16"
-                                                                   Fill="{DynamicResource AccentFillColorDefaultBrush}"
-                                                                Opacity="0.92"
-                                                                   RadiusX="2"
-                                                                RadiusY="2"
-                                                                   VerticalAlignment="Bottom"
-                                                                   Margin="0,0,3,0">
+                                                        <Rectangle
+                                                            x:Name="EqBar2"
+                                                            Width="4"
+                                                            Height="16"
+                                                            Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                                            Opacity="0.92"
+                                                            RadiusX="2"
+                                                            RadiusY="2"
+                                                            VerticalAlignment="Bottom"
+                                                            Margin="0,0,3,0">
                                                             <Rectangle.RenderTransformOrigin>0.5,1</Rectangle.RenderTransformOrigin>
                                                             <Rectangle.RenderTransform>
-                                                                <ScaleTransform x:Name="EqBar2Scale"
-                                                                        ScaleY="1.0"/>
+                                                                <ScaleTransform x:Name="EqBar2Scale" ScaleY="1.0" />
                                                             </Rectangle.RenderTransform>
                                                         </Rectangle>
-                                                        <Rectangle x:Name="EqBar3"
-                                                                   Width="4"
-                                                                Height="16"
-                                                                   Fill="{DynamicResource AccentFillColorDefaultBrush}"
-                                                                Opacity="0.92"
-                                                                   RadiusX="2"
-                                                                RadiusY="2"
-                                                                   VerticalAlignment="Bottom">
+                                                        <Rectangle
+                                                            x:Name="EqBar3"
+                                                            Width="4"
+                                                            Height="16"
+                                                            Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                                            Opacity="0.92"
+                                                            RadiusX="2"
+                                                            RadiusY="2"
+                                                            VerticalAlignment="Bottom">
                                                             <Rectangle.RenderTransformOrigin>0.5,1</Rectangle.RenderTransformOrigin>
                                                             <Rectangle.RenderTransform>
-                                                                <ScaleTransform x:Name="EqBar3Scale"
-                                                                        ScaleY="0.7"/>
+                                                                <ScaleTransform x:Name="EqBar3Scale" ScaleY="0.7" />
                                                             </Rectangle.RenderTransform>
                                                         </Rectangle>
                                                     </StackPanel>
                                                 </Grid>
 
-                                                <!-- Play Icon (Visible when paused / stopped) -->
-                                                <ui:SymbolIcon x:Name="PlayIcon"
-                                                               Symbol="Play24"
-                                                               Foreground="{DynamicResource AccentFillColorDefaultBrush}"
-                                                               FontSize="22"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"
-                                                               Visibility="Visible"/>
+                                                <!-- Icono de reproducción (visible cuando está pausado/detenido) -->
+                                                <ui:SymbolIcon
+                                                    x:Name="PlayIcon"
+                                                    Symbol="Play24"
+                                                    Foreground="{DynamicResource AccentFillColorDefaultBrush}"
+                                                    FontSize="22"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="Visible" />
                                             </Grid>
                                         </Border>
                                     </Grid>
                                 </Border>
                             </Border>
 
-                            <StackPanel Grid.Column="3"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Title}"
-                                           FontSize="14.5"
-                                           FontWeight="SemiBold"
-                                           TextWrapping="Wrap"
-                                           TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{Binding Artist}"
-                                           FontSize="12.5"
-                                           Opacity="0.6"
-                                           Margin="0,2,0,0"
-                                           TextWrapping="Wrap"
-                                           TextTrimming="CharacterEllipsis"/>
+                            <!-- Título y artista -->
+                            <StackPanel
+                                Grid.Column="3"
+                                VerticalAlignment="Center">
+                                <TextBlock
+                                    Text="{Binding Title}"
+                                    FontSize="14.5"
+                                    FontWeight="SemiBold"
+                                    TextWrapping="Wrap"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Text="{Binding FullArtistDisplay}"
+                                    FontSize="12.5"
+                                    Opacity="0.6"
+                                    Margin="0,2,0,0"
+                                    TextWrapping="Wrap"
+                                    TextTrimming="CharacterEllipsis" />
                             </StackPanel>
 
-                            <TextBlock Grid.Column="4"
-                                       Text="{Binding Duration, StringFormat={}{0:mm\\:ss}}"
-                                       FontSize="13"
-                                       Opacity="0.6"
-                                       VerticalAlignment="Center"/>
+                            <!-- Duración -->
+                            <TextBlock
+                                Grid.Column="4"
+                                Text="{Binding Duration, StringFormat={}{0:mm\\:ss}}"
+                                FontSize="13"
+                                Opacity="0.6"
+                                VerticalAlignment="Center" />
                         </Grid>
+
                         <DataTemplate.Triggers>
-                            <Trigger Property="IsMouseOver"
-                                     Value="True">
-                                <Setter TargetName="DragHandle"
-                                        Property="Opacity"
-                                        Value="0.8"/>
+                            <!-- Mostrar mango al pasar el ratón -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="DragHandle" Property="Opacity" Value="0.8" />
                             </Trigger>
+
+                            <!-- Activar animación de ecualizador cuando es la pista actual y se está reproduciendo -->
                             <MultiDataTrigger>
                                 <MultiDataTrigger.Conditions>
                                     <Condition Value="Visible">
                                         <Condition.Binding>
                                             <MultiBinding Converter="{StaticResource IsCurrentTrackConverter}">
-                                                <Binding/>
-                                                <Binding Path="ViewModel.CurrentTrack"
-                                                         RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}"/>
+                                                <Binding />
+                                                <Binding Path="ViewModel.CurrentTrack" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
                                             </MultiBinding>
                                         </Condition.Binding>
                                     </Condition>
-                                    <Condition Binding="{Binding Path=Tag.IsPlaying, RelativeSource={RelativeSource AncestorType={x:Type ListViewItem}}}"
-                                            Value="True"/>
+                                    <Condition Binding="{Binding Path=Tag.IsPlaying, RelativeSource={RelativeSource AncestorType={x:Type ListViewItem}}}" Value="True" />
                                 </MultiDataTrigger.Conditions>
-                                <Setter TargetName="EqGrid"
-                                        Property="Visibility"
-                                        Value="Visible"/>
-                                <Setter TargetName="PlayIcon"
-                                        Property="Visibility"
-                                        Value="Collapsed"/>
+                                <Setter TargetName="EqGrid" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="PlayIcon" Property="Visibility" Value="Collapsed" />
                                 <MultiDataTrigger.EnterActions>
                                     <BeginStoryboard x:Name="StartEqAnim">
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="EqBar1Scale"
-                                                             Storyboard.TargetProperty="ScaleY"
-                                                             From="0.20"
-                                                    To="1.0"
-                                                    AutoReverse="True"
-                                                             Duration="0:0:0.40"
-                                                    RepeatBehavior="Forever">
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="EqBar1Scale"
+                                                Storyboard.TargetProperty="ScaleY"
+                                                From="0.20"
+                                                To="1.0"
+                                                AutoReverse="True"
+                                                Duration="0:0:0.40"
+                                                RepeatBehavior="Forever">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <SineEase EasingMode="EaseInOut"/>
+                                                    <SineEase EasingMode="EaseInOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="EqBar2Scale"
-                                                             Storyboard.TargetProperty="ScaleY"
-                                                             From="1.0"
-                                                    To="0.25"
-                                                    AutoReverse="True"
-                                                             Duration="0:0:0.55"
-                                                    RepeatBehavior="Forever"
-                                                             BeginTime="0:0:0.10">
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="EqBar2Scale"
+                                                Storyboard.TargetProperty="ScaleY"
+                                                From="1.0"
+                                                To="0.25"
+                                                AutoReverse="True"
+                                                Duration="0:0:0.55"
+                                                RepeatBehavior="Forever"
+                                                BeginTime="0:0:0.10">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <SineEase EasingMode="EaseInOut"/>
+                                                    <SineEase EasingMode="EaseInOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="EqBar3Scale"
-                                                             Storyboard.TargetProperty="ScaleY"
-                                                             From="0.5"
-                                                    To="1.0"
-                                                    AutoReverse="True"
-                                                             Duration="0:0:0.47"
-                                                    RepeatBehavior="Forever"
-                                                             BeginTime="0:0:0.22">
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="EqBar3Scale"
+                                                Storyboard.TargetProperty="ScaleY"
+                                                From="0.5"
+                                                To="1.0"
+                                                AutoReverse="True"
+                                                Duration="0:0:0.47"
+                                                RepeatBehavior="Forever"
+                                                BeginTime="0:0:0.22">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <SineEase EasingMode="EaseInOut"/>
+                                                    <SineEase EasingMode="EaseInOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </MultiDataTrigger.EnterActions>
                                 <MultiDataTrigger.ExitActions>
-                                    <StopStoryboard BeginStoryboardName="StartEqAnim"/>
+                                    <StopStoryboard BeginStoryboardName="StartEqAnim" />
                                 </MultiDataTrigger.ExitActions>
                             </MultiDataTrigger>
                         </DataTemplate.Triggers>
@@ -490,86 +532,93 @@
                 </ListView.ItemTemplate>
             </ListView>
 
-            <!-- Drop indicator line (overlaid on the ListView) -->
-            <Canvas x:Name="DropIndicatorCanvas"
-                    Grid.Row="3"
-                    IsHitTestVisible="False">
-                <Border x:Name="DropIndicator"
-                        Height="2"
-                        Background="{DynamicResource AccentFillColorDefaultBrush}"
-                        CornerRadius="1"
-                        Visibility="Collapsed"
-                        Canvas.Left="12">
+            <!-- Indicador de línea de colocación (arrastrar y soltar) -->
+            <Canvas
+                x:Name="DropIndicatorCanvas"
+                Grid.Row="3"
+                IsHitTestVisible="False">
+                <Border
+                    x:Name="DropIndicator"
+                    Height="2"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"
+                    CornerRadius="1"
+                    Visibility="Collapsed"
+                    Canvas.Left="12">
                     <Border.Effect>
-                        <DropShadowEffect Color="{DynamicResource SystemAccentColor}"
-                                          BlurRadius="6"
-                                          ShadowDepth="0"
-                                          Opacity="0.5"/>
+                        <DropShadowEffect
+                            Color="{DynamicResource SystemAccentColor}"
+                            BlurRadius="6"
+                            ShadowDepth="0"
+                            Opacity="0.5" />
                     </Border.Effect>
                 </Border>
             </Canvas>
 
-            <!-- Empty State -->
-            <StackPanel Grid.Row="3"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center"
-                        Margin="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}">
+            <!-- Estado vacío -->
+            <StackPanel
+                Grid.Row="3"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Margin="{Binding ElementName=RootControl, Path=ActualWidth, Converter={StaticResource ResponsivePageMarginConverter}}">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
-                        <Setter Property="Visibility"
-                                Value="Collapsed"/>
+                        <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Items.Count, ElementName=PlaylistListView}"
-                                         Value="0">
-                                <Setter Property="Visibility"
-                                        Value="Visible"/>
+                            <DataTrigger Binding="{Binding Items.Count, ElementName=PlaylistListView}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
-                <ui:SymbolIcon Symbol="MusicNote124"
-                               FontSize="48"
-                               Opacity="0.2"
-                               Margin="0,0,0,16"/>
-                <TextBlock Text="{DynamicResource Playlist_EmptyTitle}"
-                           FontWeight="SemiBold"
-                           FontSize="16"
-                           TextAlignment="Center"
-                           Margin="0,0,0,8"/>
-                <TextBlock Text="{DynamicResource Playlist_EmptyDescription}"
-                           TextAlignment="Center"
-                           Opacity="0.6"
-                           TextWrapping="Wrap"/>
+                <ui:SymbolIcon
+                    Symbol="MusicNote124"
+                    FontSize="48"
+                    Opacity="0.2"
+                    Margin="0,0,0,16" />
+                <TextBlock
+                    Text="{DynamicResource Playlist_EmptyTitle}"
+                    FontWeight="SemiBold"
+                    FontSize="16"
+                    TextAlignment="Center"
+                    Margin="0,0,0,8" />
+                <TextBlock
+                    Text="{DynamicResource Playlist_EmptyDescription}"
+                    TextAlignment="Center"
+                    Opacity="0.6"
+                    TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- Undo Toast/Banner -->
-            <Border x:Name="UndoBanner"
-                    Grid.Row="3"
-                    VerticalAlignment="Bottom"
-                    HorizontalAlignment="Stretch"
-                    Margin="12,0,12,12"
-                    Padding="12,8"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Visibility="{Binding IsUndoBannerVisible, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
+            <!-- Banner de deshacer -->
+            <Border
+                x:Name="UndoBanner"
+                Grid.Row="3"
+                VerticalAlignment="Bottom"
+                HorizontalAlignment="Stretch"
+                Margin="12,0,12,12"
+                Padding="12,8"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Visibility="{Binding IsUndoBannerVisible, Converter={StaticResource BoolToVisibleCollapsedConverter}}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="UndoText"
-                               Text="{Binding UndoBannerText}"
-                               VerticalAlignment="Center"
-                               FontSize="12"
-                               Opacity="0.8"/>
-                    <ui:Button Grid.Column="1"
-                               Appearance="Secondary"
-                               Padding="8,4"
-                               Content="{DynamicResource Playlist_Undo}"
-                               Icon="ArrowUndo24"
-                               Command="{Binding UndoCommand}"/>
+                    <TextBlock
+                        x:Name="UndoText"
+                        Text="{Binding UndoBannerText}"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Opacity="0.8" />
+                    <ui:Button
+                        Grid.Column="1"
+                        Appearance="Secondary"
+                        Padding="8,4"
+                        Content="{DynamicResource Playlist_Undo}"
+                        Icon="ArrowUndo24"
+                        Command="{Binding UndoCommand}" />
                 </Grid>
             </Border>
         </Grid>

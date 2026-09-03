@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
+using FluentFlyoutWPF.Helpers.Utils;
 
 namespace FluentFlyoutWPF.Services;
 
@@ -12,7 +13,7 @@ public static class PageBackdropPositionService
 {
     #region Breakpoint Constants, Shared Masks & Stretch Policies
 
-    public const double CompactBreakpointWidth = 768.0;
+    public const double CompactBreakpointWidth = ResponsiveLayoutMetrics.CompactBreakpointWidth;
 
     /// <summary>
     /// Stretch policy for a bitmap that was already rendered at the final
@@ -33,10 +34,8 @@ public static class PageBackdropPositionService
     /// <summary>
     /// Determines whether the page is operating in compact responsive layout mode.
     /// </summary>
-    public static bool IsCompactLayout(double targetWidth)
-    {
-        return targetWidth <= 0 || targetWidth < CompactBreakpointWidth;
-    }
+    public static bool IsCompactLayout(double targetWidth) =>
+        ResponsiveLayoutMetrics.IsCompactLayout(targetWidth);
 
     /// <summary>
     /// Returns the normalized relative center point (X, Y) for radial glow backdrops on pages.

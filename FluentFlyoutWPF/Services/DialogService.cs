@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using System.Windows;
+using FluentFlyoutWPF.Helpers.Utils;
 
 namespace FluentFlyoutWPF.Services;
 
@@ -7,6 +8,11 @@ namespace FluentFlyoutWPF.Services;
 
 public class DialogService : IDialogService
 {
+    static DialogService()
+    {
+        MessageBoxCompatibilityHelper.EnsureRegistered();
+    }
+
     #region Error Dialog Presentation
 
     public Task ShowErrorAsync(

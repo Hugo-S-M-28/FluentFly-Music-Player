@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">Állítsd be az áttetszőségi effektust az akril ablakokon (alapértelmezett: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Akril homályosítás átlátszósága</system:String>
     <system:String x:Key="AcrylicWindowDescription">Átlátszó akril homályosítási effektus alkalmazása az ablakra (kikapcsolva visszatér a Mica)</system:String>
@@ -348,6 +348,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">Figyelt mappák</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Kizárások</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">Mappa eltávolítása</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">Mappa elrejtése</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">Mappa megjelenítése</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Kizárás eltávolítása</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">A háttér vizuális stílusa</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Válassza ki, hogyan dolgozza fel az alkalmazás az aktuális borítót (vagy tartalék színátmenetet) a MainWindow, HomePage, ExternalHomePage és TaskbarWindow szabványos vizuális hátteréhez.</system:String>
@@ -461,4 +463,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">Korlátlan</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">Szünetmentes lejátszás (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">Előre betölti és szünet nélkül összeköti az egymást követő számokat</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">Hangkimeneti illesztőprogram</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">Kiválasztja a hanghardverrel és a DAC-cal való kommunikációs módot</system:String>
+    <system:String x:Key="AudioDriverWaveOut">Szabványos (WaveOut - Maximális kompatibilitás)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI Megosztott (Alacsony késleltetés)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI Exkluzív (Bit-Perfect Audiofil)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Bekapcsolva a Windows Acrylic effektust alkalmaz a tényleges flyout-tárolóra, és annak áttetszőségét a kiválasztott vizuális háttérstílussal vegyíti. Az átlátszatlanság az Acrylic-réteg erősségét szabályozza. Kikapcsolva a tároló visszatér a Mica használatához; a HomePage, az ExternalHomePage és a TaskbarWindow megtartja és frissíti a szabványos vizuális hátteret.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">Biztonságos törlés</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">Biztonságos törlés</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">Biztosan át szeretné helyezni a(z) „{0}” fájlt és a kapcsolódó dalszövegeket (.lrc) a Lomtárba?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">A fájlt nem sikerült a Lomtárba helyezni: {0}</system:String>
 </ResourceDictionary>

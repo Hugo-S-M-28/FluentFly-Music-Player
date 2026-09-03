@@ -36,6 +36,28 @@ public sealed class ResourcePreflightTests
         Assert.True(File.Exists(Path.Combine(resources, "FluentFlyoutTaskbar-NoTitle-Zoomed.png")));
     }
 
+    [Fact]
+    public void ListViewItem_Styles_HaveStaticContentAlignmentToPreventBindingError4()
+    {
+        string root = FindRepositoryRoot();
+        string overridesPath = Path.Combine(root, "FluentFlyoutWPF", "Resources", "Styles", "AccentControlOverrides.xaml");
+        string overrides = File.ReadAllText(overridesPath);
+
+        Assert.Contains("<Style TargetType=\"{x:Type ListViewItem}\">", overrides, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"HorizontalContentAlignment\"", overrides, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"VerticalContentAlignment\"", overrides, StringComparison.Ordinal);
+        Assert.DoesNotContain("RelativeSource Mode=FindAncestor, AncestorType={x:Type ItemsControl}", overrides, StringComparison.Ordinal);
+
+        string librarySongs = File.ReadAllText(Path.Combine(root, "FluentFlyoutWPF", "Views", "Controls", "LibrarySongsControl.xaml"));
+        Assert.Contains("<Style TargetType=\"{x:Type ListViewItem}\">", librarySongs, StringComparison.Ordinal);
+
+        string libraryCards = File.ReadAllText(Path.Combine(root, "FluentFlyoutWPF", "Views", "Controls", "LibraryCardsControl.xaml"));
+        Assert.Contains("<Style TargetType=\"{x:Type ListViewItem}\">", libraryCards, StringComparison.Ordinal);
+
+        string playlist = File.ReadAllText(Path.Combine(root, "FluentFlyoutWPF", "Views", "Controls", "PlaylistControl.xaml"));
+        Assert.Contains("<Style TargetType=\"{x:Type ListViewItem}\">", playlist, StringComparison.Ordinal);
+    }
+
     private static void AssertPageUsesResource(string root, string pageName, string resourceKey)
     {
         string page = File.ReadAllText(Path.Combine(root, "FluentFlyoutWPF", "Views", "Pages", pageName));

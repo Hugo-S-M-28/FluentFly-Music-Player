@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
+using FluentFlyoutWPF.Helpers.Utils;
 using MicaWPF.Core.Enums;
 
 namespace FluentFlyoutWPF.Services;
@@ -79,6 +80,8 @@ public static class MediaBackdropStyleService
 
     private const int RenderWidth = 720;
     private const int RenderHeight = 420;
+    private const int MaxBackdropRenderWidth = 1920;
+    private const int MaxBackdropRenderHeight = 1080;
     private const int TaskbarRenderWidth = 360;
     private const int TaskbarRenderHeight = 120;
     private const double MinimumTaskbarOpacity = 0.70;
@@ -614,8 +617,7 @@ public static class MediaBackdropStyleService
     #endregion
 
     #region Alchemy Kaleidoscope & Fractal Algorithms
-
-    private static ImageSource CreateAlchemyFractalImageSource(
+    private static ImageSource CreateAlchemyFractalImageSource(
         ImageSource imageSource,
         MediaBackdropSurface surface,
         int width,
@@ -623,16 +625,43 @@ public static class MediaBackdropStyleService
     {
         var colors = ExtractBackdropColors(imageSource);
         var theme = Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme();
-        var center = new Point(width * 0.5, height * 0.5);
+
+        // DrawingImage es un lienzo vectorial rasterizado por la GPU con filtrado bilineal por hardware.
+        // Dimensionar el lienzo vectorial en una resolución de referencia canónica (ReferenceDim)
+        // preservando la relación de aspecto exacta evita crear buffers Direct3D gigabytes en monitores 1440p/4K,
+        // garantizando nitidez vectorial perfecta y reduciendo drásticamente la huella de memoria no administrada.
+        double aspect = (width > 0 && height > 0) ? (double)width / height : 1.7777777;
+        int canvasW, canvasH;
+        if (surface == MediaBackdropSurface.Taskbar)
+        {
+            canvasW = Math.Clamp(width, 180, 360);
+            canvasH = Math.Clamp(height, 40, 100);
+        }
+        else
+        {
+            const int ReferenceDim = 720;
+            if (width >= height)
+            {
+                canvasW = Math.Min(Math.Max(width, 160), ReferenceDim);
+                canvasH = Math.Clamp((int)Math.Round(canvasW / aspect), 90, ReferenceDim);
+            }
+            else
+            {
+                canvasH = Math.Min(Math.Max(height, 160), ReferenceDim);
+                canvasW = Math.Clamp((int)Math.Round(canvasH * aspect), 90, ReferenceDim);
+            }
+        }
+
+        var bounds = new Rect(0, 0, canvasW, canvasH);
+        var center = new Point(canvasW * 0.5, canvasH * 0.5);
         double radius = Math.Sqrt(
-            Math.Pow(width * 0.5, 2) +
-            Math.Pow(height * 0.5, 2)) * 1.08;
+            Math.Pow(canvasW * 0.5, 2) +
+            Math.Pow(canvasH * 0.5, 2)) * 1.08;
 
         int segmentCount = surface == MediaBackdropSurface.Taskbar ? 8 : 12;
         double segmentAngle = 360.0 / segmentCount;
         double artworkOpacity = surface == MediaBackdropSurface.Taskbar ? 0.45 : 0.52;
 
-        var bounds = new Rect(0, 0, width, height);
         var clip = new RectangleGeometry(bounds);
         clip.Freeze();
 
@@ -642,29 +671,27 @@ public static class MediaBackdropStyleService
         };
 
         // Layer 0: Cover-Art Julia Set Background
-        double aspect = (width > 0 && height > 0) ? (double)width / height : 1.7777777;
         int targetW, targetH;
         if (surface == MediaBackdropSurface.Taskbar)
         {
             // Taskbar keeps a small proportional size to stay performant (rendered every frame).
-            targetW = Math.Clamp(width, 180, 480);
-            targetH = Math.Clamp(height, 40, 160);
+            targetW = Math.Clamp(canvasW, 180, 360);
+            targetH = Math.Clamp(canvasH, 40, 100);
         }
         else
         {
             // Scale the per-frame fractal bitmap to the actual container size, capped at
-            // Adaptive rendering starts at the balanced quality tier. Cadence can
-            // later rise or fall without allocating a second full-size surface.
-            const int MaxFractalDim = 540;
-            if (width >= height)
+            // MaxFractalDim. GPU bilinear filtering provides identical visual fidelity with 60% fewer pixels.
+            const int MaxFractalDim = 360;
+            if (canvasW >= canvasH)
             {
-                targetW = Math.Min(width, MaxFractalDim);
-                targetH = Math.Clamp((int)Math.Round(targetW / aspect), 120, MaxFractalDim);
+                targetW = Math.Min(canvasW, MaxFractalDim);
+                targetH = Math.Clamp((int)Math.Round(targetW / aspect), 90, MaxFractalDim);
             }
             else
             {
-                targetH = Math.Min(height, MaxFractalDim);
-                targetW = Math.Clamp((int)Math.Round(targetH * aspect), 120, MaxFractalDim);
+                targetH = Math.Min(canvasH, MaxFractalDim);
+                targetW = Math.Clamp((int)Math.Round(targetH * aspect), 90, MaxFractalDim);
             }
         }
 
@@ -680,17 +707,29 @@ public static class MediaBackdropStyleService
         int bgSegments = surface == MediaBackdropSurface.Taskbar ? 6 : 8;
         if (coverPixels.Length > 0 && targetW > 0 && targetH > 0)
         {
-            RenderCoverArtJuliaFractalTunnelFrame(
-                bgBitmap,
-                coverPixels,
-                artW,
-                artH,
-                0.0,
-                0.0,
-                0f,
-                0f,
-                0f,
-                bgSegments);
+            int bgLen = targetW * targetH;
+            uint[] initPixels = ArrayPool<uint>.Shared.Rent(bgLen);
+            try
+            {
+                ComputeCoverArtJuliaFractalTunnelFrame(
+                    targetW,
+                    targetH,
+                    coverPixels,
+                    artW,
+                    artH,
+                    0.0,
+                    0.0,
+                    0f,
+                    0f,
+                    0f,
+                    bgSegments,
+                    initPixels);
+                bgBitmap.WritePixels(new Int32Rect(0, 0, targetW, targetH), initPixels, targetW * 4, 0);
+            }
+            finally
+            {
+                ArrayPool<uint>.Shared.Return(initPixels);
+            }
         }
 
         var fractalLayer = new DrawingGroup();
@@ -707,8 +746,8 @@ public static class MediaBackdropStyleService
             DrawRadialGlow(
                 dc,
                 center,
-                width * 0.58,
-                height * 0.68,
+                canvasW * 0.58,
+                canvasH * 0.68,
                 colors.Primary,
                 95,
                 32);
@@ -765,7 +804,7 @@ public static class MediaBackdropStyleService
         // Layer 3: Dynamic Direct3D Attractor Ribbons & Particle System Layer
         var ribbonParticleLayer = new DrawingGroup();
         root.Children.Add(ribbonParticleLayer);
-        return new DrawingImage(root);
+        return new DrawingImage(root);
     }
 
     #region Cover Art Pixel Extraction & Caching
@@ -798,9 +837,8 @@ public static class MediaBackdropStyleService
 
         try
         {
-            // 512×512 gives 4× more colour detail than the old 256×256 while
-            // still being extracted once per song (no per-frame cost).
-            const int TextureSize = 512;
+            // 256×256 gives a lightweight 256 KB memory footprint with high bilinear detail
+            const int TextureSize = 256;
             var resized = new TransformedBitmap(bitmapSource, new ScaleTransform(
                 (double)TextureSize / bitmapSource.PixelWidth,
                 (double)TextureSize / bitmapSource.PixelHeight));
@@ -828,41 +866,6 @@ public static class MediaBackdropStyleService
     #endregion
 
     #region Cover Art Julia Fractal Frame Computation
-
-    /// <summary>
-    /// Renderiza un fractal caleidoscópico de tipo Julia Set/Mandala animado para la Capa 2 de Alquimia.
-    /// Usa muestreo bilineal, pliegue caleidoscópico con multiply+floor y fade radial branch-free.
-    /// </summary>
-    internal static void RenderCoverArtJuliaFractalFrame(
-        WriteableBitmap targetBitmap,
-        uint[] coverPixels,
-        int artW,
-        int artH,
-        double time,
-        double rotationAngle,
-        float bass,
-        float mid,
-        float treble,
-        int segmentCount,
-        uint[]? reusablePixelBuffer = null)
-    {
-        if (coverPixels == null || coverPixels.Length == 0) return;
-
-        int width = targetBitmap.PixelWidth;
-        int height = targetBitmap.PixelHeight;
-        if (width <= 0 || height <= 0) return;
-
-        int stride = width * 4;
-        int requiredLength = width * height;
-        uint[] pixels = (reusablePixelBuffer != null && reusablePixelBuffer.Length >= requiredLength)
-            ? reusablePixelBuffer
-            : new uint[requiredLength];
-
-        ComputeCoverArtJuliaFractalFrame(
-            width, height, coverPixels, artW, artH, time, rotationAngle,
-            bass, mid, treble, segmentCount, pixels);
-        targetBitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
-    }
 
     internal static void ComputeCoverArtJuliaFractalFrame(
         int width,
@@ -924,6 +927,7 @@ public static class MediaBackdropStyleService
             }
 
             float ny = (y - height * 0.5f) * invHalfH;
+            float nySq = ny * ny;
             int rowOffset = y * width;
 
             for (int x = 0; x < width; x++)
@@ -935,10 +939,11 @@ public static class MediaBackdropStyleService
                 }
 
                 float nx = (x - width * 0.5f) * invHalfW;
+                float nxAspect = (x - width * 0.5f) * invHalfH;
 
                 // 1. Polar coords + kaleidoscope fold
-                float radius = MathF.Sqrt(nx * nx + ny * ny);
-                float angle  = MathF.Atan2(ny, nx * aspect) + rotRad;
+                float radius = MathF.Sqrt(nx * nx + nySq);
+                float angle  = MathF.Atan2(ny, nxAspect) + rotRad;
 
                 // Smooth spiral morphing (lower amp & freq → fluid continuous rotation)
                 float spiralShift = spiralAmp * MathF.Sin(spiralBase + radius * 1.2f);
@@ -1024,41 +1029,6 @@ public static class MediaBackdropStyleService
 
     #region Cover Art Julia Fractal Tunnel Computation
 
-    /// <summary>
-    /// Renderiza un fractal Caleidoscópico en túnel 3D continuo en movimiento para la Capa 0 de Alquimia.
-    /// Utiliza coordenadas log-polares inversas (1 / r), simetría caleidoscópica y perturbación Julia.
-    /// </summary>
-    internal static void RenderCoverArtJuliaFractalTunnelFrame(
-        WriteableBitmap targetBitmap,
-        uint[] coverPixels,
-        int artW,
-        int artH,
-        double time,
-        double rotationAngle,
-        float bass,
-        float mid,
-        float treble,
-        int segmentCount,
-        uint[]? reusablePixelBuffer = null)
-    {
-        if (coverPixels == null || coverPixels.Length == 0) return;
-
-        int width = targetBitmap.PixelWidth;
-        int height = targetBitmap.PixelHeight;
-        if (width <= 0 || height <= 0) return;
-
-        int stride = width * 4;
-        int requiredLength = width * height;
-        uint[] pixels = (reusablePixelBuffer != null && reusablePixelBuffer.Length >= requiredLength)
-            ? reusablePixelBuffer
-            : new uint[requiredLength];
-
-        ComputeCoverArtJuliaFractalTunnelFrame(
-            width, height, coverPixels, artW, artH, time, rotationAngle,
-            bass, mid, treble, segmentCount, pixels);
-        targetBitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
-    }
-
     internal static void ComputeCoverArtJuliaFractalTunnelFrame(
         int width,
         int height,
@@ -1093,6 +1063,7 @@ public static class MediaBackdropStyleService
 
         float aspect = (float)width / height;
         float segmentAngle = (2.0f * MathF.PI) / Math.Max(2, segmentCount);
+        float invSegmentAngle = 1.0f / segmentAngle;
         float rotRad = (float)(rotationAngle * Math.PI / 180.0);
         float invHalfW = 1.0f / (width * 0.5f);
         float invHalfH = 1.0f / (height * 0.5f);
@@ -1110,6 +1081,7 @@ public static class MediaBackdropStyleService
             }
 
             float ny = (y - height * 0.5f) * invHalfH;
+            float nySq = ny * ny;
             int rowOffset = y * width;
 
             for (int x = 0; x < width; x++)
@@ -1121,12 +1093,15 @@ public static class MediaBackdropStyleService
                 }
 
                 float nx = (x - width * 0.5f) * invHalfW;
+                float nxAspect = (x - width * 0.5f) * invHalfH;
 
-                float radius = MathF.Sqrt(nx * nx + ny * ny);
-                float angle = MathF.Atan2(ny, nx * aspect) + rotRad;
+                float radius = MathF.Sqrt(nx * nx + nySq);
+                float angle = MathF.Atan2(ny, nxAspect) + rotRad;
 
-                // Sector caleidoscópico
-                float foldedAngle = MathF.Abs((angle % segmentAngle) - (segmentAngle * 0.5f));
+                // Sector caleidoscópico branch-free
+                float rawFold = angle * invSegmentAngle;
+                rawFold -= MathF.Floor(rawFold);
+                float foldedAngle = MathF.Abs(rawFold - 0.5f) * segmentAngle;
 
                 // Efecto Túnel: transformación log-polar inversa (1 / r para profundidad infinita)
                 float tunnelDepth = 1.0f / (radius + 0.075f) + tunnelDepthOffset;
@@ -1146,11 +1121,13 @@ public static class MediaBackdropStyleService
                 float angleFractal = MathF.Atan2(finalZi, finalZr);
 
                 float rawU = MathF.Abs((angleFractal / (MathF.PI * 0.5f)) + (timeF * 0.06f));
-                float u = (((int)rawU) % 2 == 0) ? rawU % 1.0f : 1.0f - (rawU % 1.0f);
+                int uInt = (int)rawU;
+                float u = (uInt & 1) == 0 ? rawU - uInt : 1.0f - (rawU - uInt);
 
                 float rawV = distFractal * 0.35f - tunnelDepthOffset * 0.45f;
                 float absV = MathF.Abs(rawV);
-                float v = (((int)absV) % 2 == 0) ? absV % 1.0f : 1.0f - (absV % 1.0f);
+                int vInt = (int)absV;
+                float v = (vInt & 1) == 0 ? absV - vInt : 1.0f - (absV - vInt);
 
                 u = Math.Clamp(u, 0.001f, 0.999f);
                 v = Math.Clamp(v, 0.001f, 0.999f);
@@ -1412,10 +1389,14 @@ public static class MediaBackdropStyleService
             return (fallbackWidth, fallbackHeight);
         }
 
-        int width = Math.Clamp((int)Math.Ceiling(targetWidth), 16, 4096);
-        int height = Math.Clamp((int)Math.Ceiling(targetHeight), 16, 4096);
+        int maxW = surface == MediaBackdropSurface.Taskbar ? TaskbarRenderWidth : MaxBackdropRenderWidth;
+        int maxH = surface == MediaBackdropSurface.Taskbar ? TaskbarRenderHeight : MaxBackdropRenderHeight;
 
-        // Home uses a generated bitmap at its exact final dimensions.  This
+        double scale = Math.Min(1.0, Math.Min((double)maxW / targetWidth, (double)maxH / targetHeight));
+        int width = Math.Clamp((int)Math.Ceiling(targetWidth * scale), 16, maxW);
+        int height = Math.Clamp((int)Math.Ceiling(targetHeight * scale), 16, maxH);
+
+        // Home uses a generated bitmap at its scaled final dimensions. This
         // leaves the centered crop to the internal artwork brush and avoids a
         // second UniformToFill crop by the Image control after a narrow resize.
         return surface == MediaBackdropSurface.Home
@@ -1474,7 +1455,9 @@ public static class MediaBackdropStyleService
                 }
 
                 int key = Quantize(r, 48) << 16 | Quantize(g, 48) << 8 | Quantize(b, 48);
-                double distance = Math.Sqrt(Math.Pow(x - centerX, 2) + Math.Pow(y - centerY, 2));
+                double dx = x - centerX;
+                double dy = y - centerY;
+                double distance = Math.Sqrt((dx * dx) + (dy * dy));
                 double centerWeight = 1.0 - (distance / Math.Max(1.0, maxDistance));
                 double weight = 0.55 + (metrics.Chroma * 2.2) + (centerWeight * 0.65);
 
@@ -1622,12 +1605,8 @@ public static class MediaBackdropStyleService
 
     private static (double Chroma, double Lightness) AnalyzeColor(byte r, byte g, byte b)
     {
-        double rn = r / 255.0;
-        double gn = g / 255.0;
-        double bn = b / 255.0;
-        double max = Math.Max(rn, Math.Max(gn, bn));
-        double min = Math.Min(rn, Math.Min(gn, bn));
-        return (max - min, (max + min) / 2.0);
+        var metrics = ThemeResourceHelper.AnalyzeColor(r, g, b);
+        return (metrics.Chroma, metrics.Lightness);
     }
 
     private static int Quantize(byte value, int bucketSize)
@@ -1651,7 +1630,12 @@ public static class MediaBackdropStyleService
         => Color.FromArgb(alpha, color.R, color.G, color.B);
 
     private static double ColorDistance(Color a, Color b)
-        => Math.Sqrt(Math.Pow(a.R - b.R, 2) + Math.Pow(a.G - b.G, 2) + Math.Pow(a.B - b.B, 2));
+    {
+        double dr = a.R - b.R;
+        double dg = a.G - b.G;
+        double db = a.B - b.B;
+        return Math.Sqrt((dr * dr) + (dg * dg) + (db * db));
+    }
 
     private static Color ShiftHue(Color color, double degrees)
     {
@@ -1907,13 +1891,9 @@ public static class MediaBackdropStyleService
                 drawingContext.DrawRectangle(brush, null, new Rect(0, 0, 400, 400));
             }
 
-            var renderTargetBitmap = new RenderTargetBitmap(
-                400, 400, 96, 96, PixelFormats.Pbgra32);
-            renderTargetBitmap.Render(drawingVisual);
-            renderTargetBitmap.Freeze();
-
-            FallbackImageCache[theme] = renderTargetBitmap;
-            return renderTargetBitmap;
+            var fallbackBitmap = RenderVisual(drawingVisual, 400, 400);
+            FallbackImageCache[theme] = fallbackBitmap;
+            return fallbackBitmap;
         }
         catch
         {

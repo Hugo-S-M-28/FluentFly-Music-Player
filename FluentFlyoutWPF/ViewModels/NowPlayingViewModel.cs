@@ -210,11 +210,11 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            var timeline = session.ControlSession.GetTimelineProperties();
-            var playbackInfo = session.ControlSession.GetPlaybackInfo();
+            var timeline = session.ControlSession.SafeGetTimelineProperties();
+            var playbackInfo = session.ControlSession.SafeGetPlaybackInfo();
             if (timeline != null)
             {
-                bool isPlaying = playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                bool isPlaying = playbackInfo?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
                 TimeSpan duration = ExternalHomePageModel.CalculateDuration(
                     timeline.StartTime,
                     timeline.EndTime,
@@ -334,8 +334,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var seekPosition = TimeSpan.FromSeconds(SeekValue);
-            long ticks = seekPosition.Ticks > 0 ? seekPosition.Ticks : 1;
-            _ = resolved.ExternalSession.ControlSession.TryChangePlaybackPositionAsync(ticks);
+            _ = resolved.ExternalSession.ControlSession.SafeTryChangePlaybackPositionAsync(seekPosition.Ticks);
         }
     }
 
@@ -367,11 +366,11 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            var status = session.ControlSession.GetPlaybackInfo().PlaybackStatus;
+            var status = session.ControlSession.SafeGetPlaybackInfo()?.PlaybackStatus;
             if (status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
-                await session.ControlSession.TryPauseAsync();
+                await session.ControlSession.SafeTryPauseAsync();
             else
-                await session.ControlSession.TryPlayAsync();
+                await session.ControlSession.SafeTryPlayAsync();
         }
     }
 
@@ -385,7 +384,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         }
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
-            await resolved.ExternalSession.ControlSession.TrySkipNextAsync();
+            await resolved.ExternalSession.ControlSession.SafeTrySkipNextAsync();
         }
     }
 
@@ -399,7 +398,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         }
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
-            await resolved.ExternalSession.ControlSession.TrySkipPreviousAsync();
+            await resolved.ExternalSession.ControlSession.SafeTrySkipPreviousAsync();
         }
     }
 
@@ -446,7 +445,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         var resolved = _playbackSourceResolver.Resolve();
         bool isShuffleEnabled = resolved.Kind == PlaybackSourceKind.Internal
             ? _playbackService.IsShuffleEnabled
-            : resolved.ExternalSession?.ControlSession.GetPlaybackInfo().IsShuffleActive ?? false;
+            : resolved.ExternalSession?.ControlSession.SafeGetPlaybackInfo()?.IsShuffleActive ?? false;
 
         await SetShuffleEnabledAsync(!isShuffleEnabled);
     }
@@ -478,7 +477,7 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         }
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
-            await resolved.ExternalSession.ControlSession.TryChangeShuffleActiveAsync(enabled);
+            await resolved.ExternalSession.ControlSession.SafeTryChangeShuffleActiveAsync(enabled);
         }
     }
 
@@ -501,18 +500,18 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            var playbackInfo = session.ControlSession.GetPlaybackInfo();
-            if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
+            var playbackInfo = session.ControlSession.SafeGetPlaybackInfo();
+            if (playbackInfo is null || playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.None)
             {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.List);
+                await session.ControlSession.SafeTryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.List);
             }
             else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List)
             {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.Track);
+                await session.ControlSession.SafeTryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.Track);
             }
             else if (playbackInfo.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track)
             {
-                await session.ControlSession.TryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.None);
+                await session.ControlSession.SafeTryChangeAutoRepeatModeAsync(global::Windows.Media.MediaPlaybackAutoRepeatMode.None);
             }
         }
     }
@@ -720,9 +719,9 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
             var session = resolved.ExternalSession;
-            var props = session.ControlSession.GetPlaybackInfo();
+            var props = session.ControlSession.SafeGetPlaybackInfo();
             if (ct.IsCancellationRequested) return;
-            var mediaProps = await session.ControlSession.TryGetMediaPropertiesAsync().AsTask().ConfigureAwait(true);
+            var mediaProps = await session.ControlSession.SafeTryGetMediaPropertiesAsync().ConfigureAwait(true);
             if (ct.IsCancellationRequested) return;
             
             if (mediaProps != null)
@@ -737,9 +736,9 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 if (ct.IsCancellationRequested) return;
                 CoverUrl = string.Empty;
                 BackdropImage = CoverImage ?? MediaBackdropStyleService.GetFallbackImageSource();
-                IsPlaying = props.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                IsPlaying = props?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
                 
-                var timeline = session.ControlSession.GetTimelineProperties();
+                var timeline = session.ControlSession.SafeGetTimelineProperties();
                 if (timeline != null)
                 {
                     TimeSpan duration = ExternalHomePageModel.CalculateDuration(
@@ -768,11 +767,11 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 UpdatePlaybackVisualState(IsPlaying);
                 UpdateShuffleRepeatState(
                     Settings.ShuffleEnabled,
-                    props.IsShuffleActive ?? false,
+                    props?.IsShuffleActive ?? false,
                     Settings.RepeatEnabled,
-                    props.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track
+                    props?.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.Track
                         ? RepeatMode.One
-                        : props.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List
+                        : props?.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List
                             ? RepeatMode.All
                             : RepeatMode.None);
                 UpdateForegrounds();

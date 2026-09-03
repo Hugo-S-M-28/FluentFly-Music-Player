@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:System="clr-namespace:System;assembly=mscorlib">
 <System:String x:Key="AcrylicBlurOpacityDescription">Adjust the transparency strength of the Acrylic window container for the flyout and related windows (default: 175)</System:String>
@@ -169,6 +169,10 @@
 <System:String x:Key="Lib_ContextMenu_Edit">Edit info</System:String>
 <System:String x:Key="Lib_ContextMenu_OpenFileLocation">Open file location</System:String>
 <System:String x:Key="Lib_ContextMenu_Play">Play</System:String>
+<System:String x:Key="Lib_ContextMenu_SafeDelete">Safe delete</System:String>
+<System:String x:Key="Lib_SafeDelete_Title">Safe Delete</System:String>
+<System:String x:Key="Lib_SafeDelete_Confirm">Are you sure you want to move "{0}" and its associated lyrics (.lrc) to the Recycle Bin?</System:String>
+<System:String x:Key="Lib_SafeDelete_Error">Could not move file to the Recycle Bin: {0}</System:String>
 <System:String x:Key="Lib_CornerRadiusDescription">Adjust the corner radius for covers and cards</System:String>
 <System:String x:Key="Lib_CornerRadiusTitle">Corner Radius</System:String>
 <System:String x:Key="Lib_Folders">Folders</System:String>
@@ -364,6 +368,8 @@
 <System:String x:Key="ManageLibrary_TabFolders">Monitored Folders</System:String>
 <System:String x:Key="ManageLibrary_TabExclusions">Exclusions</System:String>
 <System:String x:Key="ManageLibrary_DeleteFolder">Remove Folder</System:String>
+<System:String x:Key="ManageLibrary_HideFolder">Hide Folder</System:String>
+<System:String x:Key="ManageLibrary_ShowFolder">Show Folder</System:String>
 <System:String x:Key="ManageLibrary_DeleteExclusion">Remove Exclusion</System:String>
 <System:String x:Key="MediaFlyout_BackgroundStyleTitle">Background Visual Style</System:String>
 <System:String x:Key="MediaFlyout_BackgroundStyleDescription">Choose how the current music artwork (or its fallback gradient) is processed to generate the standard visual background for MainWindow, HomePage, ExternalHomePage, and TaskbarWindow.</System:String>
@@ -372,6 +378,7 @@
 <System:String x:Key="MediaFlyout_BackgroundBlurOption3Desc">Soft light gradient ascending from the bottom.</System:String>
 <System:String x:Key="MediaFlyout_BackgroundBlurOption4Desc">Recognizable artwork with moderate blur across the entire surface.</System:String>
 <System:String x:Key="MediaFlyout_BackgroundBlurOption5Desc">Generates symmetrical fractal and kaleidoscope patterns based on music artwork.</System:String>
+<System:String x:Key="MediaFlyout_AcrylicPerkDescription">When enabled, Windows applies Acrylic to the actual flyout container and blends its transparency with the selected visual background style. Opacity controls the strength of the Acrylic layer. When disabled, the container returns to Mica; HomePage, ExternalHomePage, and TaskbarWindow preserve and refresh the standard visual background.</System:String>
 <System:String x:Key="ColorPicker_SelectedColor">Selected Color</System:String>
 <System:String x:Key="ColorPicker_QuickColors">Quick Colors</System:String>
 <System:String x:Key="ColorPicker_Cancel">Cancel</System:String>
@@ -464,4 +471,11 @@
     <System:String x:Key="TargetFps_180">180 FPS</System:String>
     <System:String x:Key="TargetFps_240">240 FPS</System:String>
     <System:String x:Key="TargetFps_Unlimited">Unlimited</System:String>
+    <System:String x:Key="GaplessPlaybackTitle">Gapless playback</System:String>
+    <System:String x:Key="GaplessPlaybackDescription">Preloads and connects consecutive tracks without silence or gaps between songs</System:String>
+    <System:String x:Key="AudioOutputDriverTitle">Audio output driver</System:String>
+    <System:String x:Key="AudioOutputDriverDescription">Selects the communication mode with sound hardware and DAC</System:String>
+    <System:String x:Key="AudioDriverWaveOut">Standard (WaveOut - Maximum compatibility)</System:String>
+    <System:String x:Key="AudioDriverWasapiShared">WASAPI Shared (Low latency)</System:String>
+    <System:String x:Key="AudioDriverWasapiExclusive">WASAPI Exclusive (Bit-Perfect Audiophile)</System:String>
 </ResourceDictionary>

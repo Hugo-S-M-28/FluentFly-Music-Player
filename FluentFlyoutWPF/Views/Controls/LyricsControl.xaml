@@ -89,6 +89,10 @@
                 <!-- Estilo del contenedor de cada línea (ListBoxItem) -->
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment"
+                                Value="Stretch"/>
+                        <Setter Property="VerticalContentAlignment"
+                                Value="Center"/>
                         <Setter Property="Background"
                                 Value="Transparent"/>
                         <Setter Property="BorderThickness"

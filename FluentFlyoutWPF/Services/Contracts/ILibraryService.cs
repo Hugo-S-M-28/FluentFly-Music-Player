@@ -57,6 +57,9 @@ public interface ILibraryService
         TrackModel track,
         string lyrics) => Task.FromResult(false);
 
+    Task<bool> RemoveTrackAsync(
+        TrackModel track) => Task.FromResult(false);
+
     #endregion
 }
 

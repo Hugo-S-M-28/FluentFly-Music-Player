@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Services;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Tray.Controls;
@@ -14,7 +15,7 @@ public class TrayIconCoordinator
     #region Tray Icon Coordinator State & Dependencies
 
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
-    private const string DefaultIconUri = "pack://application:,,,/Resources/FluentFlyout2.ico";
+    private const string DefaultIconUri = "pack://application:,,,/Resources/FluentFlyout4.ico";
     private readonly Func<string, ImageSource> _buildIcon;
     private readonly ISettingsService _settingsService;
 
@@ -31,9 +32,29 @@ public class TrayIconCoordinator
         _buildIcon = buildIcon;
     }
 
+    private ITrayNotifyIcon? _trayNotifyIcon;
+
+    internal void Attach(ITrayNotifyIcon trayNotifyIcon)
+    {
+        _trayNotifyIcon = trayNotifyIcon;
+    }
+
     #endregion
 
     #region Tray Icon Registration & Retries
+
+    /// <summary>
+    /// Recreates or updates the attached tray icon based on current settings and theme with retry/fallback.
+    /// </summary>
+    public Task RecreateTrayIconAsync(int maxAttempts = 3, int delayMs = 500)
+    {
+        if (_trayNotifyIcon is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RecreateTrayIconAsync(_trayNotifyIcon, maxAttempts, delayMs);
+    }
 
     /// <summary>
     /// Recreates or updates the tray icon based on current settings and theme with retry/fallback.
@@ -138,16 +159,6 @@ public class TrayIconCoordinator
 }
 
 #region Supporting Adapter Interfaces & Types
-
-internal interface ITrayNotifyIcon
-{
-    bool IsRegistered { get; }
-    ImageSource? Icon { get; set; }
-    string TooltipText { get; set; }
-    Visibility Visibility { get; set; }
-    void Register();
-    void Unregister();
-}
 
 internal sealed class NotifyIconAdapter : ITrayNotifyIcon
 {

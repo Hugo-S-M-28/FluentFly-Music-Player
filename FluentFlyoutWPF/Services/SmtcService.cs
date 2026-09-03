@@ -214,7 +214,7 @@ public class SmtcService : IDisposable
 
             updater.Type = MediaPlaybackType.Music;
             updater.MusicProperties.Title = track.Title;
-            updater.MusicProperties.Artist = track.Artist;
+            updater.MusicProperties.Artist = track.FullArtistDisplay;
             updater.MusicProperties.AlbumTitle = track.Album;
 
             if (!string.IsNullOrEmpty(track.AlbumArtPath) && File.Exists(track.AlbumArtPath))

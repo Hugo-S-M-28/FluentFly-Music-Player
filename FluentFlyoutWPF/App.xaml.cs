@@ -21,6 +21,7 @@ using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.ViewModels.ControlsViewsModels;
 using FluentFlyoutWPF.ViewModels.PagesViewsModels;
 using FluentFlyoutWPF.ViewModels.WindowsViewsModels;
+using FluentFlyoutWPF.Views.Controls;
 using FluentFlyoutWPF.Views.Pages;
 using FluentFlyoutWPF.Views.Windows;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +54,7 @@ public partial class App : Application
         RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.Default;
 
         DiagnosticSession.Initialize();
+        MessageBoxCompatibilityHelper.EnsureRegistered();
         AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
@@ -100,6 +102,10 @@ public partial class App : Application
         });
 
         _services.GetRequiredService<SettingsChangeCoordinator>().Start();
+        var trayControl = _services.GetRequiredService<TrayIconControl>();
+        var trayCoordinator = _services.GetRequiredService<TrayIconCoordinator>();
+        trayCoordinator.Attach(trayControl);
+
         var mainWindow = _services.GetRequiredService<MainWindow>();
         var mainViewModel = _services.GetRequiredService<MainWindowViewModel>();
         var runtime = _services.GetRequiredService<SystemIntegrationCoordinator>();
@@ -275,6 +281,7 @@ public partial class App : Application
         services.AddSingleton<LibraryAppearanceControlModel>();
         services.AddSingleton<LibrarySongsControlModel>();
         services.AddSingleton<LibraryCardsControlModel>();
+        services.AddSingleton<TrayIconControlModel>();
         services.AddScoped<TaskbarVisualizerControlModel>();
         services.AddScoped<TaskbarWidgetControlModel>();
 
@@ -315,6 +322,7 @@ public partial class App : Application
         // ── ViewModels: Controls ──
         services.AddSingleton<PlaylistControlViewModel>();
         services.AddSingleton<LyricsControlViewModel>();
+        services.AddSingleton<TrayIconControlViewModel>();
         services.AddScoped<TaskbarVisualizerControlViewModel>();
         services.AddScoped<ColorPickerControlViewModel>();
         services.AddScoped<LibraryAppearanceControlViewModel>();
@@ -328,6 +336,7 @@ public partial class App : Application
 
         // ── Views & Windows ──
         services.AddSingleton<MainWindow>();
+        services.AddSingleton<TrayIconControl>();
         services.AddScoped(serviceProvider =>
         {
             var window = new SettingsWindow(

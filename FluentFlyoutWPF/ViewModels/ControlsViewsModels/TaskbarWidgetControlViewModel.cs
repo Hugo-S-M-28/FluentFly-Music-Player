@@ -238,13 +238,13 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     {
         if (!string.Equals(Title, ControlModel.CachedTitleText, StringComparison.Ordinal))
         {
-            ControlModel.CachedTitleWidth = StringWidth.GetStringWidth(Title, 400);
+            ControlModel.CachedTitleWidth = StringWidth.GetStringWidth(Title, 12);
             ControlModel.CachedTitleText = Title;
         }
 
         if (!string.Equals(Artist, ControlModel.CachedArtistText, StringComparison.Ordinal))
         {
-            ControlModel.CachedArtistWidth = StringWidth.GetStringWidth(Artist, 400);
+            ControlModel.CachedArtistWidth = StringWidth.GetStringWidth(Artist, 12);
             ControlModel.CachedArtistText = Artist;
         }
 
@@ -268,7 +268,7 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         var resolved = _playbackSourceResolver.Resolve();
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
-            await resolved.ExternalSession.ControlSession.TrySkipPreviousAsync();
+            await resolved.ExternalSession.ControlSession.SafeTrySkipPreviousAsync();
         }
         else if (resolved.Kind == PlaybackSourceKind.Internal)
         {
@@ -284,11 +284,11 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         {
             if (IsPaused)
             {
-                await resolved.ExternalSession.ControlSession.TryPlayAsync();
+                await resolved.ExternalSession.ControlSession.SafeTryPlayAsync();
             }
             else
             {
-                await resolved.ExternalSession.ControlSession.TryPauseAsync();
+                await resolved.ExternalSession.ControlSession.SafeTryPauseAsync();
             }
         }
         else if (resolved.Kind == PlaybackSourceKind.Internal)
@@ -303,7 +303,7 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         var resolved = _playbackSourceResolver.Resolve();
         if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
         {
-            await resolved.ExternalSession.ControlSession.TrySkipNextAsync();
+            await resolved.ExternalSession.ControlSession.SafeTrySkipNextAsync();
         }
         else if (resolved.Kind == PlaybackSourceKind.Internal)
         {

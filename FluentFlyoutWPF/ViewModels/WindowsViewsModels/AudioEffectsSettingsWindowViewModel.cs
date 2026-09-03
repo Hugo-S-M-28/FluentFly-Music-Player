@@ -130,6 +130,10 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
         float clamped = (float)Math.Clamp(value, -12.0, 12.0);
         if (Math.Abs(_audioEffectsService.ManualPreampDb - clamped) > 0.01f)
         {
+            if (PreampMode != PreampMode.Manual)
+            {
+                PreampMode = PreampMode.Manual;
+            }
             _audioEffectsService.ManualPreampDb = clamped;
             UpdatePreampLabel();
         }
@@ -256,6 +260,13 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
     }
 
     [RelayCommand]
+    private void TogglePreampMode()
+    {
+        PreampMode = PreampMode == PreampMode.Auto ? PreampMode.Manual : PreampMode.Auto;
+        _audioEffectsService.PersistCurrentGains();
+    }
+
+    [RelayCommand]
     private void ResetPreamp()
     {
         ManualPreampDb = 0.0;
@@ -263,6 +274,7 @@ public partial class AudioEffectsSettingsWindowViewModel : ObservableObject, IDi
         {
             PreampMode = PreampMode.Manual;
         }
+        _audioEffectsService.PersistCurrentGains();
     }
 
     [RelayCommand]

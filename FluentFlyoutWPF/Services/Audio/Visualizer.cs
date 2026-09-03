@@ -659,13 +659,12 @@ public class Visualizer : IDisposable, IAudioVisualizerSource
             {
                 ref readonly FrequencyBand band = ref bands[i];
                 float maxAmp = GetMaxAmplitude(_fftBufferL, band);
-                maxAmp *= band.AWeightMultiplier;
-                if (maxAmp < 1e-7f) maxAmp = 1e-7f;
-                float db = 20f * (float)Math.Log10(maxAmp);
-                if (db > maxDbDetected) maxDbDetected = db;
-                float intensity = Math.Clamp((db - minDb) * dbRangeInv, 0f, 1f);
-                // Map band i to mirrored position: center-1 going left
-                currentBars[halfBars - 1 - i] = intensity;
+                currentBars[halfBars - 1 - i] = ConvertAmplitudeToIntensity(
+                    maxAmp,
+                    band.AWeightMultiplier,
+                    minDb,
+                    dbRangeInv,
+                    ref maxDbDetected);
             }
 
             // Process right channel (rendered from center to right)
@@ -673,13 +672,12 @@ public class Visualizer : IDisposable, IAudioVisualizerSource
             {
                 ref readonly FrequencyBand band = ref bands[i];
                 float maxAmp = GetMaxAmplitude(_fftBufferR, band);
-                maxAmp *= band.AWeightMultiplier;
-                if (maxAmp < 1e-7f) maxAmp = 1e-7f;
-                float db = 20f * (float)Math.Log10(maxAmp);
-                if (db > maxDbDetected) maxDbDetected = db;
-                float intensity = Math.Clamp((db - minDb) * dbRangeInv, 0f, 1f);
-                // Right channel starts at halfBars if even, or halfBars + 1 if odd
-                currentBars[halfBars + (isOdd ? 1 : 0) + i] = intensity;
+                currentBars[halfBars + (isOdd ? 1 : 0) + i] = ConvertAmplitudeToIntensity(
+                    maxAmp,
+                    band.AWeightMultiplier,
+                    minDb,
+                    dbRangeInv,
+                    ref maxDbDetected);
             }
 
             // If odd, fill the very center bar with the average of the lowest bands (i=0) of L and R
@@ -688,13 +686,12 @@ public class Visualizer : IDisposable, IAudioVisualizerSource
                 ref readonly FrequencyBand band = ref bands[0];
                 float maxAmpL = GetMaxAmplitude(_fftBufferL, band);
                 float maxAmpR = GetMaxAmplitude(_fftBufferR, band);
-                float maxAmp = (maxAmpL + maxAmpR) * 0.5f;
-                maxAmp *= band.AWeightMultiplier;
-                if (maxAmp < 1e-7f) maxAmp = 1e-7f;
-                float db = 20f * (float)Math.Log10(maxAmp);
-                if (db > maxDbDetected) maxDbDetected = db;
-                float intensity = Math.Clamp((db - minDb) * dbRangeInv, 0f, 1f);
-                currentBars[halfBars] = intensity;
+                currentBars[halfBars] = ConvertAmplitudeToIntensity(
+                    (maxAmpL + maxAmpR) * 0.5f,
+                    band.AWeightMultiplier,
+                    minDb,
+                    dbRangeInv,
+                    ref maxDbDetected);
             }
         }
         else
@@ -703,19 +700,14 @@ public class Visualizer : IDisposable, IAudioVisualizerSource
             for (int i = 0; i < barCount; i++)
             {
                 ref readonly FrequencyBand band = ref bands[i];
-
                 float maxAmpL = GetMaxAmplitude(_fftBufferL, band);
                 float maxAmpR = GetMaxAmplitude(_fftBufferR, band);
-                float maxAmplitude = (maxAmpL + maxAmpR) * 0.5f;
-
-                maxAmplitude *= band.AWeightMultiplier;
-                if (maxAmplitude < 1e-7f) maxAmplitude = 1e-7f;
-
-                float db = 20f * (float)Math.Log10(maxAmplitude);
-                if (db > maxDbDetected) maxDbDetected = db;
-
-                float intensity = Math.Clamp((db - minDb) * dbRangeInv, 0f, 1f);
-                currentBars[i] = intensity;
+                currentBars[i] = ConvertAmplitudeToIntensity(
+                    (maxAmpL + maxAmpR) * 0.5f,
+                    band.AWeightMultiplier,
+                    minDb,
+                    dbRangeInv,
+                    ref maxDbDetected);
             }
         }
 
@@ -807,8 +799,21 @@ public class Visualizer : IDisposable, IAudioVisualizerSource
             maxAmplitude = Math.Max(maxAmplitude, (left + right) * 0.5f);
         }
 
-        maxAmplitude = Math.Max(maxAmplitude, 1e-7f);
-        float db = 20f * MathF.Log10(maxAmplitude);
+        float dummyMaxDb = float.MinValue;
+        return ConvertAmplitudeToIntensity(maxAmplitude, 1.0f, minDb, dbRangeInv, ref dummyMaxDb);
+    }
+
+    private static float ConvertAmplitudeToIntensity(
+        float maxAmp,
+        float aWeightMultiplier,
+        float minDb,
+        float dbRangeInv,
+        ref float maxDbDetected)
+    {
+        maxAmp *= aWeightMultiplier;
+        if (maxAmp < 1e-7f) maxAmp = 1e-7f;
+        float db = 20f * MathF.Log10(maxAmp);
+        if (db > maxDbDetected) maxDbDetected = db;
         return Math.Clamp((db - minDb) * dbRangeInv, 0f, 1f);
     }
 

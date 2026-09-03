@@ -8,7 +8,7 @@
     xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels.WindowsViewsModels"
     mc:Ignorable="d"
     Title="{DynamicResource ManageLibrary_Title}"
-    Icon="pack://application:,,,/Resources/FluentFlyout2.ico"
+    Icon="pack://application:,,,/Resources/FluentFlyout4.ico"
     Height="600"
     Width="660"
     MinHeight="480"
@@ -159,6 +159,7 @@
                     CornerRadius="8"
                     Padding="16,12"
                     Margin="0,4"
+                    Opacity="{Binding ItemOpacity}"
                     HorizontalAlignment="Stretch">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -174,37 +175,67 @@
                                    VerticalAlignment="Center"/>
 
                     <TextBlock Grid.Column="1"
-                               Text="{Binding}"
+                               Text="{Binding Path}"
                                VerticalAlignment="Center"
                                FontSize="13"
                                FontWeight="Medium"
                                TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
 
-                    <!-- Botón eliminar (rojo en hover) -->
-                    <Button Grid.Column="2"
-                            Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
-                            CommandParameter="{Binding}"
-                            ToolTip="{DynamicResource ManageLibrary_DeleteFolder}"
-                            Width="32"
-                            Height="32"
-                            Padding="0"
-                            VerticalAlignment="Center">
-                        <Button.Style>
-                            <Style TargetType="Button"
-                                    BasedOn="{StaticResource TransparentIconButtonStyle}">
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver"
-                                            Value="True">
-                                        <Setter Property="Foreground"
-                                                Value="{DynamicResource SystemFillColorCriticalBrush}"/>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <ui:SymbolIcon Symbol="Delete24"
-                                FontSize="16"/>
-                    </Button>
+                    <!-- Botones de acción: Ocultar/Mostrar y Eliminar -->
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <!-- Botón Ocultar / Mostrar -->
+                        <Button Command="{Binding DataContext.ToggleHideFolderCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                CommandParameter="{Binding}"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center">
+                            <Button.Style>
+                                <Style TargetType="Button"
+                                       BasedOn="{StaticResource TransparentIconButtonStyle}">
+                                    <Setter Property="ToolTip" Value="{DynamicResource ManageLibrary_HideFolder}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                                            <Setter Property="ToolTip" Value="{DynamicResource ManageLibrary_ShowFolder}"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <ui:SymbolIcon Symbol="{Binding VisibilitySymbol}"
+                                           FontSize="16"/>
+                        </Button>
+
+                        <!-- Botón eliminar (rojo en hover) -->
+                        <Button Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                CommandParameter="{Binding}"
+                                ToolTip="{DynamicResource ManageLibrary_DeleteFolder}"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                VerticalAlignment="Center">
+                            <Button.Style>
+                                <Style TargetType="Button"
+                                       BasedOn="{StaticResource TransparentIconButtonStyle}">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver"
+                                                 Value="True">
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <ui:SymbolIcon Symbol="Delete24"
+                                           FontSize="16"/>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -264,6 +295,37 @@
                 </Grid>
             </Border>
         </DataTemplate>
+
+        <Style x:Key="ManageLibraryListViewItemStyle"
+               TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center"/>
+            <Setter Property="Padding"
+                    Value="0"/>
+            <Setter Property="Margin"
+                    Value="0,2"/>
+            <Setter Property="Background"
+                    Value="Transparent"/>
+            <Setter Property="BorderThickness"
+                    Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
     </ui:FluentWindow.Resources>
 
@@ -370,8 +432,9 @@
                     <!-- Lista de carpetas -->
                     <ListView Grid.Row="2"
                               x:Name="FoldersListView"
-                              ItemsSource="{Binding MusicLibraryFolders}"
+                              ItemsSource="{Binding MonitoredFolders}"
                               ItemTemplate="{StaticResource FolderItemTemplate}"
+                              ItemContainerStyle="{StaticResource ManageLibraryListViewItemStyle}"
                               Background="Transparent"
                               BorderThickness="0"
                               Margin="0,4,0,0"
@@ -425,6 +488,7 @@
                               x:Name="ExclusionsListView"
                               ItemsSource="{Binding ExcludedLibraryPaths}"
                               ItemTemplate="{StaticResource ExclusionItemTemplate}"
+                              ItemContainerStyle="{StaticResource ManageLibraryListViewItemStyle}"
                               Background="Transparent"
                               BorderThickness="0"
                               Margin="0,4,0,0"

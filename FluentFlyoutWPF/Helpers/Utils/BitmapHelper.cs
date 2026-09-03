@@ -112,9 +112,11 @@ internal static class BitmapHelper
         byte[]? rentedPixels = null;
         try
         {
+            BitmapSource analysisSource = CreateAnalysisThumbnail(image, 96);
+
             var formattedBitmap = new FormatConvertedBitmap();
             formattedBitmap.BeginInit();
-            formattedBitmap.Source = image;
+            formattedBitmap.Source = analysisSource;
             formattedBitmap.DestinationFormat = PixelFormats.Bgra32;
             formattedBitmap.EndInit();
             formattedBitmap.Freeze();
@@ -147,6 +149,25 @@ internal static class BitmapHelper
                 ArrayPool<byte>.Shared.Return(rentedPixels);
             }
         }
+    }
+
+    private static BitmapSource CreateAnalysisThumbnail(BitmapSource source, int maxDimension = 96)
+    {
+        if (source.PixelWidth <= maxDimension && source.PixelHeight <= maxDimension)
+        {
+            return source;
+        }
+
+        double scaleX = (double)maxDimension / source.PixelWidth;
+        double scaleY = (double)maxDimension / source.PixelHeight;
+        double scale = Math.Min(scaleX, scaleY);
+
+        var scaleTransform = new ScaleTransform(scale, scale);
+        scaleTransform.Freeze();
+
+        var transformed = new TransformedBitmap(source, scaleTransform);
+        transformed.Freeze();
+        return transformed;
     }
 
     internal static void SetCurrentBitmap(BitmapImage? image)
@@ -216,9 +237,11 @@ internal static class BitmapHelper
         byte[]? rentedPixels = null;
         try
         {
+            BitmapSource analysisSource = CreateAnalysisThumbnail(image, 96);
+
             var formattedBitmap = new FormatConvertedBitmap();
             formattedBitmap.BeginInit();
-            formattedBitmap.Source = image;
+            formattedBitmap.Source = analysisSource;
             formattedBitmap.DestinationFormat = PixelFormats.Bgra32;
             formattedBitmap.EndInit();
             formattedBitmap.Freeze();
@@ -320,7 +343,9 @@ internal static class BitmapHelper
                 if (!allowLowChroma && metrics.Chroma < 0.08f)
                     continue;
 
-                double distance = Math.Sqrt(Math.Pow(x - centerX, 2) + Math.Pow(y - centerY, 2));
+                double dx = x - centerX;
+                double dy = y - centerY;
+                double distance = Math.Sqrt((dx * dx) + (dy * dy));
                 double centerWeight = 1.0 - (distance / Math.Max(1.0, maxDistance));
                 double lumaWeight = metrics.Lightness switch
                 {
@@ -458,12 +483,15 @@ internal static class BitmapHelper
 
     #region Color Science & Accent Normalization
 
+    private static double CalculateLinearLuminance(double r, double g, double b)
+        => (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
+
     private static Color NormalizeAccentColor(Color color, bool darkTheme)
     {
         double r = ToLinear(color.R);
         double g = ToLinear(color.G);
         double b = ToLinear(color.B);
-        double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        double luminance = CalculateLinearLuminance(r, g, b);
 
         if (darkTheme)
         {
@@ -474,7 +502,7 @@ internal static class BitmapHelper
             b *= scale;
 
             const double desaturation = 0.22;
-            double l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            double l = CalculateLinearLuminance(r, g, b);
             r += (l - r) * desaturation;
             g += (l - g) * desaturation;
             b += (l - b) * desaturation;
@@ -482,12 +510,12 @@ internal static class BitmapHelper
         else
         {
             const double desaturation = 0.28;
-            double l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            double l = CalculateLinearLuminance(r, g, b);
             r += (l - r) * desaturation;
             g += (l - g) * desaturation;
             b += (l - b) * desaturation;
 
-            double adjustedLuminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            double adjustedLuminance = CalculateLinearLuminance(r, g, b);
             if (adjustedLuminance > 0.72)
             {
                 double scale = 0.72 / adjustedLuminance;
@@ -501,14 +529,7 @@ internal static class BitmapHelper
     }
 
     private static (float Chroma, float Lightness) AnalyzeColor(byte rByte, byte gByte, byte bByte)
-    {
-        float r = rByte / 255f;
-        float g = gByte / 255f;
-        float b = bByte / 255f;
-        float max = MathF.Max(r, MathF.Max(g, b));
-        float min = MathF.Min(r, MathF.Min(g, b));
-        return (max - min, (max + min) / 2f);
-    }
+        => ThemeResourceHelper.AnalyzeColor(rByte, gByte, bByte);
 
     #endregion
 

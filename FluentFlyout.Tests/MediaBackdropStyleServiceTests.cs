@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using FluentFlyoutWPF.Helpers.Utils;
@@ -401,6 +402,51 @@ public class MediaBackdropStyleServiceTests
                 160,
                 90);
         Assert.NotSame(result, recreated);
+    }
+
+    [Fact]
+    public void CreateBackdropImageSource_AlchemyOnUltrawideScreen_UsesCanonicalBoundedCoordinates()
+    {
+        var source = CreateSplitArtwork();
+
+        var result = Assert.IsType<DrawingImage>(
+            MediaBackdropStyleService.CreateBackdropImageSource(
+                4,
+                MediaBackdropSurface.Home,
+                source,
+                3440,
+                1440));
+
+        var root = Assert.IsType<DrawingGroup>(result.Drawing);
+        Assert.NotNull(root.ClipGeometry);
+        Rect bounds = root.ClipGeometry.Bounds;
+
+        // Bounded to canonical dimension (<= 720) while preserving aspect ratio (~2.388)
+        Assert.InRange(bounds.Width, 700, 725);
+        Assert.InRange(bounds.Height, 290, 310);
+        Assert.Equal(3440.0 / 1440.0, bounds.Width / bounds.Height, precision: 1);
+    }
+
+    [Fact]
+    public void CreateBackdropImageSource_AlchemyOn4KScreen_PreservesExactAspectRatioAndCanonicalDimensions()
+    {
+        var source = CreateSplitArtwork();
+
+        var result = Assert.IsType<DrawingImage>(
+            MediaBackdropStyleService.CreateBackdropImageSource(
+                4,
+                MediaBackdropSurface.Home,
+                source,
+                3840,
+                2160));
+
+        var root = Assert.IsType<DrawingGroup>(result.Drawing);
+        Assert.NotNull(root.ClipGeometry);
+        Rect bounds = root.ClipGeometry.Bounds;
+
+        // 16:9 aspect ratio in canonical space is 720 x 405
+        Assert.Equal(720, bounds.Width);
+        Assert.Equal(405, bounds.Height);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:system="clr-namespace:System;assembly=mscorlib">
     <system:String x:Key="AcrylicBlurOpacityDescription">Điều chỉnh hiệu ứng trong suốt trên các cửa sổ Acrylic (mặc định: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Độ mờ Acrylic</system:String>
     <system:String x:Key="AcrylicWindowDescription">Áp dụng hiệu ứng làm mờ acrylic trong suốt cho cửa sổ (tắt sẽ quay lại Mica)</system:String>
@@ -348,6 +348,8 @@
     <system:String x:Key="ManageLibrary_TabFolders">Thư mục được theo dõi</system:String>
     <system:String x:Key="ManageLibrary_TabExclusions">Loại trừ</system:String>
     <system:String x:Key="ManageLibrary_DeleteFolder">Xóa thư mục</system:String>
+    <system:String x:Key="ManageLibrary_HideFolder">Ẩn thư mục</system:String>
+    <system:String x:Key="ManageLibrary_ShowFolder">Hiện thư mục</system:String>
     <system:String x:Key="ManageLibrary_DeleteExclusion">Xóa mục loại trừ</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleTitle">Kiểu nền trực quan</system:String>
     <system:String x:Key="MediaFlyout_BackgroundStyleDescription">Chọn cách xử lý ảnh bìa hiện tại (hoặc dải màu dự phòng) để tạo nền trực quan tiêu chuẩn cho MainWindow, HomePage, ExternalHomePage và TaskbarWindow.</system:String>
@@ -461,4 +463,16 @@
     <system:String x:Key="TargetFps_180">180 FPS</system:String>
     <system:String x:Key="TargetFps_240">240 FPS</system:String>
     <system:String x:Key="TargetFps_Unlimited">Không giới hạn</system:String>
+    <system:String x:Key="GaplessPlaybackTitle">Phát lại liền mạch (Gapless)</system:String>
+    <system:String x:Key="GaplessPlaybackDescription">Tải trước và kết nối các bản nhạc liên tiếp mà không có khoảng lặng hoặc ngắt quãng</system:String>
+    <system:String x:Key="AudioOutputDriverTitle">Trình điều khiển đầu ra âm thanh</system:String>
+    <system:String x:Key="AudioOutputDriverDescription">Chọn chế độ giao tiếp với phần cứng âm thanh và DAC</system:String>
+    <system:String x:Key="AudioDriverWaveOut">Tiêu chuẩn (WaveOut - Tương thích tối đa)</system:String>
+    <system:String x:Key="AudioDriverWasapiShared">WASAPI Chia sẻ (Độ trễ thấp)</system:String>
+    <system:String x:Key="AudioDriverWasapiExclusive">WASAPI Độc quyền (Bit-Perfect Dành cho người sành âm thanh)</system:String>
+    <system:String x:Key="MediaFlyout_AcrylicPerkDescription">Khi được bật, Windows áp dụng Acrylic cho vùng chứa flyout thực và hòa độ trong suốt với kiểu nền trực quan đã chọn. Độ mờ điều khiển cường độ của lớp Acrylic. Khi tắt, vùng chứa trở lại Mica; HomePage, ExternalHomePage và TaskbarWindow duy trì và làm mới nền trực quan tiêu chuẩn.</system:String>
+    <system:String x:Key="Lib_ContextMenu_SafeDelete">Xóa an toàn</system:String>
+    <system:String x:Key="Lib_SafeDelete_Title">Xóa an toàn</system:String>
+    <system:String x:Key="Lib_SafeDelete_Confirm">Bạn có chắc chắn muốn di chuyển &quot;{0}&quot; và tệp lời bài hát liên quan (.lrc) vào Thùng rác không?</system:String>
+    <system:String x:Key="Lib_SafeDelete_Error">Không thể di chuyển tệp vào Thùng rác: {0}</system:String>
 </ResourceDictionary>

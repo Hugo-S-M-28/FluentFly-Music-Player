@@ -7,6 +7,24 @@ namespace FluentFlyoutWPF.Helpers.Utils;
 
 public static class ResponsiveLayoutMetrics
 {
+    public const double CompactBreakpointWidth = 768.0;
+
+    public static bool IsCompactLayout(double targetWidth)
+        => targetWidth <= 0 || targetWidth < CompactBreakpointWidth;
+
+    public static int ResolveGridColumns(double availableWidth)
+    {
+        if (!double.IsFinite(availableWidth) || availableWidth <= 0)
+        {
+            return 5;
+        }
+
+        if (availableWidth < 540) return 1;
+        if (availableWidth < 800) return 2;
+        if (availableWidth < 1100) return 3;
+        return 5;
+    }
+
     public static double GetPageMargin(double width) => width switch
     {
         < 760 => 12.0,

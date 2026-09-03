@@ -261,34 +261,8 @@ public class LyricsWordsPresenter : Panel
 
     #region Fast Binary Temporal Word Lookup Engine
 
-    public static int ResolveActiveWordIndex(IList<LyricWord>? words, TimeSpan currentPosition, bool isLineActive)
-    {
-        if (!isLineActive || words == null || words.Count == 0)
-        {
-            return -1;
-        }
-
-        // Fast temporal lookup: find highest index where words[i].Time <= currentPosition
-        int low = 0;
-        int high = words.Count - 1;
-        int best = -1;
-
-        while (low <= high)
-        {
-            int mid = low + ((high - low) >> 1);
-            if (words[mid].Time <= currentPosition)
-            {
-                best = mid;
-                low = mid + 1;
-            }
-            else
-            {
-                high = mid - 1;
-            }
-        }
-
-        return best;
-    }
+    public static int ResolveActiveWordIndex(IList<LyricWord>? words, TimeSpan currentPosition, bool isLineActive) =>
+        FluentFlyoutWPF.Models.LyricsTimelineModel.ResolveActiveWordIndex(words, currentPosition, isLineActive);
 
     #endregion
 

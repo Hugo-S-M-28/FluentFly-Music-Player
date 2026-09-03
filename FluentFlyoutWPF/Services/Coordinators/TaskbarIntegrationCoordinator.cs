@@ -175,13 +175,18 @@ public class TaskbarIntegrationCoordinator : IDisposable
             var focusedSession = resolved.ExternalSession;
             try
             {
-                var songInfo = await TryGetMediaPropertiesAsync(focusedSession.ControlSession);
+                var songInfo = await focusedSession.ControlSession.SafeTryGetMediaPropertiesAsync();
                 if (songInfo is null)
                 {
                     return;
                 }
 
-                var playbackInfo = focusedSession.ControlSession.GetPlaybackInfo();
+                var playbackInfo = focusedSession.ControlSession.SafeGetPlaybackInfo();
+                if (playbackInfo is null)
+                {
+                    return;
+                }
+
                 var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
                     PlaybackSourceKind.External,
                     focusedSession.Id,
@@ -206,7 +211,7 @@ public class TaskbarIntegrationCoordinator : IDisposable
                     playbackInfo.Controls);
                 return;
             }
-            catch (COMException ex) when (IsTransientMediaSessionException(ex))
+            catch (Exception ex) when (SmtcExtensions.IsTransientMediaSessionException(ex))
             {
                 Logger.Debug(ex, "External media session ended during taskbar refresh.");
             }
@@ -219,26 +224,6 @@ public class TaskbarIntegrationCoordinator : IDisposable
             null,
             GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
     }
-
-    #endregion
-
-    #region WinRT Media Helpers & Transient COM Handling
-
-    private static async Task<GlobalSystemMediaTransportControlsSessionMediaProperties?> TryGetMediaPropertiesAsync(GlobalSystemMediaTransportControlsSession controlSession)
-    {
-        try
-        {
-            return await controlSession.TryGetMediaPropertiesAsync().AsTask();
-        }
-        catch (COMException ex) when (IsTransientMediaSessionException(ex))
-        {
-            Logger.Debug(ex, "External media session is unavailable during taskbar refresh.");
-            return null;
-        }
-    }
-
-    private static bool IsTransientMediaSessionException(COMException exception) =>
-        exception.HResult is unchecked((int)0x800706BE) or unchecked((int)0x8001010E);
 
     #endregion
 
