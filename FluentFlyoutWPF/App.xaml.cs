@@ -50,8 +50,8 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        // Ensure hardware acceleration
-        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.Default;
+        // ── Inicialización de bajo nivel y diagnóstico ──
+        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.Default; // Asegura aceleración por hardware
 
         DiagnosticSession.Initialize();
         MessageBoxCompatibilityHelper.EnsureRegistered();
@@ -59,29 +59,34 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
-        // Register toast notification activation
+        // ── Registro de activación de notificaciones ──
         ToastNotificationManagerCompat.OnActivated += Notifications.HandleNotificationActivation;
-        
+
+        // ── Configuración de servicios y carga de ajustes ──
         _services = ConfigureServices();
         var settingsService = _services.GetRequiredService<ISettingsService>();
         _settingsService = settingsService;
 
-        // Attach the in-memory target and disable verbose output before settings are loaded.
+        // Adjuntar el target de memoria y desactivar salida verbose antes de cargar ajustes.
         _services.GetRequiredService<LoggingService>();
         settingsService.Load();
         LocalizationManager.ApplyLocalization(settingsService.Current);
 
+        // ── Registro diferido de información del sistema ──
         Dispatcher.BeginInvoke(() =>
         {
             var sysInfoProvider = _services.GetRequiredService<SystemInfoProvider>();
             sysInfoProvider.LogStartupInfo();
         }, DispatcherPriority.Background);
-        _services.GetRequiredService<Visualizer>();
+
+        _services.GetRequiredService<Visualizer>(); // Inicialización temprana del visualizador
 
         base.OnStartup(e);
 
+        // ── Actualización inicial de recursos de acento ──
         AccentResourceHelper.RefreshAccentResources(settingsService.Current);
 
+        // ── Configuración del Messenger y suscripción a mensajes ──
         _messenger = _services.GetRequiredService<IMessenger>();
         _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
         {
@@ -91,7 +96,6 @@ public partial class App : Application
                     AccentResourceHelper.RefreshAccentResources(app._settingsService!.Current));
             }
         });
-
         _messenger.Register<ThemeChangedMessage>(this, static (recipient, _) =>
         {
             if (recipient is App app)
@@ -101,15 +105,18 @@ public partial class App : Application
             }
         });
 
+        // ── Inicio de coordinadores de cambios de configuración ──
         _services.GetRequiredService<SettingsChangeCoordinator>().Start();
         var trayControl = _services.GetRequiredService<TrayIconControl>();
         var trayCoordinator = _services.GetRequiredService<TrayIconCoordinator>();
         trayCoordinator.Attach(trayControl);
 
+        // ── Inicialización de la ventana principal y del integrador del sistema ──
         var mainWindow = _services.GetRequiredService<MainWindow>();
         var mainViewModel = _services.GetRequiredService<MainWindowViewModel>();
         var runtime = _services.GetRequiredService<SystemIntegrationCoordinator>();
         runtime.Attach(mainWindow, mainViewModel);
+
         if (!runtime.Initialize())
         {
             mainWindow.Close();
@@ -119,6 +126,8 @@ public partial class App : Application
 
         MainWindow = mainWindow;
         MainWindow.Show();
+
+        // ── Sesión de medición de rendimiento ──
         var performanceSession = _services.GetRequiredService<PerformanceMeasurementSession>();
         performanceSession.AttachPlayback(_services.GetRequiredService<IPlaybackService>());
         Dispatcher.BeginInvoke(
@@ -128,17 +137,21 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // ── Limpieza de suscripciones y recursos ──
         AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
         DispatcherUnhandledException -= OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
 
         ToastNotificationManagerCompat.OnActivated -= Notifications.HandleNotificationActivation;
         _messenger?.UnregisterAll(this);
+
+        // ── Descarga de logs y liberación del contenedor de servicios ──
         NLog.LogManager.Flush(TimeSpan.FromSeconds(2));
         _services?.Dispose();
         _services = null;
         _settingsService = null;
         NLog.LogManager.Shutdown();
+
         base.OnExit(e);
     }
 
@@ -167,6 +180,7 @@ public partial class App : Application
             Environment.CurrentManagedThreadId,
             args.Dispatcher.HasShutdownStarted);
 
+        // Si el modo desarrollador está activo y la excepción es una de prueba, se maneja silenciosamente.
         if (DeveloperModePolicy.IsAvailable &&
             DiagnosticTestException.IsContainedIn(ex) &&
             _settingsService?.Current.DeveloperModeEnabled == true)
@@ -192,7 +206,7 @@ public partial class App : Application
     {
         var services = new ServiceCollection();
 
-        // ── Infrastructure & Diagnostics ──
+        // ── Infraestructura y diagnóstico ──
         services.AddSingleton<MemoryLogService>();
         services.AddSingleton<PerformanceMeasurementSession>();
         services.AddSingleton<LoggingService>();
@@ -202,7 +216,7 @@ public partial class App : Application
         services.AddSingleton<Lazy<LogViewerController>>(sp =>
             new Lazy<LogViewerController>(sp.GetRequiredService<LogViewerController>));
 
-        // ── Dialogs & Shell Services ──
+        // ── Servicios de diálogo y shell ──
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
         services.AddSingleton<IFolderPickerService, FolderPickerService>();
@@ -222,7 +236,7 @@ public partial class App : Application
         services.AddSingleton<IThemeService, ThemeManager>();
         services.AddSingleton(TimeProvider.System);
 
-        // ── Audio & Playback Services ──
+        // ── Servicios de audio y reproducción ──
         services.AddSingleton<ITrackAudioAnalysisService, TrackAudioAnalysisService>();
         services.AddSingleton<AudioDeviceMonitor>();
         services.AddSingleton<AppVolumeService>();
@@ -255,7 +269,7 @@ public partial class App : Application
         services.AddSingleton<IAudioVisualizerSource>(sp =>
             sp.GetRequiredService<Visualizer>());
 
-        // ── Presentation & Domain Models ──
+        // ── Modelos de presentación y dominio ──
         services.AddSingleton<MainWindowModel>();
         services.AddSingleton<SettingsWindowModel>();
         services.AddSingleton<HomePageModel>();
@@ -285,7 +299,7 @@ public partial class App : Application
         services.AddScoped<TaskbarVisualizerControlModel>();
         services.AddScoped<TaskbarWidgetControlModel>();
 
-        // ── Coordinators & Workflows ──
+        // ── Coordinadores y flujos de trabajo ──
         services.AddSingleton<TaskbarIntegrationCoordinator>();
         services.AddSingleton<TrayIconCoordinator>();
         services.AddSingleton<NextUpCoordinator>();
@@ -296,7 +310,7 @@ public partial class App : Application
         services.AddSingleton<SystemIntegrationCoordinator>();
         services.AddSingleton<SettingsChangeCoordinator>();
 
-        // ── ViewModels: Windows ──
+        // ── ViewModels: Ventanas ──
         services.AddSingleton<MainWindowViewModel>();
         services.AddScoped<SettingsWindowViewModel>();
         services.AddScoped<AudioEffectsSettingsWindowViewModel>();
@@ -307,7 +321,7 @@ public partial class App : Application
         services.AddScoped<NextUpWindowViewModel>();
         services.AddScoped<LogViewerWindowViewModel>();
 
-        // ── ViewModels: Pages ──
+        // ── ViewModels: Páginas ──
         services.AddSingleton<LibraryPageViewModel>();
         services.AddSingleton<HomePageViewModel>();
         services.AddScoped<AdvancedPageViewModel>();
@@ -319,7 +333,7 @@ public partial class App : Application
         services.AddScoped<TaskbarVisualizerPageViewModel>();
         services.AddScoped<TaskbarWidgetPageViewModel>();
 
-        // ── ViewModels: Controls ──
+        // ── ViewModels: Controles ──
         services.AddSingleton<PlaylistControlViewModel>();
         services.AddSingleton<LyricsControlViewModel>();
         services.AddSingleton<TrayIconControlViewModel>();
@@ -329,12 +343,12 @@ public partial class App : Application
         services.AddScoped<LibrarySongsControlViewModel>();
         services.AddScoped<LibraryCardsControlViewModel>();
 
-        // ── ViewModels: Shared ──
+        // ── ViewModels: Compartidos ──
         services.AddSingleton<NowPlayingViewModel>();
         services.AddSingleton<IPlaybackPresentationRefresher>(sp =>
             sp.GetRequiredService<NowPlayingViewModel>());
 
-        // ── Views & Windows ──
+        // ── Vistas y ventanas ──
         services.AddSingleton<MainWindow>();
         services.AddSingleton<TrayIconControl>();
         services.AddScoped(serviceProvider =>

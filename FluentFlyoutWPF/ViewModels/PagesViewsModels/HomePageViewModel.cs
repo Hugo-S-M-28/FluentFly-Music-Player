@@ -68,18 +68,6 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ImageSource? visualizerSource;
 
-    [ObservableProperty]
-    private Brush? accentBrush;
-
-    [ObservableProperty]
-    private Brush? readableAccentBrush;
-
-    [ObservableProperty]
-    private Brush? accentContrastBrush;
-
-    [ObservableProperty]
-    private Brush? subtleAccentBrush;
-
     #endregion
 
     #region View Activation & Visualizer Subscription
@@ -132,28 +120,7 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
 
     public void RefreshAccent()
     {
-        var palette = AccentColorResolver.ResolvePalette(Settings);
-
-        if (palette.IsAccentActive)
-        {
-            AccentBrush = palette.AccentBrush;
-            ReadableAccentBrush = palette.ReadableAccentBrush;
-            AccentContrastBrush = palette.OnAccentBrush;
-            SubtleAccentBrush = palette.TertiaryAccentBrush;
-            Player.ApplyRepeatShuffleForegrounds(
-                palette.ReadableAccentBrush,
-                palette.NeutralPrimaryBrush);
-        }
-        else
-        {
-            AccentBrush = null;
-            ReadableAccentBrush = null;
-            AccentContrastBrush = null;
-            SubtleAccentBrush = null;
-            Player.ApplyRepeatShuffleForegrounds(
-                palette.NeutralSecondaryBrush,
-                palette.NeutralPrimaryBrush);
-        }
+        // UI controls bind declaratively to application DynamicResource tokens.
     }
 
     #endregion
@@ -269,12 +236,7 @@ public partial class HomePageViewModel : ObservableObject, IDisposable
 
     private void PlayerOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(NowPlayingViewModel.IsShuffleEnabled)
-            or nameof(NowPlayingViewModel.RepeatMode))
-        {
-            DispatchRefreshAccent();
-        }
-        else if (e.PropertyName == nameof(NowPlayingViewModel.IsPlaylistVisible))
+        if (e.PropertyName == nameof(NowPlayingViewModel.IsPlaylistVisible))
         {
             UpdateLayout(_availableWidth);
         }

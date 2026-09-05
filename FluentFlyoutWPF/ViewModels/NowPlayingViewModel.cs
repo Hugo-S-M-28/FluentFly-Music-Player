@@ -36,7 +36,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     private readonly IAppNavigationService _navigationService;
     private readonly IPlaybackSourceResolver _playbackSourceResolver;
     private readonly IMessenger _messenger;
-    private readonly IUiDispatcher _uiDispatcher;
     private readonly IMediaArtworkService _mediaArtworkService;
     private readonly IAsyncTaskRunner _asyncTaskRunner;
     private bool _disposed;
@@ -64,7 +63,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         _navigationService = navigationService;
         _playbackSourceResolver = playbackSourceResolver;
         _messenger = messenger;
-        _uiDispatcher = uiDispatcher;
         _mediaArtworkService = mediaArtworkService;
         _asyncTaskRunner = asyncTaskRunner;
 
@@ -80,13 +78,9 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         transportOpacity = 1.0;
         shuffleIconOpacity = 0.5;
         repeatIconOpacity = 0.5;
-        shuffleVisibility = Visibility.Visible;
-        repeatVisibility = Visibility.Visible;
+        shuffleVisibility = Settings.ShuffleEnabled ? Visibility.Visible : Visibility.Collapsed;
+        repeatVisibility = Settings.RepeatEnabled ? Visibility.Visible : Visibility.Collapsed;
         backdropImage = MediaBackdropStyleService.GetFallbackImageSource();
-        var initialPalette = AccentColorResolver.ResolvePalette(Settings);
-        shuffleForeground = initialPalette.NeutralPrimaryBrush;
-        orderForeground = initialPalette.NeutralPrimaryBrush;
-        repeatForeground = initialPalette.NeutralPrimaryBrush;
         isPlaylistVisible = Settings.LibraryPlaylistVisible;
 
         Settings.PropertyChanged += OnSettingsPropertyChanged;
@@ -99,11 +93,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         _externalMediaService.MediaPropertyChanged += OnExternalMediaPropertyChanged;
         _externalMediaService.PlaybackStateChanged += OnExternalPlaybackStateChanged;
         _externalMediaService.TimelinePropertyChanged += OnExternalTimelinePropertyChanged;
-
-        _messenger.Register<UpdateAccentColorMessage>(this, (r, m) =>
-        {
-            _uiDispatcher.Invoke(UpdateForegrounds);
-        });
 
         SyncWithPlayer();
     }
@@ -410,7 +399,10 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
     private bool isShuffleEnabled;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRepeatActive))]
     private RepeatMode repeatMode = RepeatMode.None;
+
+    public bool IsRepeatActive => RepeatMode != RepeatMode.None;
 
     [ObservableProperty]
     private Wpf.Ui.Controls.SymbolRegular shuffleSymbol;
@@ -429,15 +421,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
 
     [ObservableProperty]
     private Visibility repeatVisibility = Visibility.Visible;
-
-    [ObservableProperty]
-    private Brush shuffleForeground;
-
-    [ObservableProperty]
-    private Brush orderForeground;
-
-    [ObservableProperty]
-    private Brush repeatForeground;
 
     [RelayCommand]
     private async Task ToggleShuffle()
@@ -544,16 +527,11 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 RepeatIconOpacity = 0.4;
                 break;
         }
-
-        UpdateForegrounds();
     }
 
     #endregion
 
     #region Visual Presentation & Theming
-
-    [ObservableProperty]
-    private Brush pressedForeground = ThemeResourceHelper.GetPrimaryTextSolidBrush();
 
     public void SetCompactTransportState(bool canPlayPause, bool isPlaying, bool canSkip)
     {
@@ -564,26 +542,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         PlayPauseOpacity = canPlayPause ? 1.0 : 0.35;
         AreTransportControlsEnabled = canSkip;
         TransportOpacity = canSkip ? 1.0 : 0.35;
-    }
-
-    public void UpdateForegrounds()
-    {
-        var palette = AccentColorResolver.ResolvePalette(Settings);
-        var activeBrush = palette.IsAccentActive
-            ? palette.ReadableAccentBrush
-            : palette.NeutralSecondaryBrush;
-        var defaultBrush = palette.NeutralPrimaryBrush;
-
-        ShuffleForeground = IsShuffleEnabled ? activeBrush : defaultBrush;
-        OrderForeground = IsShuffleEnabled ? defaultBrush : activeBrush;
-        RepeatForeground = RepeatMode == RepeatMode.None ? defaultBrush : activeBrush;
-    }
-
-    public void ApplyRepeatShuffleForegrounds(Brush activeBrush, Brush inactiveBrush)
-    {
-        ShuffleForeground = IsShuffleEnabled ? activeBrush : inactiveBrush;
-        OrderForeground = IsShuffleEnabled ? inactiveBrush : activeBrush;
-        RepeatForeground = RepeatMode == RepeatMode.None ? inactiveBrush : activeBrush;
     }
 
     private void UpdatePlaybackVisualState(bool isPlaying, bool canPlayPause = true)
@@ -708,11 +666,10 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                 UpdatePosition();
                 UpdatePlaybackVisualState(IsPlaying);
                 UpdateShuffleRepeatState(
-                    Settings.ShuffleEnabled || IsShuffleEnabled,
+                    Settings.ShuffleEnabled,
                     _playbackService.IsShuffleEnabled,
-                    Settings.RepeatEnabled || RepeatMode != RepeatMode.None,
+                    Settings.RepeatEnabled,
                     _playbackService.RepeatMode);
-                UpdateForegrounds();
                 return;
             }
         }
@@ -774,7 +731,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
                         : props?.AutoRepeatMode == global::Windows.Media.MediaPlaybackAutoRepeatMode.List
                             ? RepeatMode.All
                             : RepeatMode.None);
-                UpdateForegrounds();
                 return;
             }
         }
@@ -796,7 +752,6 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
         ActiveLyricIndex = -1;
         UpdatePlaybackVisualState(false, false);
         UpdateShuffleRepeatState(Settings.ShuffleEnabled, false, Settings.RepeatEnabled, RepeatMode.None);
-        UpdateForegrounds();
     }
 
     private void OnTrackChanged(object? sender, EventArgs e) => SyncWithPlayer();
@@ -877,6 +832,14 @@ public partial class NowPlayingViewModel : ObservableObject, IDisposable, IPlayb
             {
                 IsPlaylistVisible = Settings.LibraryPlaylistVisible;
             }
+        }
+        else if (e.PropertyName == nameof(UserSettings.RepeatEnabled))
+        {
+            RepeatVisibility = Settings.RepeatEnabled ? Visibility.Visible : Visibility.Collapsed;
+        }
+        else if (e.PropertyName == nameof(UserSettings.ShuffleEnabled))
+        {
+            ShuffleVisibility = Settings.ShuffleEnabled ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

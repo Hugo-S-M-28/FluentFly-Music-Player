@@ -1,7 +1,5 @@
 using NLog;
 using System;
-using System.Net.Http;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace FluentFlyoutWPF.Services;
@@ -25,109 +23,34 @@ public sealed class UpdateCheckResult
 #region Update Checker Service
 
 /// <summary>
-/// Handles checking for application updates from the API.
+/// Proporciona funcionalidad para comprobar actualizaciones de la aplicación.
+/// Esta implementación es un stub que funciona completamente offline, sin realizar
+/// ninguna solicitud de red. Las comprobaciones automáticas están deshabilitadas.
 /// </summary>
 public static class UpdateChecker
 {
-    #region Client Fields & Constants
-
-    private static readonly Logger Logger =
-        LogManager.GetCurrentClassLogger();
-
-    private static readonly HttpClient HttpClient =
-        new() { Timeout = TimeSpan.FromSeconds(10) };
-
-    private const string ApiEndpoint =
-        "https://fluentflyout.com/api/newest-version";
-
-    #endregion
-
-    #region Update Checking
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Check for updates from the API.
+    /// Comprueba si hay actualizaciones disponibles. Debido a que la aplicación
+    /// funciona 100% offline, esta comprobación siempre devuelve un resultado
+    /// indicando que no hay actualizaciones y que la operación no tuvo éxito.
     /// </summary>
-    /// <param name="currentVersion">The current app version (e.g., "v2.5.0")</param>
-    /// <returns>UpdateCheckResult with update information</returns>
-    public static async Task<UpdateCheckResult> CheckForUpdatesAsync(
-        string currentVersion)
+    /// <param name="currentVersion">La versión actual de la aplicación.</param>
+    /// <returns>
+    /// Una tarea que representa la operación asíncrona y que contiene un
+    /// <see cref="UpdateCheckResult"/> con la información de la comprobación.
+    /// </returns>
+    public static Task<UpdateCheckResult> CheckForUpdatesAsync(string currentVersion)
     {
-        var result = new UpdateCheckResult
+        Logger.Debug("Automatic update check is disabled. App runs fully offline.");
+        return Task.FromResult(new UpdateCheckResult
         {
-            CheckedAt = DateTime.Now
-        };
-
-        try
-        {
-            var response =
-                await HttpClient.GetStringAsync(ApiEndpoint);
-
-            var json =
-                JsonDocument.Parse(response);
-
-            result.NewestVersion =
-                json.RootElement.GetProperty("version").GetString() ?? string.Empty;
-
-            result.UpdateUrl =
-                json.RootElement.GetProperty("url").GetString() ?? string.Empty;
-
-            result.Success = true;
-
-            // Compare versions
-            result.IsUpdateAvailable =
-                currentVersion != "debug" &&
-                IsNewerVersion(currentVersion, result.NewestVersion);
-
-            Logger.Info(
-                $"Update check complete. Current: {currentVersion}, " +
-                $"Newest: {result.NewestVersion}, Update available: {result.IsUpdateAvailable}");
-        }
-        catch (HttpRequestException ex)
-        {
-            Logger.Info(
-                $"Failed to check for updates - network error: {ex.Message}");
-            result.Success = false;
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(
-                ex,
-                "Unexpected error checking for updates");
-            result.Success = false;
-        }
-
-        return result;
+            CheckedAt = DateTime.Now,
+            Success = false,
+            IsUpdateAvailable = false
+        });
     }
-
-    #endregion
-
-    #region Version Comparison
-
-    private static bool IsNewerVersion(
-        string currentVersion,
-        string newestVersion)
-    {
-        try
-        {
-            var current =
-                Version.Parse(currentVersion.TrimStart('v'));
-
-            var newest =
-                Version.Parse(newestVersion.TrimStart('v'));
-
-            return newest > current;
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(
-                ex,
-                $"Failed to compare versions: {currentVersion} vs {newestVersion}");
-
-            return false;
-        }
-    }
-
-    #endregion
 }
 
 #endregion

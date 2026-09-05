@@ -1,7 +1,11 @@
 namespace FluentFlyoutWPF.Models;
 
-#region MainWindow Sizing & Layout State Model
+#region MainWindow Layout Model
 
+/// <summary>
+/// Modelo principal para el cálculo del layout de la ventana del flyout.
+/// Contiene las dimensiones base, constantes de altura y métodos de cálculo.
+/// </summary>
 public sealed record MainWindowModel(
     string WindowTitle = "FluentFlyout",
     double CompactBaseHeight = 64,
@@ -9,8 +13,12 @@ public sealed record MainWindowModel(
     double MaxExtraTitleHeightCompact = 18,
     double MaxExtraTitleHeightNormal = 36)
 {
-    #region Layout Calculations
+    #region Window Height
 
+    /// <summary>
+    /// Calcula la altura deseada de la ventana según el modo (compacto/normal),
+    /// la altura extra (seekbar) y el alto real del título.
+    /// </summary>
     public double CalculateDesiredHeight(
         bool isCompact,
         int extraHeight,
@@ -38,6 +46,13 @@ public sealed record MainWindowModel(
                    Math.Ceiling(additionalTitleHeight));
     }
 
+    #endregion
+
+    #region Control Width
+
+    /// <summary>
+    /// Calcula el ancho del cuerpo (área de información y controles) en modo normal.
+    /// </summary>
     public static int CalculateNormalBodyWidth(
         bool showRepeat,
         bool showShuffle,
@@ -65,6 +80,13 @@ public sealed record MainWindowModel(
             Math.Max(180, controlsWidth));
     }
 
+    #endregion
+
+    #region Seekbar Interaction
+
+    /// <summary>
+    /// Calcula el valor objetivo del seekbar a partir de la posición del puntero.
+    /// </summary>
     public static double CalculateSeekTarget(
         double pointerX,
         double sliderWidth,
@@ -85,15 +107,20 @@ public sealed record MainWindowModel(
             (pointerX - (thumbWidth / 2)) /
             (sliderWidth - thumbWidth);
 
-        return Math.Clamp(ratio, 0, 1) * maximum;
+        return Math.Clamp(
+            ratio,
+            0,
+            1) * maximum;
     }
 
+    #endregion
+
+    #region Complete Layout State
+
     /// <summary>
-    /// Calculates the full layout state in one pass.
-    /// All values that change between compact and normal layouts are derived
-    /// from <see cref="FlyoutLayoutOptions"/> so the view only has to consume
-    /// strongly-typed properties (no DataTriggers required for the common
-    /// properties).
+    /// Calcula el estado completo del layout en una sola pasada.
+    /// Todos los valores que cambian entre layouts compacto y normal
+    /// se derivan de <see cref="FlyoutLayoutOptions"/>.
     /// </summary>
     public MainWindowLayoutState CalculateLayoutState(
         bool isCompact,
@@ -112,7 +139,8 @@ public sealed record MainWindowModel(
                 isCompact,
                 repeatEnabled,
                 shuffleEnabled,
-                playerInfoEnabled);
+                playerInfoEnabled,
+                centerTitleArtist);
 
         int compactWindowWidth =
             48 + 12 + 156 + 140 + 36;
@@ -126,9 +154,12 @@ public sealed record MainWindowModel(
                 options.ShowShuffleButton,
                 options.ShowPlayerName);
 
+        bool isSeekbarVisible =
+            seekbarEnabled &&
+            (isInternalPlayerActive || mediaSessionSupportsSeekbar);
+
         int extraHeight =
-            (seekbarEnabled && mediaSessionSupportsSeekbar) ||
-            isInternalPlayerActive
+            isSeekbarVisible
                 ? 36
                 : 0;
 
@@ -138,27 +169,38 @@ public sealed record MainWindowModel(
                 extraHeight,
                 actualTitleHeight);
 
-        bool isSeekbarVisible =
-            (seekbarEnabled && mediaSessionSupportsSeekbar) ||
-            isInternalPlayerActive;
+        int closeButtonAllowance =
+            alwaysDisplay && !isCompact
+                ? 28
+                : 0;
 
-        return new MainWindowLayoutState(
-            isCompact,
-            centerTitleArtist,
+        double windowWidth =
             isCompact
                 ? compactWindowWidth
-                : normalBodyWidth + 126,
-            isCompact
-                ? compactBodyWidth
-                : normalBodyWidth,
-            windowHeight,
+                : normalBodyWidth + 126;
+
+        double songInfoMaxWidth =
             isCompact
                 ? 152
-                : Math.Max(160, normalBodyWidth - 12),
-            extraHeight,
-            isSeekbarVisible,
-            alwaysDisplay,
-            options);
+                : Math.Max(
+                    160,
+                    normalBodyWidth -
+                    12 -
+                    closeButtonAllowance);
+
+        return new MainWindowLayoutState(
+            IsCompact: isCompact,
+            CenterTitleArtist: centerTitleArtist,
+            WindowWidth: windowWidth,
+            BodyWidth: isCompact
+                ? compactBodyWidth
+                : normalBodyWidth,
+            WindowHeight: windowHeight,
+            SongInfoMaxWidth: songInfoMaxWidth,
+            ExtraHeight: extraHeight,
+            IsSeekbarVisible: isSeekbarVisible,
+            AlwaysDisplay: alwaysDisplay,
+            Options: options);
     }
 
     #endregion
@@ -166,12 +208,12 @@ public sealed record MainWindowModel(
 
 #endregion
 
-#region MainWindow Layout State Snapshot
+
+#region MainWindow Layout State
 
 /// <summary>
-/// Aggregated layout values for the media flyout main window. Includes the
-/// historically-present window sizing fields plus presentation flags (margins,
-/// grid placement) so the view can bind directly without DataTriggers.
+/// Valores de layout agregados para la ventana principal del flyout.
+/// Proporciona valores calculados y propiedades de presentación listas para la vista.
 /// </summary>
 public sealed record MainWindowLayoutState(
     bool IsCompact,
@@ -185,18 +227,27 @@ public sealed record MainWindowLayoutState(
     bool AlwaysDisplay,
     FlyoutLayoutOptions Options)
 {
-    #region Visibility
+    #region Close Button Visibility
 
+    /// <summary>
+    /// Botón de cierre visible en la esquina superior derecha (solo modo normal y siempre visible).
+    /// </summary>
     public bool IsPrimaryCloseVisible =>
         AlwaysDisplay && !IsCompact;
 
+    /// <summary>
+    /// Botón de cierre compacto visible (solo modo compacto y siempre visible).
+    /// </summary>
     public bool IsCompactCloseVisible =>
         AlwaysDisplay && IsCompact;
 
     #endregion
 
-    #region Margins
+    #region Panel Margins
 
+    /// <summary>
+    /// Margen exterior del panel principal.
+    /// </summary>
     public System.Windows.Thickness OuterPanelMargin =>
         new(
             Options.OuterPanelMargin.Left,
@@ -204,6 +255,9 @@ public sealed record MainWindowLayoutState(
             Options.OuterPanelMargin.Right,
             Options.OuterPanelMargin.Bottom);
 
+    /// <summary>
+    /// Margen del cuerpo (título y controles).
+    /// </summary>
     public System.Windows.Thickness BodyMargin =>
         new(
             Options.BodyMargin.Left,
@@ -211,6 +265,9 @@ public sealed record MainWindowLayoutState(
             Options.BodyMargin.Right,
             Options.BodyMargin.Bottom);
 
+    /// <summary>
+    /// Margen del panel de controles.
+    /// </summary>
     public System.Windows.Thickness ControlsMargin =>
         new(
             Options.ControlsMargin.Left,
@@ -220,34 +277,55 @@ public sealed record MainWindowLayoutState(
 
     #endregion
 
-    #region Dimensions
+    #region Media Dimensions
 
+    /// <summary>
+    /// Altura máxima del título de la canción.
+    /// </summary>
     public double SongTitleMaxHeight =>
         Options.SongTitleMaxHeight;
 
+    /// <summary>
+    /// Tamaño de la portada del álbum.
+    /// </summary>
     public double AlbumArtSize =>
         Options.AlbumArtSize;
 
     #endregion
 
-    #region Grid Layout
+    #region Grid Placement
 
+    /// <summary>
+    /// Número de columnas que ocupa el título en el grid.
+    /// </summary>
     public int SongTitleColumnSpan =>
         Options.SongTitleColumnSpan;
 
+    /// <summary>
+    /// Fila donde se colocan los controles de reproducción.
+    /// </summary>
     public int ControlsRow =>
         Options.ControlsRow;
 
+    /// <summary>
+    /// Columna donde se colocan los controles de reproducción.
+    /// </summary>
     public int ControlsColumn =>
         Options.ControlsColumn;
 
+    /// <summary>
+    /// Número de columnas que ocupan los controles de reproducción.
+    /// </summary>
     public int ControlsColumnSpan =>
         Options.ControlsColumnSpan;
 
     #endregion
 
-    #region Alignment
+    #region Control Alignment
 
+    /// <summary>
+    /// Alineación vertical de los controles.
+    /// </summary>
     public System.Windows.VerticalAlignment ControlsVerticalAlignment =>
         Options.ControlsVerticalAlignment switch
         {
@@ -264,6 +342,9 @@ public sealed record MainWindowLayoutState(
                 System.Windows.VerticalAlignment.Stretch
         };
 
+    /// <summary>
+    /// Alineación horizontal de los controles.
+    /// </summary>
     public System.Windows.HorizontalAlignment ControlsHorizontalAlignment =>
         Options.ControlsHorizontalAlignment switch
         {
@@ -280,82 +361,143 @@ public sealed record MainWindowLayoutState(
                 System.Windows.HorizontalAlignment.Stretch
         };
 
+    /// <summary>
+    /// Alineación horizontal de la información de la canción (título y artista).
+    /// </summary>
+    public System.Windows.HorizontalAlignment SongInfoHorizontalAlignment =>
+        CenterTitleArtist
+            ? System.Windows.HorizontalAlignment.Stretch
+            : System.Windows.HorizontalAlignment.Left;
+
+    /// <summary>
+    /// Alineación del texto de la información de la canción.
+    /// </summary>
+    public System.Windows.TextAlignment SongInfoTextAlignment =>
+        CenterTitleArtist
+            ? System.Windows.TextAlignment.Center
+            : System.Windows.TextAlignment.Left;
+
     #endregion
 }
 
 #endregion
 
-#region Flyout Layout Configuration Options
+
+#region Flyout Layout Options
 
 /// <summary>
-/// Presentation-layer snapshot of every visual option that differs between
-/// compact and normal layouts. Centralizing the values keeps view-side
-/// DataTriggers small and lets the view model hand a fully-calculated set
-/// of dimensions to the view.
+/// Instantánea de las opciones visuales que difieren entre los layouts compacto y normal.
 /// </summary>
 public sealed record FlyoutLayoutOptions
 {
     #region Dimensions
 
+    /// <summary>
+    /// Altura base del flyout.
+    /// </summary>
     public double BaseHeight { get; init; }
 
+    /// <summary>
+    /// Tamaño de la portada del álbum.
+    /// </summary>
     public double AlbumArtSize { get; init; }
 
+    /// <summary>
+    /// Altura máxima del título de la canción.
+    /// </summary>
     public double SongTitleMaxHeight { get; init; }
 
     #endregion
 
     #region Margins
 
+    /// <summary>
+    /// Margen exterior del panel principal.
+    /// </summary>
     public LayoutInsets OuterPanelMargin { get; init; }
 
+    /// <summary>
+    /// Margen del cuerpo (título y controles).
+    /// </summary>
     public LayoutInsets BodyMargin { get; init; }
 
+    /// <summary>
+    /// Margen del panel de controles.
+    /// </summary>
     public LayoutInsets ControlsMargin { get; init; }
 
     #endregion
 
-    #region Grid Layout
+    #region Grid Placement
 
+    /// <summary>
+    /// Número de columnas que ocupa el título.
+    /// </summary>
     public int SongTitleColumnSpan { get; init; }
 
+    /// <summary>
+    /// Fila de los controles.
+    /// </summary>
     public int ControlsRow { get; init; }
 
+    /// <summary>
+    /// Columna de los controles.
+    /// </summary>
     public int ControlsColumn { get; init; }
 
+    /// <summary>
+    /// Número de columnas que ocupan los controles.
+    /// </summary>
     public int ControlsColumnSpan { get; init; }
 
     #endregion
 
     #region Alignment
 
+    /// <summary>
+    /// Alineación vertical de los controles.
+    /// </summary>
     public LayoutVerticalAlignment ControlsVerticalAlignment { get; init; }
 
+    /// <summary>
+    /// Alineación horizontal de los controles.
+    /// </summary>
     public LayoutHorizontalAlignment ControlsHorizontalAlignment { get; init; }
 
     #endregion
 
-    #region Visibility
+    #region Control Visibility
 
+    /// <summary>
+    /// Indica si se muestra el botón de repetición.
+    /// </summary>
     public bool ShowRepeatButton { get; init; }
 
+    /// <summary>
+    /// Indica si se muestra el botón de aleatorio.
+    /// </summary>
     public bool ShowShuffleButton { get; init; }
 
+    /// <summary>
+    /// Indica si se muestra el nombre del reproductor o la fuente.
+    /// </summary>
     public bool ShowPlayerName { get; init; }
 
     #endregion
 
-    #region Presets
+    #region Normal Layout Preset
 
     /// <summary>
-    /// Normal (default) layout: large album art, controls in a second row
-    /// below the title, all transport buttons available.
+    /// Layout normal con portada grande, controles debajo del título
+    /// y el conjunto completo de controles de transporte.
     /// </summary>
     public static FlyoutLayoutOptions Normal(
         bool repeatEnabled,
         bool shuffleEnabled,
-        bool playerInfoEnabled) =>
-        new()
+        bool playerInfoEnabled,
+        bool centerTitleArtist = false)
+    {
+        return new FlyoutLayoutOptions
         {
             BaseHeight = 112,
 
@@ -387,16 +529,22 @@ public sealed record FlyoutLayoutOptions
             ShowShuffleButton = shuffleEnabled,
             ShowPlayerName = playerInfoEnabled
         };
+    }
+
+    #endregion
+
+    #region Compact Layout Preset
 
     /// <summary>
-    /// Compact layout: smaller album art, controls inline with the title,
-    /// transport row trim (no repeat / shuffle / player name).
+    /// Layout compacto con portada más pequeña y controles en línea.
+    /// Los botones de repetición, aleatorio y nombre del reproductor se eliminan.
     /// </summary>
     public static FlyoutLayoutOptions Compact(
         bool repeatEnabled,
         bool shuffleEnabled,
-        bool playerInfoEnabled) =>
-        new()
+        bool playerInfoEnabled)
+    {
+        return new FlyoutLayoutOptions
         {
             BaseHeight = 64,
 
@@ -428,16 +576,23 @@ public sealed record FlyoutLayoutOptions
             ShowShuffleButton = false,
             ShowPlayerName = false
         };
+    }
+
+    #endregion
+
+    #region Layout Preset Selection
 
     /// <summary>
-    /// Selects the appropriate preset for the given mode flags.
+    /// Selecciona el preset apropiado para el modo de layout actual.
     /// </summary>
     public static FlyoutLayoutOptions For(
         bool isCompact,
         bool repeatEnabled,
         bool shuffleEnabled,
-        bool playerInfoEnabled) =>
-        isCompact
+        bool playerInfoEnabled,
+        bool centerTitleArtist = false)
+    {
+        return isCompact
             ? Compact(
                 repeatEnabled,
                 shuffleEnabled,
@@ -445,7 +600,9 @@ public sealed record FlyoutLayoutOptions
             : Normal(
                 repeatEnabled,
                 shuffleEnabled,
-                playerInfoEnabled);
+                playerInfoEnabled,
+                centerTitleArtist);
+    }
 
     #endregion
 }

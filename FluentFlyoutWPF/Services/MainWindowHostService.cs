@@ -1,6 +1,3 @@
-// Copyright © 2024-2026 The FluentFlyout Authors
-// SPDX-License-Identifier: GPL-3.0-or-later
-
 using System;
 using System.Threading.Tasks;
 using System.Windows;
@@ -18,9 +15,13 @@ namespace FluentFlyoutWPF.Services;
 
 #region Main Window Host Implementation
 
+/// <summary>
+/// Implementación de <see cref="IMainWindowHost"/> que envuelve la ventana principal,
+/// gestiona la animación de tamaño, la aplicación de acento y los eventos de la ventana.
+/// </summary>
 public sealed class MainWindowHost : IMainWindowHost
 {
-    #region Host Window Service Dependencies & Initialization Lifecycle
+    #region Dependencias y ciclo de vida
 
     private readonly MainWindow _window;
     private readonly MainWindowAccentColorApplier _accentColorApplier;
@@ -36,7 +37,17 @@ public sealed class MainWindowHost : IMainWindowHost
         MainWindow window,
         UserSettings settings,
         Action notifyAccentChanged,
-        Action updateNowPlayingForegrounds,
+        IFlyoutAnimationService animationService,
+        SystemHookService systemHookService)
+        : this(window, settings, notifyAccentChanged, null, animationService, systemHookService)
+    {
+    }
+
+    public MainWindowHost(
+        MainWindow window,
+        UserSettings settings,
+        Action notifyAccentChanged,
+        Action? updateNowPlayingForegrounds,
         IFlyoutAnimationService animationService,
         SystemHookService systemHookService)
     {
@@ -49,6 +60,7 @@ public sealed class MainWindowHost : IMainWindowHost
             notifyAccentChanged,
             updateNowPlayingForegrounds);
 
+        // Crear manejadores para poder desuscribirlos en Dispose.
         _loadedHandler = (_, _) => Loaded?.Invoke(this, EventArgs.Empty);
         _pointerEnteredHandler = (_, _) => PointerEntered?.Invoke(this, EventArgs.Empty);
         _closedHandler = (_, _) => Closed?.Invoke(this, EventArgs.Empty);
@@ -60,33 +72,76 @@ public sealed class MainWindowHost : IMainWindowHost
 
     #endregion
 
-    #region Window State & Topmost Operations
+    #region Eventos y estado de la ventana
 
     public event EventHandler? Loaded;
     public event EventHandler? PointerEntered;
     public event EventHandler? Closed;
 
+    /// <summary>
+    /// Indica si la ventana está actualmente visible.
+    /// </summary>
     public bool IsVisible => _window.IsVisible;
+
+    /// <summary>
+    /// Indica si el puntero está sobre la ventana.
+    /// </summary>
     public bool IsPointerOver => _window.IsMouseOver;
+
+    /// <summary>
+    /// Obtiene el identificador nativo de la ventana.
+    /// </summary>
     public nint Handle => new WindowInteropHelper(_window).Handle;
 
+    #endregion
+
+    #region Operaciones de visibilidad y topmost
+
+    /// <summary>
+    /// Oculta la ventana.
+    /// </summary>
     public void Hide() => _window.Hide();
+
+    /// <summary>
+    /// Hace visible la ventana.
+    /// </summary>
     public void SetVisible() => _window.Visibility = Visibility.Visible;
+
+    /// <summary>
+    /// Habilita el efecto de fondo (backdrop) de la ventana.
+    /// </summary>
     public void EnableBackdrop() => _window.EnableBackdrop();
+
+    /// <summary>
+    /// Asegura que la ventana esté en el nivel superior (topmost).
+    /// </summary>
     public void EnsureTopmost() => WindowHelper.SetTopmost(_window);
 
     #endregion
 
-    #region Animation Suspension & Execution
-
-    public void OpenAnimated() => SuspendSizeAnimation(_animationService.GetDuration(), () => _animationService.Open(_window));
-    public void CloseAnimated() => SuspendSizeAnimation(_animationService.GetDuration(), () => _animationService.Close(_window));
+    #region Animación de apertura/cierre
 
     /// <summary>
-    /// Temporarily disables the <see cref="AnimatedWindowHeightBehavior"/>
-    /// so that the show/close storyboard animation isn't competing with the
-    /// size-animation behavior while it runs.
+    /// Abre la ventana con animación, suspendiendo temporalmente el comportamiento
+    /// de animación de altura para evitar conflictos.
     /// </summary>
+    public void OpenAnimated() =>
+        SuspendSizeAnimation(_animationService.GetDuration(), () => _animationService.Open(_window));
+
+    /// <summary>
+    /// Cierra la ventana con animación, suspendiendo temporalmente el comportamiento
+    /// de animación de altura.
+    /// </summary>
+    public void CloseAnimated() =>
+        SuspendSizeAnimation(_animationService.GetDuration(), () => _animationService.Close(_window));
+
+    /// <summary>
+    /// Desactiva temporalmente <see cref="AnimatedWindowHeightBehavior"/> durante
+    /// la duración especificada para que la animación de apertura/cierre no compita
+    /// con la animación de tamaño.
+    /// </summary>
+    /// <param name="durationMs">Duración de la suspensión en milisegundos.</param>
+    /// <param name="action">Acción de animación a ejecutar.</param>
     private void SuspendSizeAnimation(int durationMs, Action action)
     {
         AnimatedWindowHeightBehavior.SetIsSuspended(_window, true);
@@ -117,19 +172,47 @@ public sealed class MainWindowHost : IMainWindowHost
 
     #endregion
 
-    #region Accent & Hooks Relays
+    #region Aplicación de acento y hooks del sistema
 
+    /// <summary>
+    /// Aplica el color de acento a la ventana.
+    /// </summary>
+    /// <param name="brush">Pincel del color de acento.</param>
+    /// <param name="notifyOthers">Indica si se notifica a otros suscriptores.</param>
     public void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers) =>
         _accentColorApplier.ApplyAccentColor(brush, notifyOthers);
+
+    /// <summary>
+    /// Inicializa los hooks del sistema asociados a la ventana.
+    /// </summary>
     public void InitializePlatformHooks() => _systemHookService.Initialize(_window);
 
     #endregion
 
-    #region Dispatcher Execution & Resource Disposal
+    #region Ejecución en el dispatcher
 
+    /// <summary>
+    /// Ejecuta una acción de forma síncrona en el hilo de la interfaz de usuario.
+    /// </summary>
     public void Invoke(Action action) => _window.Dispatcher.Invoke(action);
+
+    /// <summary>
+    /// Ejecuta una acción de forma asíncrona en el hilo de la interfaz de usuario.
+    /// </summary>
     public void InvokeAsync(Action action) => _ = _window.Dispatcher.InvokeAsync(action);
+
+    /// <summary>
+    /// Ejecuta una función asíncrona en el hilo de la interfaz de usuario.
+    /// </summary>
     public void InvokeAsync(Func<Task> action) => _ = _window.Dispatcher.InvokeAsync(action);
+
+    #endregion
+
+    #region Liberación de recursos
+
+    /// <summary>
+    /// Libera los recursos y desuscribe los manejadores de eventos.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)

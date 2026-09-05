@@ -21,6 +21,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <converters:IsCurrentTrackConverter x:Key="IsCurrentTrackConverter" />
+            <utils:BindingProxy x:Key="PlaylistControlProxy" Data="{Binding ElementName=RootControl}" />
 
             <Style TargetType="{x:Type ListViewItem}">
                 <Setter Property="HorizontalContentAlignment"
@@ -271,7 +272,7 @@
                                 <Border.Visibility>
                                     <MultiBinding Converter="{StaticResource IsCurrentTrackConverter}">
                                         <Binding />
-                                        <Binding Path="ViewModel.CurrentTrack" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                        <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.CurrentTrack" />
                                     </MultiBinding>
                                 </Border.Visibility>
                             </Border>
@@ -285,7 +286,7 @@
                                 VerticalAlignment="Center"
                                 Margin="0,0,8,0"
                                 Cursor="SizeAll"
-                                Visibility="{Binding Path=ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}, Converter={StaticResource ResponsiveCompactVisibilityConverter}}" />
+                                Visibility="{Binding Source={StaticResource PlaylistControlProxy}, Path=Data.ActualWidth, Converter={StaticResource ResponsiveCompactVisibilityConverter}}" />
 
                             <!-- Número de pista (enlazado a DisplayIndex, 1‑based) -->
                             <TextBlock
@@ -297,7 +298,7 @@
                                 Width="22"
                                 TextAlignment="Right"
                                 Text="{Binding DisplayIndex, StringFormat={}{0}.}"
-                                Visibility="{Binding Path=ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}, Converter={StaticResource ResponsiveCompactVisibilityConverter}}" />
+                                Visibility="{Binding Source={StaticResource PlaylistControlProxy}, Path=Data.ActualWidth, Converter={StaticResource ResponsiveCompactVisibilityConverter}}" />
 
                             <!-- Portada del álbum -->
                             <Border
@@ -309,24 +310,24 @@
                                 Background="{DynamicResource ControlFillColorDefaultBrush}">
                                 <Border.CornerRadius>
                                     <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                        <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
-                                        <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                        <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryItemCornerRadius" />
+                                        <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryTrackIconSize" />
                                         <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                     </MultiBinding>
                                 </Border.CornerRadius>
                                 <Border ClipToBounds="True">
                                     <Border.CornerRadius>
                                         <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                            <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
-                                            <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                            <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryItemCornerRadius" />
+                                            <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryTrackIconSize" />
                                             <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                         </MultiBinding>
                                     </Border.CornerRadius>
                                     <Grid>
                                         <behaviors:RoundedClipBehavior.Radius>
                                             <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
-                                                <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryItemCornerRadius" />
+                                                <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryTrackIconSize" />
                                                 <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                             </MultiBinding>
                                         </behaviors:RoundedClipBehavior.Radius>
@@ -336,7 +337,7 @@
                                             RenderOptions.BitmapScalingMode="HighQuality"
                                             behaviors:AsyncArtworkBehavior.SourcePath="{Binding AlbumArtPath}"
                                             behaviors:AsyncArtworkBehavior.DecodeWidth="160"
-                                            behaviors:AsyncArtworkBehavior.Loader="{Binding Path=ViewModel.ArtworkLoader, RelativeSource={RelativeSource AncestorType={x:Type controls:PlaylistControl}}}" />
+                                            behaviors:AsyncArtworkBehavior.Loader="{Binding Source={StaticResource PlaylistControlProxy}, Path=Data.ViewModel.ArtworkLoader}" />
 
                                         <!-- Indicador de reproducción actual: ecualizador animado o icono de pausa -->
                                         <Border
@@ -344,15 +345,15 @@
                                             Background="#88000000">
                                             <Border.CornerRadius>
                                                 <MultiBinding Converter="{StaticResource ProportionalCornerRadiusConverter}">
-                                                    <Binding Path="ViewModel.Settings.LibraryItemCornerRadius" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
-                                                    <Binding Path="ViewModel.Settings.LibraryTrackIconSize" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                    <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryItemCornerRadius" />
+                                                    <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.Settings.LibraryTrackIconSize" />
                                                     <Binding ElementName="QueueArtworkHost" Path="ActualWidth" />
                                                 </MultiBinding>
                                             </Border.CornerRadius>
                                             <Border.Visibility>
                                                 <MultiBinding Converter="{StaticResource IsCurrentTrackConverter}">
                                                     <Binding />
-                                                    <Binding Path="ViewModel.CurrentTrack" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                    <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.CurrentTrack" />
                                                 </MultiBinding>
                                             </Border.Visibility>
                                             <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -471,7 +472,7 @@
                                         <Condition.Binding>
                                             <MultiBinding Converter="{StaticResource IsCurrentTrackConverter}">
                                                 <Binding />
-                                                <Binding Path="ViewModel.CurrentTrack" RelativeSource="{RelativeSource AncestorType={x:Type controls:PlaylistControl}}" />
+                                                <Binding Source="{StaticResource PlaylistControlProxy}" Path="Data.ViewModel.CurrentTrack" />
                                             </MultiBinding>
                                         </Condition.Binding>
                                     </Condition>

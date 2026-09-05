@@ -73,40 +73,20 @@ public partial class SettingsWindow : FluentWindow
 
     #region Window Lifecycle & Cleanup
 
-    private async void SettingsWindow_Loaded(
+    private void SettingsWindow_Loaded(
         object sender,
         RoutedEventArgs e)
     {
-        CancellationToken visualToken = _visualLifetime.Token;
         bool targetPaneOpen = ViewModel.Settings.SettingsPaneOpen;
-
         _isSyncingPane = true;
-        RootNavigation.IsPaneOpen = targetPaneOpen;
-
-        // Workaround for the WPF-UI NavigationView theme-change bug.
-        // Force pane initialization by toggling it once if needed, then
-        // restore the user's saved compact/expanded preference.
         try
         {
-            await Task.Delay(100, visualToken);
-
             RootNavigation.IsPaneOpen = !targetPaneOpen;
-
-            await Task.Delay(10, visualToken);
-
             RootNavigation.IsPaneOpen = targetPaneOpen;
-        }
-        catch (OperationCanceledException)
-        {
-            // Closing the window cancels the pending visual workaround.
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Settings visual initialization failed: {ex}");
+            RootNavigation.UpdateLayout();
         }
         finally
         {
-            RootNavigation.IsPaneOpen = targetPaneOpen;
             _isSyncingPane = false;
         }
     }
@@ -190,73 +170,36 @@ public partial class SettingsWindow : FluentWindow
 
     #endregion
 
-    #region Theme Refresh Animation
+    #region Theme Refresh
 
-    private async void OnThemeRefreshRequested(
+    private void OnThemeRefreshRequested(
         object? sender,
         EventArgs e)
     {
-        CancellationToken visualToken = _visualLifetime.Token;
-
-        try
+        if (!IsLoaded)
         {
-            await Dispatcher.InvokeAsync(
-                async () =>
-                {
-                    bool wasPaneOpen = ViewModel.Settings.SettingsPaneOpen;
-                    _isSyncingPane = true;
-
-                    await Task.Delay(100, visualToken);
-
-                    if (!IsLoaded)
-                    {
-                        _isSyncingPane = false;
-                        return;
-                    }
-
-                    RootNavigation.IsPaneOpen = !wasPaneOpen;
-
-                    await Task.Delay(10, visualToken);
-
-                    if (!IsLoaded)
-                    {
-                        _isSyncingPane = false;
-                        return;
-                    }
-
-                    RootNavigation.IsPaneOpen = wasPaneOpen;
-                    _isSyncingPane = false;
-
-                    await Task.Delay(300, visualToken);
-
-                    if (!IsLoaded)
-                    {
-                        return;
-                    }
-
-                    SettingsNavigationRequest request =
-                        ViewModel.CurrentNavigationRequest;
-
-                    RootNavigation.Navigate(
-                        SettingsHomePageResolver.ResolvePage(
-                            request.Section,
-                            request.PlaybackMode));
-                },
-                DispatcherPriority.Loaded
-            ).Task.Unwrap();
+            return;
         }
-        catch (OperationCanceledException)
+
+        Dispatcher.InvokeAsync(() =>
         {
-            // The visual-only refresh is canceled when the window closes.
-        }
-        catch
-        {
-            // The visual tree may disappear while the theme transition is pending.
-        }
-        finally
-        {
-            _isSyncingPane = false;
-        }
+            if (!IsLoaded)
+            {
+                return;
+            }
+
+            RootNavigation.ApplyTemplate();
+
+            var targetPageType = SettingsHomePageResolver.ResolvePage(
+                ViewModel.CurrentSection,
+                ViewModel.Settings.PlaybackSourceMode);
+
+            RootNavigation.ReplaceContent(targetPageType);
+
+            RootNavigation.UpdateLayout();
+            SyncCurrentPageScrollViewerViewport();
+            InvalidateVisual();
+        }, DispatcherPriority.Loaded);
     }
 
     #endregion
@@ -352,7 +295,7 @@ public partial class SettingsWindow : FluentWindow
                     ScrollViewer? scrollViewer =
                         FindCurrentPageScrollViewer();
 
-                    if (frame == null || scrollViewer == null)
+                    if (frame == null || scrollViewer == null || frame.ActualHeight <= 0)
                     {
                         return;
                     }

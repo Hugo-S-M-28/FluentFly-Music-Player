@@ -1,6 +1,3 @@
-// Copyright © 2024-2026 The FluentFlyout Authors
-// SPDX-License-Identifier: GPL-3.0-or-later
-
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -20,6 +17,11 @@ using FluentFlyoutWPF.Services;
 
 namespace FluentFlyoutWPF.ViewModels;
 
+/// <summary>
+/// ViewModel principal de la ventana del flyout de medios.
+/// Coordina el estado de reproducción (interno o externo), el layout,
+/// los comandos de transporte y la sincronización de configuración.
+/// </summary>
 public partial class MainWindowViewModel : ObservableObject, IDisposable
 {
     #region Root ViewModel Dependencies & Initialization Lifecycle
@@ -74,19 +76,20 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         Options: FlyoutLayoutOptions.Normal(false, false, false));
 
     /// <summary>
-    /// Flyout width mirrored from the latest layout state so the view can
-    /// bind directly without relying on the nested LayoutState path.
+    /// Ancho del flyout espejado desde el estado de layout para enlaces directos.
     /// </summary>
     public double WindowWidth => LayoutState.WindowWidth;
 
     /// <summary>
-    /// Flyout height mirrored from the latest layout state.
+    /// Altura del flyout espejada desde el estado de layout.
     /// </summary>
     public double WindowHeight => LayoutState.WindowHeight;
 
     public bool IsPrimaryCloseVisible => LayoutState.IsPrimaryCloseVisible;
     public bool IsCompactCloseVisible => LayoutState.IsCompactCloseVisible;
     public bool IsSeekbarVisible => LayoutState.IsSeekbarVisible;
+    public bool IsRepeatButtonVisible => LayoutState.Options.ShowRepeatButton;
+    public bool IsShuffleButtonVisible => LayoutState.Options.ShowShuffleButton;
 
     partial void OnLayoutStateChanged(MainWindowLayoutState value)
     {
@@ -95,8 +98,14 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsPrimaryCloseVisible));
         OnPropertyChanged(nameof(IsCompactCloseVisible));
         OnPropertyChanged(nameof(IsSeekbarVisible));
+        OnPropertyChanged(nameof(IsRepeatButtonVisible));
+        OnPropertyChanged(nameof(IsShuffleButtonVisible));
+        OnPropertyChanged(nameof(IsMediaIdVisible));
     }
 
+    /// <summary>
+    /// Actualiza la altura real del título y refresca el layout si cambió significativamente.
+    /// </summary>
     public void UpdateTitleActualHeight(double height)
     {
         if (Math.Abs(_actualTitleHeight - height) > 0.5)
@@ -106,6 +115,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Recalcula y devuelve el estado de layout actual basado en la configuración y estado de reproducción.
+    /// </summary>
     public MainWindowLayoutState RefreshLayoutState()
     {
         LayoutState = WindowModel.CalculateLayoutState(
@@ -126,6 +138,10 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     #endregion
 
     #region Playback Transport Commands
+
+    // ────────────────────────────────
+    // Comandos de reproducción/pausa/saltar
+    // ────────────────────────────────
 
     [RelayCommand]
     private async Task PlayPause()
@@ -185,6 +201,10 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             await session.ControlSession.SafeTrySkipPreviousAsync();
         }
     }
+
+    // ────────────────────────────────
+    // Comandos de repetición y aleatorio
+    // ────────────────────────────────
 
     [RelayCommand]
     private async Task ToggleRepeat()
@@ -255,6 +275,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     partial void OnIsInternalPlayerActiveChanged(bool value) =>
         RefreshLayoutState();
 
+    /// <summary>
+    /// Comienza la interacción de búsqueda desde la barra de tareas o shell.
+    /// </summary>
     [RelayCommand]
     public void BeginSeekFromShell()
     {
@@ -262,12 +285,18 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         NowPlaying.BeginSeekInteraction();
     }
 
+    /// <summary>
+    /// Actualiza la vista previa durante la búsqueda desde shell.
+    /// </summary>
     [RelayCommand]
     public void PreviewSeekFromShell(double seconds)
     {
         NowPlaying.UpdateSeekPreview(seconds);
     }
 
+    /// <summary>
+    /// Realiza la búsqueda final en la fuente activa.
+    /// </summary>
     public void Seek(double seekPositionSeconds)
     {
         var resolved = _playbackSourceResolver.Resolve();
@@ -283,6 +312,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Confirma la búsqueda desde shell y finaliza la interacción.
+    /// </summary>
     [RelayCommand]
     public async Task CommitSeekFromShellAsync(double seconds)
     {
@@ -303,10 +335,13 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         IsSeekingFromShell = false;
     }
 
+    /// <summary>
+    /// Actualiza la visibilidad de la barra de búsqueda según soporte de la sesión activa.
+    /// No modifica la configuración del usuario.
+    /// </summary>
     public void UpdateSeekbarVisibility(bool isVisible)
     {
         MediaSessionSupportsSeekbar = isVisible;
-        Settings.SeekbarEnabled = isVisible;
         RefreshLayoutState();
     }
 
@@ -320,21 +355,44 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ImageSource? mediaIdIcon;
 
-    [ObservableProperty]
-    private bool isMediaIdVisible;
+    private bool _hasMediaIdentity;
 
+    public bool IsMediaIdVisible =>
+        LayoutState.Options.ShowPlayerName && _hasMediaIdentity;
+
+    /// <summary>
+    /// Establece la identidad del reproductor (nombre/icono) para mostrar en el flyout.
+    /// </summary>
     public void SetMediaIdentity(string text, ImageSource? icon)
     {
         MediaIdText = text;
         MediaIdIcon = icon;
-        IsMediaIdVisible = true;
+        _hasMediaIdentity = !string.IsNullOrWhiteSpace(text) || icon != null;
+        OnPropertyChanged(nameof(IsMediaIdVisible));
     }
 
+    /// <summary>
+    /// Limpia la identidad del reproductor.
+    /// </summary>
     public void ClearMediaIdentity()
     {
         MediaIdText = string.Empty;
         MediaIdIcon = null;
-        IsMediaIdVisible = false;
+        _hasMediaIdentity = false;
+        OnPropertyChanged(nameof(IsMediaIdVisible));
+    }
+
+    /// <summary>
+    /// Refresca la identidad del reproductor según la fuente externa activa.
+    /// </summary>
+    public void RefreshMediaIdentity()
+    {
+        var resolved = _playbackSourceResolver.Resolve();
+        if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+        {
+            (string title, ImageSource? icon) = MediaPlayerData.getMediaPlayerData(resolved.ExternalSession.Id);
+            SetMediaIdentity(title, icon);
+        }
     }
 
     #endregion
@@ -351,19 +409,31 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
     #region Theme & Accent Color Integration
 
+    /// <summary>
+    /// Notifica que el color de acento ha cambiado.
+    /// </summary>
     public void NotifyAccentColorChanged() =>
         _messenger.Send(new UpdateAccentColorMessage());
 
+    /// <summary>
+    /// Obtiene el pincel de acento guardado de la carátula.
+    /// </summary>
     public SolidColorBrush? GetSavedAccentBrush()
     {
         return AccentColorState.AlbumArtAccentBrush;
     }
 
+    /// <summary>
+    /// Establece la imagen actual para el análisis de color.
+    /// </summary>
     public void SetCurrentArtwork(BitmapImage? image)
     {
         _artworkAnalysisService.SetCurrent(image);
     }
 
+    /// <summary>
+    /// Obtiene el color dominante de la imagen actual.
+    /// </summary>
     public SolidColorBrush? RefreshDominantAccent()
     {
         return _artworkAnalysisService.GetCurrentDominantColors(1).FirstOrDefault();
@@ -383,10 +453,18 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             nameof(UserSettings.SeekbarEnabled) or
             nameof(UserSettings.MediaFlyoutAlwaysDisplay))
         {
+            if (e.PropertyName == nameof(UserSettings.PlayerInfoEnabled) && Settings.PlayerInfoEnabled && !_hasMediaIdentity)
+            {
+                RefreshMediaIdentity();
+            }
+
             RefreshLayoutState();
         }
     }
 
+    /// <summary>
+    /// Actualiza la configuración de visibilidad de botones de cierre y refresca el layout.
+    /// </summary>
     public void UpdateCloseButtonVisibility(bool alwaysDisplay, bool compactLayout)
     {
         Settings.MediaFlyoutAlwaysDisplay = alwaysDisplay;
@@ -410,18 +488,25 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public async Task CheckForUpdatesOnStartupAsync()
     {
-        var result = await UpdateChecker.CheckForUpdatesAsync(Settings.LastKnownVersion);
-        if (!result.Success)
+        try
         {
-            return;
-        }
+            var result = await UpdateChecker.CheckForUpdatesAsync(Settings.LastKnownVersion);
+            if (!result.Success)
+            {
+                return;
+            }
 
-        if (result.IsUpdateAvailable)
+            if (result.IsUpdateAvailable)
+            {
+                Notifications.ShowUpdateAvailableNotification(
+                    result.NewestVersion,
+                    result.UpdateUrl,
+                    Settings);
+            }
+        }
+        catch
         {
-            Notifications.ShowUpdateAvailableNotification(
-                result.NewestVersion,
-                result.UpdateUrl,
-                Settings);
+            // Ignorar errores al verificar actualizaciones en segundo plano al iniciar
         }
     }
 

@@ -52,9 +52,6 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     private Visibility progressVisibility = Visibility.Collapsed;
 
-    [ObservableProperty]
-    private Brush progressForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-
     public bool TaskbarWidgetEnabled => Settings.TaskbarWidgetEnabled;
     public bool TaskbarWidgetPadding => Settings.TaskbarWidgetPadding;
     public int TaskbarWidgetManualPadding => Settings.TaskbarWidgetManualPadding;
@@ -99,28 +96,12 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
         _playbackService = playbackService;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
 
-        UpdateAccentColors();
-
-        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
-        {
-            var viewModel = (TaskbarWindowViewModel)recipient;
-            viewModel.UpdateAccentColors();
-        });
-
         if (uiScheduler != null && _playbackSourceResolver != null && _playbackService != null)
         {
             _progressWork = uiScheduler.SchedulePeriodic(
                 TimeSpan.FromMilliseconds(250),
                 RefreshProgressFromPlaybackSource);
         }
-    }
-
-    public void UpdateAccentColors()
-    {
-        var palette = AccentColorResolver.ResolvePalette(Settings);
-        ProgressForeground = palette.IsAccentActive
-            ? palette.ReadableAccentBrush
-            : palette.NeutralSecondaryBrush;
     }
 
     #endregion
@@ -358,7 +339,6 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
             static (recipient, _) =>
             {
                 var viewModel = (TaskbarWindowViewModel)recipient;
-                viewModel.UpdateAccentColors();
                 viewModel.ThemeRefreshRequested?.Invoke(viewModel, EventArgs.Empty);
             });
     }
@@ -392,12 +372,6 @@ public sealed partial class TaskbarWindowViewModel : ObservableObject, IDisposab
             if (e.PropertyName == nameof(UserSettings.TaskbarWidgetSelectedMonitor))
             {
                 OnPropertyChanged(nameof(SelectedMonitorDeviceId));
-            }
-            if (e.PropertyName is nameof(UserSettings.UseAlbumArtAsAccentColor) or
-                nameof(UserSettings.UseCustomAccentColor) or
-                nameof(UserSettings.CustomAccentColorHex))
-            {
-                UpdateAccentColors();
             }
         }
     }

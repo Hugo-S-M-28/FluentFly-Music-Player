@@ -79,7 +79,7 @@ public sealed class NextUpWindowViewModelTests
     }
 
     [Fact]
-    public void Configure_AppliesReadableAccentToAllPresentationBrushes()
+    public void Configure_AppliesPresentationStateCorrectly()
     {
         var viewModel = new NextUpWindowViewModel(
             new FakeSettingsService(),
@@ -95,8 +95,9 @@ public sealed class NextUpWindowViewModelTests
         viewModel.Configure(presentation);
 
         Assert.Equal("Now playing:", viewModel.HeaderText);
-        Assert.Same(viewModel.IconForeground, viewModel.HeaderForeground);
-        Assert.Same(viewModel.IconForeground, viewModel.PlaceholderForeground);
+        Assert.Equal("Title", viewModel.Title);
+        Assert.Equal("Artist", viewModel.Artist);
+        Assert.Equal(NextUpDisplayMode.NowPlaying, viewModel.DisplayMode);
     }
 }
 

@@ -3,202 +3,182 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
-    <!-- Fallback accent color (overwritten dynamically at runtime by ThemeAndAccentHelper) -->
-    <Color x:Key="SystemAccentColor">#FF0078D4</Color>
+    <!-- Pinceles de color sólido para el tocadiscos    -->
+    <SolidColorBrush x:Key="PlayerTurntableBaseBrush" Color="#121212" />
+    <SolidColorBrush x:Key="PlayerTurntableGrooveBrush" Color="#2D2D2D" />
+    <SolidColorBrush x:Key="PlayerTurntableHubBrush" Color="#6E6E6E" />
+    <SolidColorBrush x:Key="PlayerTurntableCoreBrush" Color="#252525" />
+    <SolidColorBrush x:Key="PlayerTurntableTonearmBrush" Color="#E0E0E0" />
+    <SolidColorBrush x:Key="PlayerTurntableNeedleBrush" Color="#5A5A5A" />
+    <SolidColorBrush x:Key="PlayerTurntableOverlayBrush" Color="#19000000" />
 
-    <SolidColorBrush x:Key="PlayerTurntableBaseBrush"
-            Color="#121212"/>
-    <SolidColorBrush x:Key="PlayerTurntableGrooveBrush"
-            Color="#2D2D2D"/>
-    <SolidColorBrush x:Key="PlayerTurntableHubBrush"
-            Color="#6E6E6E"/>
-    <SolidColorBrush x:Key="PlayerTurntableCoreBrush"
-            Color="#252525"/>
-    <SolidColorBrush x:Key="PlayerTurntableTonearmBrush"
-            Color="#E0E0E0"/>
-    <SolidColorBrush x:Key="PlayerTurntableNeedleBrush"
-            Color="#5A5A5A"/>
-    <SolidColorBrush x:Key="PlayerTurntableOverlayBrush"
-            Color="#19000000"/>
-
-    <!-- Vinyl Specular Anisotropic Sheen Gradient -->
-    <LinearGradientBrush x:Key="PlayerTurntableSheenBrush"
-                         StartPoint="0,0"
-                         EndPoint="1,1"
-                         Opacity="0.18">
-        <GradientStop Color="#00FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#55FFFFFF" Offset="0.25"/>
-        <GradientStop Color="#00FFFFFF" Offset="0.5"/>
-        <GradientStop Color="#55FFFFFF" Offset="0.75"/>
-        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+    <!-- Pinceles de degradado para brillos anisótropos -->
+    <LinearGradientBrush
+        x:Key="PlayerTurntableSheenBrush"
+        StartPoint="0,0"
+        EndPoint="1,1"
+        Opacity="0.18">
+        <GradientStop Color="#00FFFFFF" Offset="0.0" />
+        <GradientStop Color="#55FFFFFF" Offset="0.25" />
+        <GradientStop Color="#00FFFFFF" Offset="0.5" />
+        <GradientStop Color="#55FFFFFF" Offset="0.75" />
+        <GradientStop Color="#00FFFFFF" Offset="1.0" />
     </LinearGradientBrush>
 
-    <LinearGradientBrush x:Key="PlayerTurntableCrossSheenBrush"
-                         StartPoint="0,1"
-                         EndPoint="1,0"
-                         Opacity="0.12">
-        <GradientStop Color="#00FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#44FFFFFF" Offset="0.25"/>
-        <GradientStop Color="#00FFFFFF" Offset="0.5"/>
-        <GradientStop Color="#44FFFFFF" Offset="0.75"/>
-        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+    <LinearGradientBrush
+        x:Key="PlayerTurntableCrossSheenBrush"
+        StartPoint="0,1"
+        EndPoint="1,0"
+        Opacity="0.12">
+        <GradientStop Color="#00FFFFFF" Offset="0.0" />
+        <GradientStop Color="#44FFFFFF" Offset="0.25" />
+        <GradientStop Color="#00FFFFFF" Offset="0.5" />
+        <GradientStop Color="#44FFFFFF" Offset="0.75" />
+        <GradientStop Color="#00FFFFFF" Offset="1.0" />
     </LinearGradientBrush>
 
-    <DropShadowEffect x:Key="PlayerTurntableArmShadowEffect"
-                      x:Shared="False"
-                      BlurRadius="8"
-                      ShadowDepth="4"
-                      Direction="290"
-                      Opacity="0.55"
-                      Color="Black"/>
+    <!-- Efectos de sombra para el brazo del tocadiscos -->
+    <DropShadowEffect
+        x:Key="PlayerTurntableArmShadowEffect"
+        x:Shared="False"
+        BlurRadius="8"
+        ShadowDepth="4"
+        Direction="290"
+        Opacity="0.55"
+        Color="Black" />
 
+    <!-- Efectos de resplandor para la portada          -->
     <!--
-        Shared square-cover glow. x:Shared=False gives every surface its own
-        effect instance while keeping Home and External visually identical.
+        Los efectos con x:Shared=False garantizan que cada superficie
+        obtenga su propia instancia, manteniendo la coherencia visual
+        entre el reproductor interno y el control de medios externos.
     -->
-    <DropShadowEffect x:Key="CoverArtGlowAmbientEffect"
-                      x:Shared="False"
-                      BlurRadius="36"
-                      ShadowDepth="0"
-                      Opacity="0.9"
-                      Color="{DynamicResource SystemAccentColor}"/>
-    <DropShadowEffect x:Key="CoverArtGlowCoreEffect"
-                      x:Shared="False"
-                      BlurRadius="12"
-                      ShadowDepth="0"
-                      Opacity="1"
-                      Color="{DynamicResource SystemAccentColor}"/>
-    <DropShadowEffect x:Key="FlyoutCoverArtGlowAmbientEffect"
-                      x:Shared="False"
-                      BlurRadius="22"
-                      ShadowDepth="0"
-                      Opacity="0.8"
-                      Color="{DynamicResource SystemAccentColor}"/>
-    <DropShadowEffect x:Key="FlyoutCoverArtGlowCoreEffect"
-                      x:Shared="False"
-                      BlurRadius="8"
-                      ShadowDepth="0"
-                      Opacity="0.95"
-                      Color="{DynamicResource SystemAccentColor}"/>
-    <DropShadowEffect x:Key="TaskbarCoverArtGlowAmbientEffect"
-                      x:Shared="False"
-                      BlurRadius="18"
-                      ShadowDepth="0"
-                      Opacity="0.65"
-                      Color="{DynamicResource SystemAccentColor}"/>
-    <DropShadowEffect x:Key="TaskbarCoverArtGlowCoreEffect"
-                      x:Shared="False"
-                      BlurRadius="6"
-                      ShadowDepth="0"
-                      Opacity="0.85"
-                      Color="{DynamicResource SystemAccentColor}"/>
+    <DropShadowEffect
+        x:Key="CoverArtGlowAmbientEffect"
+        x:Shared="False"
+        BlurRadius="36"
+        ShadowDepth="0"
+        Opacity="0.9"
+        Color="{DynamicResource SystemAccentColor}" />
+    <DropShadowEffect
+        x:Key="CoverArtGlowCoreEffect"
+        x:Shared="False"
+        BlurRadius="12"
+        ShadowDepth="0"
+        Opacity="1"
+        Color="{DynamicResource SystemAccentColor}" />
+    <DropShadowEffect
+        x:Key="FlyoutCoverArtGlowAmbientEffect"
+        x:Shared="False"
+        BlurRadius="22"
+        ShadowDepth="0"
+        Opacity="0.8"
+        Color="{DynamicResource SystemAccentColor}" />
+    <DropShadowEffect
+        x:Key="FlyoutCoverArtGlowCoreEffect"
+        x:Shared="False"
+        BlurRadius="8"
+        ShadowDepth="0"
+        Opacity="0.95"
+        Color="{DynamicResource SystemAccentColor}" />
+    <DropShadowEffect
+        x:Key="TaskbarCoverArtGlowAmbientEffect"
+        x:Shared="False"
+        BlurRadius="18"
+        ShadowDepth="0"
+        Opacity="0.65"
+        Color="{DynamicResource SystemAccentColor}" />
+    <DropShadowEffect
+        x:Key="TaskbarCoverArtGlowCoreEffect"
+        x:Shared="False"
+        BlurRadius="6"
+        ShadowDepth="0"
+        Opacity="0.85"
+        Color="{DynamicResource SystemAccentColor}" />
 
-    <Style x:Key="IconButtonStyle"
-           TargetType="ui:Button"
-           BasedOn="{StaticResource {x:Type ui:Button}}">
-        <Setter Property="Padding"
-                Value="0"/>
-        <Setter Property="Background"
-                Value="Transparent"/>
-        <Setter Property="BorderThickness"
-                Value="1"/>
-        <Setter Property="BorderBrush"
-                Value="Transparent"/>
-        <Setter Property="Width"
-                Value="42"/>
-        <Setter Property="Height"
-                Value="42"/>
-        <Setter Property="CornerRadius"
-                Value="8"/>
-        <Setter Property="Appearance"
-                Value="Transparent"/>
+    <!-- Estilos de botones generales -->
+    <!-- Botón de icono transparente -->
+    <Style
+        x:Key="IconButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Appearance" Value="Transparent" />
     </Style>
 
-    <Style x:Key="PlayButtonStyle"
-           TargetType="ui:Button"
-           BasedOn="{StaticResource {x:Type ui:Button}}">
-        <Setter Property="Width"
-                Value="56"/>
-        <Setter Property="Height"
-                Value="56"/>
-        <Setter Property="Padding"
-                Value="0"/>
-        <Setter Property="Appearance"
-                Value="Primary"/>
-        <Setter Property="Background"
-                Value="{DynamicResource AccentFillColorDefaultBrush}"/>
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
-        <Setter Property="BorderThickness"
-                Value="0"/>
-        <Setter Property="CornerRadius"
-                Value="28"/>
+    <!-- Botón de reproducción principal con efecto hover -->
+    <Style
+        x:Key="PlayButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Width" Value="56" />
+        <Setter Property="Height" Value="56" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Appearance" Value="Primary" />
+        <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="28" />
         <Style.Triggers>
-            <Trigger Property="IsMouseOver"
-                    Value="True">
+            <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="RenderTransform">
                     <Setter.Value>
-                        <ScaleTransform ScaleX="1.05"
-                                        ScaleY="1.05"
-                                        CenterX="28"
-                                        CenterY="28"/>
+                        <ScaleTransform
+                            ScaleX="1.05"
+                            ScaleY="1.05"
+                            CenterX="28"
+                            CenterY="28" />
                     </Setter.Value>
                 </Setter>
             </Trigger>
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="LyricsIconButtonStyle"
-           TargetType="Button">
-        <Setter Property="Width"
-                Value="36"/>
-        <Setter Property="Height"
-                Value="36"/>
-        <Setter Property="Padding"
-                Value="0"/>
-        <Setter Property="Background"
-                Value="Transparent"/>
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource ControlStrokeColorDefaultBrush}"/>
-        <Setter Property="BorderThickness"
-                Value="1"/>
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+    <!-- Botón de icono para el panel de letras -->
+    <Style
+        x:Key="LyricsIconButtonStyle"
+        TargetType="Button">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="border"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="8"
-                            SnapsToDevicePixels="true">
-                        <ContentPresenter x:Name="contentPresenter"
-                                          Focusable="False"
-                                          HorizontalAlignment="Center"
-                                          Margin="{TemplateBinding Padding}"
-                                          RecognizesAccessKey="True"
-                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                          VerticalAlignment="Center"/>
+                    <Border
+                        x:Name="border"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="8"
+                        SnapsToDevicePixels="true">
+                        <ContentPresenter
+                            x:Name="contentPresenter"
+                            Focusable="False"
+                            HorizontalAlignment="Center"
+                            Margin="{TemplateBinding Padding}"
+                            RecognizesAccessKey="True"
+                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+                            VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver"
-                                Value="true">
-                            <Setter TargetName="border"
-                                    Property="Background"
-                                    Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                        <Trigger Property="IsMouseOver" Value="true">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                         </Trigger>
-                        <Trigger Property="IsPressed"
-                                Value="true">
-                            <Setter TargetName="border"
-                                    Property="Background"
-                                    Value="{DynamicResource ControlFillColorTertiaryBrush}"/>
+                        <Trigger Property="IsPressed" Value="true">
+                            <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
                         </Trigger>
-                        <Trigger Property="IsEnabled"
-                                Value="false">
-                            <Setter TargetName="border"
-                                    Property="Opacity"
-                                    Value="0.56"/>
+                        <Trigger Property="IsEnabled" Value="false">
+                            <Setter TargetName="border" Property="Opacity" Value="0.56" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -206,66 +186,82 @@
         </Setter>
     </Style>
 
-    <Style x:Key="PlayerFlyoutTransportButtonStyle"
-           TargetType="ui:Button"
-           BasedOn="{StaticResource {x:Type ui:Button}}">
-        <Setter Property="Height"
-                Value="32"/>
-        <Setter Property="Width"
-                Value="32"/>
-        <Setter Property="VerticalAlignment"
-                Value="Center"/>
-        <Setter Property="Appearance"
-                Value="Transparent"/>
-        <Setter Property="Foreground"
-                Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-        <Setter Property="Background"
-                Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
-        <Setter Property="BorderBrush"
-                Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
-        <Setter Property="BorderThickness"
-                Value="1"/>
-        <Setter Property="CornerRadius"
-                Value="6"/>
-        <Setter Property="Padding"
-                Value="0"/>
-        <Setter Property="Cursor"
-                Value="Hand"/>
-        <Setter Property="Focusable"
-                Value="False"/>
+    <!-- Estilos de botones para el flyout del reproductor -->
+    <!-- Botón de transporte base para el flyout -->
+    <Style
+        x:Key="PlayerFlyoutTransportButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Appearance" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
         <Style.Triggers>
-            <Trigger Property="IsMouseOver"
-                    Value="True">
-                <Setter Property="Background"
-                        Value="{DynamicResource ControlFillColorTertiaryBrush}"/>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
             </Trigger>
-            <Trigger Property="IsEnabled"
-                    Value="False">
-                <Setter Property="Opacity"
-                        Value="0.5"/>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.5" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="PlayerFlyoutPrimaryButtonStyle"
-           TargetType="ui:Button"
-           BasedOn="{StaticResource PlayerFlyoutTransportButtonStyle}">
-        <Setter Property="Height"
-                Value="36"/>
-        <Setter Property="Width"
-                Value="36"/>
-        <Setter Property="Appearance"
-                Value="Primary"/>
-        <Setter Property="BorderThickness"
-                Value="0"/>
+    <!-- Botón principal del flyout (reproducción/pausa) -->
+    <Style
+        x:Key="PlayerFlyoutPrimaryButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource PlayerFlyoutTransportButtonStyle}">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Appearance" Value="Primary" />
+        <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
 
-    <Style x:Key="PlayerFlyoutCloseButtonStyle"
-           TargetType="ui:Button"
-           BasedOn="{StaticResource PlayerFlyoutTransportButtonStyle}">
-        <Setter Property="Width"
-                Value="28"/>
-        <Setter Property="Height"
-                Value="28"/>
+    <!-- Botón de cierre del flyout -->
+    <Style
+        x:Key="PlayerFlyoutCloseButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource PlayerFlyoutTransportButtonStyle}">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
     </Style>
+
+    <!-- Botón de repetición con estado activo resaltado -->
+    <Style
+        x:Key="PlayerFlyoutRepeatButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource PlayerFlyoutTransportButtonStyle}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding NowPlaying.IsRepeatActive}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Botón de reproducción aleatoria con estado activo resaltado -->
+    <Style
+        x:Key="PlayerFlyoutShuffleButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource PlayerFlyoutTransportButtonStyle}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding NowPlaying.IsShuffleEnabled}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                <Setter Property="Background" Value="{DynamicResource AccentFillColorTertiaryBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
 </ResourceDictionary>

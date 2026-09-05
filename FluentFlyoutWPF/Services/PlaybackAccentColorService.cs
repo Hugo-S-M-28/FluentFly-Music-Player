@@ -1,6 +1,3 @@
-// Copyright © 2024-2026 The FluentFlyout Authors
-// SPDX-License-Identifier: GPL-3.0-or-later
-
 using System;
 using System.Buffers;
 using System.IO;
@@ -20,11 +17,29 @@ namespace FluentFlyoutWPF.Services;
 
 #region Result Types & Models
 
+/// <summary>
+/// Resultado del procesamiento del color de acento de la carátula.
+/// </summary>
 public sealed class PlaybackAccentColorResult
 {
+    /// <summary>
+    /// Pincel con el color de acento extraído (puede ser null).
+    /// </summary>
     public SolidColorBrush? AccentBrush { get; }
+
+    /// <summary>
+    /// Indica si el color proviene de una carátula confiable (no plana ni inválida).
+    /// </summary>
     public bool HasReliableAlbumArtAccent { get; }
+
+    /// <summary>
+    /// Clave única que identifica la solicitud.
+    /// </summary>
     public string AccentKey { get; }
+
+    /// <summary>
+    /// Indica si el resultado corresponde a la solicitud actualmente activa.
+    /// </summary>
     public bool IsCurrent { get; }
 
     public PlaybackAccentColorResult(SolidColorBrush? accentBrush, bool hasReliableAlbumArtAccent, string accentKey, bool isCurrent)
@@ -49,6 +64,9 @@ public sealed class PlaybackAccentColorService
     private readonly IMediaArtworkAnalysisService _analysisService;
     private string _currentRequestKey = string.Empty;
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, PlaybackAccentColorResult> _resultCache = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Task<PlaybackAccentColorResult>> _inFlightTasks = new();
+
     public PlaybackAccentColorService(
         IMessenger messenger,
         IMediaArtworkService artworkService,
@@ -63,6 +81,10 @@ public sealed class PlaybackAccentColorService
 
     #region Accent Color Processing Pipeline
 
+    /// <summary>
+    /// Procesa de forma asíncrona el color de acento para la reproducción actual.
+    /// </summary>
+    /// <returns>Resultado con el pincel de acento y metadatos de confiabilidad.</returns>
     public async Task<PlaybackAccentColorResult> ProcessPlaybackAccentColorAsync(
         PlaybackSourceKind sourceKind,
         string sessionId,
@@ -71,18 +93,23 @@ public sealed class PlaybackAccentColorService
         IRandomAccessStreamReference? thumbnailRef,
         BitmapImage? internalCover)
     {
-        // Compute stable thumbnail hash
+        BitmapSource? imageToProcess = null;
         int thumbnailHash = 0;
+
+        // ── Obtener imagen y hash según la fuente ──
         if (sourceKind == PlaybackSourceKind.Internal)
         {
+            imageToProcess = internalCover;
             thumbnailHash = _analysisService.GetContentHash(internalCover);
         }
         else if (sourceKind == PlaybackSourceKind.External && thumbnailRef != null)
         {
-            thumbnailHash = (await _artworkService.LoadThumbnailAsync(
+            var artResult = await _artworkService.LoadThumbnailAsync(
                 thumbnailRef,
                 MediaArtworkSize.AlbumCard,
-                CancellationToken.None).ConfigureAwait(false)).ContentHash;
+                CancellationToken.None).ConfigureAwait(false);
+            thumbnailHash = artResult.ContentHash;
+            imageToProcess = artResult.Image;
         }
 
         string requestKey = $"{sourceKind}_{sessionId}_{title}_{artist}_{thumbnailHash}";
@@ -92,34 +119,53 @@ public sealed class PlaybackAccentColorService
             _currentRequestKey = requestKey;
         }
 
-        Logger.Info($"Starting accent color processing for: {requestKey}");
+        // ── Verificar caché de resultados ──
+        if (_resultCache.TryGetValue(requestKey, out var cachedResult))
+        {
+            AccentColorState.SetAlbumArtAccent(
+                cachedResult.AccentBrush,
+                cachedResult.HasReliableAlbumArtAccent && cachedResult.AccentBrush is not null);
+            return cachedResult;
+        }
 
-        BitmapSource? imageToProcess = null;
-        bool isReliable = false;
+        // ── Obtener o crear tarea en vuelo ──
+        Task<PlaybackAccentColorResult>? processingTask;
+        lock (_stateLock)
+        {
+            if (!_inFlightTasks.TryGetValue(requestKey, out processingTask))
+            {
+                processingTask = ProcessPlaybackAccentColorInternalAsync(
+                    sourceKind,
+                    requestKey,
+                    thumbnailHash,
+                    imageToProcess);
+                _inFlightTasks[requestKey] = processingTask;
+            }
+        }
 
         try
         {
-            if (sourceKind == PlaybackSourceKind.Internal)
-            {
-                imageToProcess = internalCover;
-                isReliable = imageToProcess != null && _analysisService.IsReliable(imageToProcess);
-            }
-            else // External
-            {
-                if (thumbnailRef != null)
-                {
-                    var thumbImage = (await _artworkService.LoadThumbnailAsync(
-                        thumbnailRef,
-                        MediaArtworkSize.AlbumCard,
-                        CancellationToken.None).ConfigureAwait(false)).Image;
-                    if (thumbImage != null)
-                    {
-                        imageToProcess = thumbImage;
-                        isReliable = _analysisService.IsReliable(thumbImage);
-                    }
-                }
-            }
+            return await processingTask.ConfigureAwait(false);
+        }
+        finally
+        {
+            _inFlightTasks.TryRemove(requestKey, out _);
+        }
+    }
 
+    private async Task<PlaybackAccentColorResult> ProcessPlaybackAccentColorInternalAsync(
+        PlaybackSourceKind sourceKind,
+        string requestKey,
+        int thumbnailHash,
+        BitmapSource? imageToProcess)
+    {
+        Logger.Info($"Starting accent color processing for: {requestKey}");
+
+        bool isReliable = imageToProcess != null && _analysisService.IsReliable(imageToProcess);
+
+        // ── Verificación adicional de planitud (evita colores planos) ──
+        try
+        {
             if (imageToProcess != null && isReliable)
             {
                 if (!imageToProcess.IsFrozen && imageToProcess.CanFreeze)
@@ -177,6 +223,7 @@ public sealed class PlaybackAccentColorService
             isReliable = false;
         }
 
+        // ── Extracción del color dominante ──
         SolidColorBrush? accentBrush = null;
 
         if (isReliable && imageToProcess != null)
@@ -198,7 +245,7 @@ public sealed class PlaybackAccentColorService
             }
         }
 
-        // Verify request is still active/current
+        // ── Verificar que la solicitud sigue siendo actual ──
         bool isCurrent = false;
         lock (_stateLock)
         {
@@ -218,13 +265,24 @@ public sealed class PlaybackAccentColorService
             accentBrush,
             isReliable && accentBrush is not null);
 
-        // Keep controls that rely on the shared accent resources (rather than a
-        // page-local binding) synchronized with the current playback artwork.
+        // Mantener sincronizados los controles que dependen de los recursos de acento compartidos.
         _messenger.Send(new UpdateAccentColorMessage());
 
-        return new PlaybackAccentColorResult(accentBrush, isReliable && accentBrush != null, requestKey, true);
+        var result = new PlaybackAccentColorResult(accentBrush, isReliable && accentBrush != null, requestKey, true);
+
+        // Mantener el caché en un tamaño razonable.
+        if (_resultCache.Count > 64)
+        {
+            _resultCache.Clear();
+        }
+        _resultCache[requestKey] = result;
+
+        return result;
     }
 
+    /// <summary>
+    /// Limpia el color de acento actual y notifica a los suscriptores.
+    /// </summary>
     public void ClearAccentColor()
     {
         lock (_stateLock)
@@ -232,6 +290,7 @@ public sealed class PlaybackAccentColorService
             _currentRequestKey = string.Empty;
         }
 
+        _resultCache.Clear();
         AccentColorState.Clear();
         _messenger.Send(new UpdateAccentColorMessage());
     }
@@ -241,6 +300,9 @@ public sealed class PlaybackAccentColorService
 
 #region Static Album Art Accent State Storage
 
+/// <summary>
+/// Almacenamiento estático y thread-safe para el pincel de acento de la carátula.
+/// </summary>
 public static class AccentColorState
 {
     private static readonly object SyncRoot = new();
@@ -297,4 +359,3 @@ public static class AccentColorState
 }
 
 #endregion
-

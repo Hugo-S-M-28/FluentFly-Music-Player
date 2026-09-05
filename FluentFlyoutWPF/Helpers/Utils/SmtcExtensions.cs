@@ -8,41 +8,35 @@ using Windows.Media;
 namespace FluentFlyoutWPF.Helpers.Utils;
 
 /// <summary>
-/// Provides resilient extensions and helpers for Windows SMTC (System Media Transport Controls)
-/// WinRT COM interfaces, protecting the application from transient COMExceptions (such as 0x80070015 ERROR_NOT_READY,
-/// RPC disconnection, or session termination).
+/// Proporciona extensiones resistentes para las interfaces COM de SMTC
+/// (System Media Transport Controls), protegiendo la aplicación de
+/// COMExceptions transitorias (ERROR_NOT_READY, RPC desconectado, etc.).
 /// </summary>
 public static class SmtcExtensions
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
-    #region Transient COM Exception Recognition
+    #region Reconocimiento de excepciones COM transitorias
 
     /// <summary>
-    /// Determines whether an exception represents a known transient Windows media session COM error.
+    /// Determina si una excepción representa un error COM transitorio conocido.
     /// </summary>
     public static bool IsTransientMediaSessionException(Exception? exception)
     {
         if (exception is null)
-        {
             return false;
-        }
 
         if (exception is COMException comException)
-        {
             return IsTransientHResult(comException.HResult);
-        }
 
         if (exception is AggregateException aggregateException)
-        {
             return aggregateException.InnerExceptions.Any(IsTransientMediaSessionException);
-        }
 
         return exception.InnerException is not null && IsTransientMediaSessionException(exception.InnerException);
     }
 
     /// <summary>
-    /// Checks if an HResult code corresponds to a transient/unavailable SMTC state.
+    /// Comprueba si un código HResult corresponde a un estado transitorio/no disponible.
     /// </summary>
     public static bool IsTransientHResult(int hresult) =>
         hresult is
@@ -55,256 +49,341 @@ public static class SmtcExtensions
 
     #endregion
 
-    #region Safe SMTC Property Accessors
+    #region Canalización segura de invocación y marshaling SMTC
 
     /// <summary>
-    /// Safely retrieves media properties from the control session without propagating COMExceptions.
+    /// Invoca una acción asíncrona sobre la sesión, manejando el marshaling entre hilos
+    /// y capturando excepciones COM transitorias.
     /// </summary>
-    public static async Task<GlobalSystemMediaTransportControlsSessionMediaProperties?> SafeTryGetMediaPropertiesAsync(
-        this GlobalSystemMediaTransportControlsSession? session)
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
+    private static async Task<T?> InvokeSessionAsync<T>(
+        GlobalSystemMediaTransportControlsSession session,
+        Func<GlobalSystemMediaTransportControlsSession, Task<T>> action,
+        T? fallback = default)
     {
-        if (session is null)
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
         {
-            return null;
+            // Estamos en un hilo diferente al de la UI, marshalear a la UI.
+            try
+            {
+                return await dispatcher.InvokeAsync(async () =>
+                    await ExecuteWithComHandlingAsync(() => action(session), fallback).ConfigureAwait(false)
+                ).Task.Unwrap().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (IsTransientMediaSessionException(ex))
+            {
+                return fallback;
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex, "Error invocando acción SMTC a través del dispatcher.");
+                return fallback;
+            }
         }
 
+        // Ya estamos en el hilo de la UI o no hay dispatcher.
+        return await ExecuteWithComHandlingAsync(() => action(session), fallback).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Invoca una acción síncrona sobre la sesión, manejando el marshaling entre hilos
+    /// y capturando excepciones COM transitorias.
+    /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
+    private static T? InvokeSessionSync<T>(
+        GlobalSystemMediaTransportControlsSession session,
+        Func<GlobalSystemMediaTransportControlsSession, T?> action,
+        T? fallback = default)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            try
+            {
+                return dispatcher.Invoke(() => ExecuteWithComHandlingSync(() => action(session), fallback));
+            }
+            catch (Exception ex) when (IsTransientMediaSessionException(ex))
+            {
+                return fallback;
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex, "Error invocando acción SMTC síncrona a través del dispatcher.");
+                return fallback;
+            }
+        }
+
+        return ExecuteWithComHandlingSync(() => action(session), fallback);
+    }
+
+    /// <summary>
+    /// Núcleo asíncrono de manejo de excepciones COM. Reintenta en ThreadPool si hay
+    /// RPC_E_WRONG_THREAD y captura todas las excepciones transitorias.
+    /// </summary>
+    private static async Task<T?> ExecuteWithComHandlingAsync<T>(Func<Task<T>> action, T? fallback)
+    {
         try
         {
-            return await session.TryGetMediaPropertiesAsync().AsTask().ConfigureAwait(false);
+            return await action().ConfigureAwait(false);
+        }
+        catch (COMException ex) when ((uint)ex.HResult == 0x8001010E) // RPC_E_WRONG_THREAD
+        {
+            // Reintentar en un hilo del ThreadPool.
+            try
+            {
+                return await Task.Run(async () => await action().ConfigureAwait(false)).ConfigureAwait(false);
+            }
+            catch (Exception ex2) when (IsTransientMediaSessionException(ex2))
+            {
+                Logger.Debug(ex2, "Error COM transitorio durante reintento en segundo plano.");
+                return fallback;
+            }
+            catch (Exception ex2)
+            {
+                Logger.Debug(ex2, "Fallo durante reintento en segundo plano.");
+                return fallback;
+            }
         }
         catch (OperationCanceledException)
         {
-            return null;
+            return fallback;
         }
         catch (Exception ex) when (IsTransientMediaSessionException(ex))
         {
-            Logger.Debug(ex, "Transient COM error (0x{HResult:X8}) while reading media properties.",
-                (ex as COMException)?.HResult ?? 0);
-            return null;
+            Logger.Debug(ex, "Error COM transitorio (0x{HResult:X8}) en acción SMTC.", (ex as COMException)?.HResult ?? 0);
+            return fallback;
         }
         catch (Exception ex)
         {
-            Logger.Debug(ex, "Failed to read media properties for SMTC session.");
-            return null;
+            Logger.Debug(ex, "Fallo ejecutando acción SMTC.");
+            return fallback;
         }
     }
 
     /// <summary>
-    /// Safely retrieves playback information without propagating COMExceptions.
+    /// Núcleo síncrono de manejo de excepciones COM. Reintenta en el dispatcher de la UI
+    /// si es posible y si ocurre RPC_E_WRONG_THREAD.
     /// </summary>
-    public static GlobalSystemMediaTransportControlsSessionPlaybackInfo? SafeGetPlaybackInfo(
-        this GlobalSystemMediaTransportControlsSession? session)
+    private static T? ExecuteWithComHandlingSync<T>(Func<T?> action, T? fallback)
     {
-        if (session is null)
-        {
-            return null;
-        }
-
         try
         {
-            return session.GetPlaybackInfo();
+            return action();
+        }
+        catch (COMException ex) when ((uint)ex.HResult == 0x8001010E) // RPC_E_WRONG_THREAD
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher is not null && !dispatcher.CheckAccess())
+            {
+                // Intentar nuevamente en el hilo de la UI.
+                try
+                {
+                    return dispatcher.Invoke(() => action());
+                }
+                catch (Exception ex2) when (IsTransientMediaSessionException(ex2))
+                {
+                    Logger.Debug(ex2, "Error COM transitorio durante reintento en UI.");
+                    return fallback;
+                }
+                catch (Exception ex2)
+                {
+                    Logger.Debug(ex2, "Fallo durante reintento en UI.");
+                    return fallback;
+                }
+            }
+            // No hay dispatcher o ya estamos en UI, no se puede reintentar de forma segura.
+            return fallback;
         }
         catch (Exception ex) when (IsTransientMediaSessionException(ex))
         {
-            Logger.Debug(ex, "Transient COM error (0x{HResult:X8}) while reading playback info.",
-                (ex as COMException)?.HResult ?? 0);
-            return null;
+            Logger.Debug(ex, "Error COM transitorio (0x{HResult:X8}) en acción SMTC síncrona.", (ex as COMException)?.HResult ?? 0);
+            return fallback;
         }
         catch (Exception ex)
         {
-            Logger.Debug(ex, "Failed to read playback info for SMTC session.");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Safely retrieves timeline properties without propagating COMExceptions.
-    /// </summary>
-    public static GlobalSystemMediaTransportControlsSessionTimelineProperties? SafeGetTimelineProperties(
-        this GlobalSystemMediaTransportControlsSession? session)
-    {
-        if (session is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return session.GetTimelineProperties();
-        }
-        catch (Exception ex) when (IsTransientMediaSessionException(ex))
-        {
-            Logger.Debug(ex, "Transient COM error (0x{HResult:X8}) while reading timeline properties.",
-                (ex as COMException)?.HResult ?? 0);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "Failed to read timeline properties for SMTC session.");
-            return null;
+            Logger.Debug(ex, "Fallo ejecutando acción SMTC síncrona.");
+            return fallback;
         }
     }
 
     #endregion
 
-    #region Safe Playback Control Commands
+    #region Accesores seguros de propiedades SMTC
 
     /// <summary>
-    /// Safely requests play on the session.
+    /// Obtiene de forma segura las propiedades multimedia de la sesión.
+    /// Maneja automáticamente RPC_E_WRONG_THREAD mediante marshaling entre STA y ThreadPool.
     /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
+    public static async Task<GlobalSystemMediaTransportControlsSessionMediaProperties?> SafeTryGetMediaPropertiesAsync(
+        this GlobalSystemMediaTransportControlsSession? session)
+    {
+        if (session is null)
+            return null;
+
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TryGetMediaPropertiesAsync().AsTask().ConfigureAwait(false),
+            null).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Obtiene de forma segura la información de reproducción.
+    /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
+    public static GlobalSystemMediaTransportControlsSessionPlaybackInfo? SafeGetPlaybackInfo(
+        this GlobalSystemMediaTransportControlsSession? session)
+    {
+        if (session is null)
+            return null;
+
+        return InvokeSessionSync(session, s => s.GetPlaybackInfo());
+    }
+
+    /// <summary>
+    /// Obtiene de forma segura las propiedades de la línea de tiempo.
+    /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
+    public static GlobalSystemMediaTransportControlsSessionTimelineProperties? SafeGetTimelineProperties(
+        this GlobalSystemMediaTransportControlsSession? session)
+    {
+        if (session is null)
+            return null;
+
+        return InvokeSessionSync(session, s => s.GetTimelineProperties());
+    }
+
+    #endregion
+
+    #region Comandos seguros de control de reproducción
+
+    /// <summary>
+    /// Solicita de forma segura reproducir en la sesión.
+    /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
     public static async Task<bool> SafeTryPlayAsync(
         this GlobalSystemMediaTransportControlsSession? session)
     {
         if (session is null)
-        {
             return false;
-        }
 
-        try
-        {
-            return await session.TryPlayAsync().AsTask().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "SafeTryPlayAsync failed for external session.");
-            return false;
-        }
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TryPlayAsync().AsTask().ConfigureAwait(false),
+            false).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Safely requests pause on the session.
+    /// Solicita de forma segura pausar en la sesión.
     /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
     public static async Task<bool> SafeTryPauseAsync(
         this GlobalSystemMediaTransportControlsSession? session)
     {
         if (session is null)
-        {
             return false;
-        }
 
-        try
-        {
-            return await session.TryPauseAsync().AsTask().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "SafeTryPauseAsync failed for external session.");
-            return false;
-        }
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TryPauseAsync().AsTask().ConfigureAwait(false),
+            false).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Safely requests skipping to the next track on the session.
+    /// Solicita de forma segura saltar a la siguiente pista.
     /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
     public static async Task<bool> SafeTrySkipNextAsync(
         this GlobalSystemMediaTransportControlsSession? session)
     {
         if (session is null)
-        {
             return false;
-        }
 
-        try
-        {
-            return await session.TrySkipNextAsync().AsTask().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "SafeTrySkipNextAsync failed for external session.");
-            return false;
-        }
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TrySkipNextAsync().AsTask().ConfigureAwait(false),
+            false).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Safely requests skipping to the previous track on the session.
+    /// Solicita de forma segura saltar a la pista anterior.
     /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
     public static async Task<bool> SafeTrySkipPreviousAsync(
         this GlobalSystemMediaTransportControlsSession? session)
     {
         if (session is null)
-        {
             return false;
-        }
 
-        try
-        {
-            return await session.TrySkipPreviousAsync().AsTask().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "SafeTrySkipPreviousAsync failed for external session.");
-            return false;
-        }
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TrySkipPreviousAsync().AsTask().ConfigureAwait(false),
+            false).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Safely changes the playback position in ticks on the session.
+    /// Cambia de forma segura la posición de reproducción en ticks.
     /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
     public static async Task<bool> SafeTryChangePlaybackPositionAsync(
         this GlobalSystemMediaTransportControlsSession? session,
         long positionTicks)
     {
         if (session is null)
-        {
             return false;
-        }
 
-        try
-        {
-            long ticks = positionTicks > 0 ? positionTicks : 1;
-            return await session.TryChangePlaybackPositionAsync(ticks).AsTask().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "SafeTryChangePlaybackPositionAsync failed for external session.");
-            return false;
-        }
+        long ticks = positionTicks > 0 ? positionTicks : 1;
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TryChangePlaybackPositionAsync(ticks).AsTask().ConfigureAwait(false),
+            false).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Safely updates shuffle mode on the session.
+    /// Actualiza de forma segura el modo aleatorio en la sesión.
     /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
     public static async Task<bool> SafeTryChangeShuffleActiveAsync(
         this GlobalSystemMediaTransportControlsSession? session,
         bool isShuffleActive)
     {
         if (session is null)
-        {
             return false;
-        }
 
-        try
-        {
-            return await session.TryChangeShuffleActiveAsync(isShuffleActive).AsTask().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "SafeTryChangeShuffleActiveAsync failed for external session.");
-            return false;
-        }
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TryChangeShuffleActiveAsync(isShuffleActive).AsTask().ConfigureAwait(false),
+            false).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Safely updates repeat mode on the session.
+    /// Actualiza de forma segura el modo de repetición en la sesión.
     /// </summary>
+    [System.Diagnostics.DebuggerStepThrough]
+    [System.Diagnostics.DebuggerNonUserCode]
     public static async Task<bool> SafeTryChangeAutoRepeatModeAsync(
         this GlobalSystemMediaTransportControlsSession? session,
         MediaPlaybackAutoRepeatMode autoRepeatMode)
     {
         if (session is null)
-        {
             return false;
-        }
 
-        try
-        {
-            return await session.TryChangeAutoRepeatModeAsync(autoRepeatMode).AsTask().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            Logger.Debug(ex, "SafeTryChangeAutoRepeatModeAsync failed for external session.");
-            return false;
-        }
+        return await InvokeSessionAsync(
+            session,
+            async s => await s.TryChangeAutoRepeatModeAsync(autoRepeatMode).AsTask().ConfigureAwait(false),
+            false).ConfigureAwait(false);
     }
 
     #endregion

@@ -26,7 +26,7 @@
     TextOptions.TextFormattingMode="Ideal"
     FontFamily="{Binding Settings.FontFamily}"
     FlowDirection="{Binding Settings.FlowDirection, Converter={StaticResource LayoutFlowDirectionConverter}}"
-    Foreground="{Binding NotificationForeground}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     d:DataContext="{d:DesignInstance viewModels:LockWindowViewModel, IsDesignTimeCreatable=False}">
 
     <Grid Margin="14,8,14,7"

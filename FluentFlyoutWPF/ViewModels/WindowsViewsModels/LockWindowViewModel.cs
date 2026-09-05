@@ -46,9 +46,6 @@ public partial class LockWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool useAnimation;
 
-    [ObservableProperty]
-    private Brush notificationForeground = ThemeResourceHelper.GetPrimaryTextBrush();
-
     #endregion
 
     #region Constructor & Initialization
@@ -86,7 +83,6 @@ public partial class LockWindowViewModel : ObservableObject
         IndicatorWidth = state.IndicatorWidth;
         ShackleAngle = state.ShackleAngle;
         UseAnimation = Settings.LockKeysAnimated;
-        NotificationForeground = ThemeResourceHelper.GetPrimaryTextBrush();
     }
 
     #endregion

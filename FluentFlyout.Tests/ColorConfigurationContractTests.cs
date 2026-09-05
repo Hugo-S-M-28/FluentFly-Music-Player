@@ -85,10 +85,6 @@ public class ColorConfigurationContractTests
 
         foreach (string relativePath in new[]
                  {
-                     "ViewModels/PagesViewsModels/HomePageViewModel.cs",
-                     "ViewModels/NowPlayingViewModel.cs",
-                     "ViewModels/ControlsViewsModels/TaskbarWidgetControlViewModel.cs",
-                     "ViewModels/WindowsViewsModels/NextUpWindowViewModel.cs",
                      "Helpers/Utils/ThemeAndAccentHelper.cs",
                      "Services/Audio/Visualizer.cs"
                  })
@@ -105,7 +101,9 @@ public class ColorConfigurationContractTests
         foreach (string relativePath in new[]
                  {
                      "ViewModels/PagesViewsModels/HomePageViewModel.cs",
-                     "ViewModels/ControlsViewsModels/TaskbarWidgetControlViewModel.cs"
+                     "ViewModels/NowPlayingViewModel.cs",
+                     "ViewModels/ControlsViewsModels/TaskbarWidgetControlViewModel.cs",
+                     "ViewModels/WindowsViewsModels/NextUpWindowViewModel.cs"
                  })
         {
             string source = File.ReadAllText(Path.Combine(
@@ -189,8 +187,8 @@ public class ColorConfigurationContractTests
                 ["SystemFillColorCriticalBrush"],
             ["Views/Pages/TaskbarVisualizerPage.xaml"] =
                 ["SystemFillColorSuccessBrush", "SystemFillColorCriticalBrush"],
-            ["ViewModels/WindowsViewsModels/LockWindowViewModel.cs"] =
-                ["ThemeResourceHelper.GetPrimaryTextBrush"]
+            ["Views/Windows/LockWindow.xaml"] =
+                ["TextFillColorPrimaryBrush"]
         };
 
         foreach (var (relativePath, resourceNames) in expectations)

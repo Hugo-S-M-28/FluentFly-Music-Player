@@ -11,6 +11,10 @@ using static FluentFlyoutWPF.Helpers.Native.NativeMethods;
 
 namespace FluentFlyoutWPF.Services.Coordinators;
 
+/// <summary>
+/// Coordina la integración con el sistema operativo: instancia única, hooks,
+/// bandeja del sistema, barra de tareas, teclas multimedia y ciclo de vida de la aplicación.
+/// </summary>
 public sealed class SystemIntegrationCoordinator : IDisposable
 {
     #region Coordinator Dependencies, State & Initialization Lifecycle
@@ -85,6 +89,9 @@ public sealed class SystemIntegrationCoordinator : IDisposable
 
     #region Host Window Attachment & Sub-Coordinator Wiring
 
+    /// <summary>
+    /// Vincula el coordinador con la ventana principal y configura los subcoordinadores.
+    /// </summary>
     public void Attach(MainWindow window, MainWindowViewModel viewModel)
     {
         _viewModel = viewModel;
@@ -92,13 +99,11 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             window,
             _settingsService.Current,
             viewModel.NotifyAccentColorChanged,
-            viewModel.NowPlaying.UpdateForegrounds,
             _animationService,
             _systemHookService);
-        _taskbarCoordinator.AttachAccentSink(ApplyAccentColor);
         _nextUpCoordinator.AttachMediaFlyoutVisibility(() => _host?.IsVisible == true);
         _timelineCoordinator.Attach(viewModel, () => _host?.IsVisible == true);
-        _playbackSessionCoordinator.Attach(_host, viewModel, ApplyAccentColor);
+        _playbackSessionCoordinator.Attach(_host, viewModel);
         _mediaFlyoutCoordinator.Attach(
             _host,
             viewModel,
@@ -114,6 +119,9 @@ public sealed class SystemIntegrationCoordinator : IDisposable
 
     #region Flyout Display Commands & System Media Control Facade
 
+    /// <summary>
+    /// Inicializa la integración del sistema: mutex de instancia única, hooks, bandeja, etc.
+    /// </summary>
     public bool Initialize()
     {
         if (_host is null || _viewModel is null)
@@ -163,6 +171,9 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         global::Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus? status) =>
         _timelineCoordinator.SetPlaybackState(status);
 
+    /// <summary>
+    /// Ejecuta la lógica posterior a la carga de la ventana principal.
+    /// </summary>
     public async Task OnWindowLoadedAsync()
     {
         if (_host is null)
@@ -189,6 +200,9 @@ public sealed class SystemIntegrationCoordinator : IDisposable
         await RecreateTrayIconAsync();
     }
 
+    /// <summary>
+    /// Maneja el clic izquierdo en el icono de la bandeja.
+    /// </summary>
     public void HandleTrayLeftClick()
     {
         if (_settingsService.Current.NIconLeftClick == 0)
@@ -248,21 +262,11 @@ public sealed class SystemIntegrationCoordinator : IDisposable
             var coordinator = (SystemIntegrationCoordinator)recipient;
             coordinator.Dispatch(() => _ = coordinator.RecreateTrayIconAsync());
         });
-        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
-        {
-            var coordinator = (SystemIntegrationCoordinator)recipient;
-            coordinator.Dispatch(() =>
-            {
-                if (coordinator._host is not null && coordinator._viewModel is not null)
-                {
-                    coordinator.ApplyAccentColor(
-                        coordinator._viewModel.GetSavedAccentBrush(),
-                        false);
-                }
-            });
-        });
     }
 
+    /// <summary>
+    /// Inicializa el estado de la aplicación: localización, versión, notificaciones y color de acento.
+    /// </summary>
     private void InitializeApplicationState()
     {
         if (_host is null || _viewModel is null)

@@ -4,6 +4,7 @@ using FluentFlyoutWPF.Contracts;
 using FluentFlyoutWPF.Models;
 using FluentFlyoutWPF.Services;
 using FluentFlyoutWPF.ViewModels;
+using System.Windows;
 using System.Windows.Media;
 using Xunit;
 
@@ -382,5 +383,32 @@ public class AccentColorResolverTests
         {
             AccentColorState.Clear();
         }
+    }
+
+    [Fact]
+    public void ApplyPaletteResources_SetsAccentButtonTokensForWpfUiButtons()
+    {
+        var dict = new ResourceDictionary();
+        var palette = AccentColorResolver.ResolvePalette(
+            useAlbumArtAsAccentColor: false,
+            useCustomAccentColor: true,
+            customAccentColorHex: "#501064",
+            hasAlbumArt: false,
+            albumArtBrush: null,
+            isDarkTheme: true);
+
+        AccentResourceHelper.ApplyPaletteResources(dict, palette);
+
+        Assert.True(dict.Contains("AccentButtonBackground"));
+        Assert.True(dict.Contains("AccentButtonForeground"));
+        Assert.True(dict.Contains("AccentButtonBackgroundPointerOver"));
+        Assert.True(dict.Contains("AccentButtonBackgroundPressed"));
+        Assert.True(dict.Contains("AccentButtonForegroundPointerOver"));
+
+        var bg = Assert.IsType<SolidColorBrush>(dict["AccentButtonBackground"]);
+        var fg = Assert.IsType<SolidColorBrush>(dict["AccentButtonForeground"]);
+
+        Assert.Equal(palette.AccentBrush.Color, bg.Color);
+        Assert.Equal(palette.OnAccentBrush.Color, fg.Color);
     }
 }

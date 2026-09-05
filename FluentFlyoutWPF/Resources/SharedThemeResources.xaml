@@ -3,22 +3,53 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:mica="clr-namespace:MicaWPF.Styles;assembly=MicaWPF">
-    <ResourceDictionary.MergedDictionaries>
-        <ui:ThemesDictionary Theme="Light"/>
-        <ui:ControlsDictionary/>
-        <mica:ThemeDictionary Theme="Auto"
-                              DesignModeTheme="Auto"/>
-        <mica:ControlsDictionary/>
-        <ResourceDictionary Source="pack://application:,,,/FluentFlyout;component/Resources/Converters.xaml"/>
-    </ResourceDictionary.MergedDictionaries>
 
-    <!-- Default Fallback Accent Resources (Resolves design-time XDG-0001 errors) -->
+    <!-- Colores de acento del sistema -->
     <Color x:Key="SystemAccentColor">#FF0078D4</Color>
     <Color x:Key="SystemAccentColorPrimary">#FF0078D4</Color>
     <Color x:Key="SystemAccentColorSecondary">#FF2B88D8</Color>
     <Color x:Key="SystemAccentColorTertiary">#FF50E6FF</Color>
 
-    <SolidColorBrush x:Key="SystemAccentColorPrimaryBrush" Color="#FF0078D4"/>
-    <SolidColorBrush x:Key="SystemAccentColorSecondaryBrush" Color="#FF2B88D8"/>
-    <SolidColorBrush x:Key="SystemAccentColorTertiaryBrush" Color="#FF50E6FF"/>
+    <!-- Pinceles de acento del sistema -->
+    <SolidColorBrush
+        x:Key="SystemAccentColorPrimaryBrush"
+        Color="#FF0078D4" />
+    <SolidColorBrush
+        x:Key="SystemAccentColorSecondaryBrush"
+        Color="#FF2B88D8" />
+    <SolidColorBrush
+        x:Key="SystemAccentColorTertiaryBrush"
+        Color="#FF50E6FF" />
+
+    <!-- Pinceles para botones de acento -->
+    <SolidColorBrush
+        x:Key="AccentButtonBackground"
+        Color="#FF0078D4" />
+    <SolidColorBrush
+        x:Key="AccentButtonBackgroundPointerOver"
+        Color="#FF2B88D8" />
+    <SolidColorBrush
+        x:Key="AccentButtonBackgroundPressed"
+        Color="#FF50E6FF" />
+    <SolidColorBrush
+        x:Key="AccentButtonForeground"
+        Color="#FFFFFFFF" />
+    <SolidColorBrush
+        x:Key="AccentButtonForegroundPointerOver"
+        Color="#FFFFFFFF" />
+    <SolidColorBrush
+        x:Key="AccentButtonForegroundPressed"
+        Color="#FFFFFFFF" />
+
+    <!-- Diccionarios combinados: temas, controles y convertidores -->
+    <ResourceDictionary.MergedDictionaries>
+        <ui:ThemesDictionary Theme="Light" />
+        <ui:ControlsDictionary />
+        <mica:ThemeDictionary
+            Theme="Auto"
+            DesignModeTheme="Auto" />
+        <mica:ControlsDictionary />
+        <ResourceDictionary Source="pack://application:,,,/FluentFlyout;component/Resources/Converters.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
 </ResourceDictionary>

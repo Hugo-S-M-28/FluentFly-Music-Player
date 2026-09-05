@@ -61,12 +61,21 @@
                         VerticalAlignment="Bottom"
                         HorizontalAlignment="Stretch"
                         RenderTransformOrigin="0,0.5"
-                        Fill="{Binding ProgressForeground}"
+                        Fill="{DynamicResource AccentTextFillColorPrimaryBrush}"
                         Visibility="{Binding ProgressVisibility}">
                         <Rectangle.RenderTransform>
                             <ScaleTransform ScaleX="{Binding ProgressRatio}"/>
                         </Rectangle.RenderTransform>
                     </Rectangle>
+
+                    <Border
+                        x:Name="TopBorder"
+                        BorderThickness="0,1.25,0,0"
+                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                        CornerRadius="{Binding Settings.TaskbarWidgetCornerRadius, Converter={StaticResource DoubleToCornerRadiusConverter}}"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        IsHitTestVisible="False"/>
                 </Grid>
             </Border>
 

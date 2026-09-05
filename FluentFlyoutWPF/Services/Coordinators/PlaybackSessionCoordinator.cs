@@ -8,6 +8,10 @@ using static WindowsMediaController.MediaManager;
 
 namespace FluentFlyoutWPF.Services.Coordinators;
 
+/// <summary>
+/// Coordina la sincronización entre el reproductor interno y las sesiones externas de SMTC.
+/// Gestiona el cambio de pista, la actualización del arte, el color de acento y la visibilidad del flyout.
+/// </summary>
 public sealed class PlaybackSessionCoordinator : IDisposable
 {
     #region Coordinator Dependencies, State & Initialization Lifecycle
@@ -26,7 +30,6 @@ public sealed class PlaybackSessionCoordinator : IDisposable
     private readonly PlaybackAccentColorService _accentColorService;
     private IMainWindowHost? _host;
     private MainWindowViewModel? _viewModel;
-    private Action<SolidColorBrush?, bool> _applyAccent = static (_, _) => { };
     private string _lastTrackId = string.Empty;
     private string _previousMediaProperty = string.Empty;
     private int _previousMediaPropertyThumbnail;
@@ -64,16 +67,20 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
     #region Host & Accent Binding Attachment
 
+    /// <summary>
+    /// Vincula el coordinador con el host de la ventana y el ViewModel principal.
+    /// </summary>
     public void Attach(
         IMainWindowHost host,
-        MainWindowViewModel viewModel,
-        Action<SolidColorBrush?, bool> applyAccent)
+        MainWindowViewModel viewModel)
     {
         _host = host;
         _viewModel = viewModel;
-        _applyAccent = applyAccent;
     }
 
+    /// <summary>
+    /// Restablece el seguimiento de sesión y limpia el color de acento.
+    /// </summary>
     public void ResetSessionTrackingAndClearAccent()
     {
         _lastTrackId = string.Empty;
@@ -81,9 +88,11 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _previousMediaPropertyThumbnail = 0;
         _viewModel?.SetCurrentArtwork(null);
         _accentColorService.ClearAccentColor();
-        _applyAccent(null, true);
     }
 
+    /// <summary>
+    /// Inicializa el coordinador suscribiéndose a los eventos de reproducción internos y externos.
+    /// </summary>
     public void Initialize()
     {
         if (_isInitialized)
@@ -107,6 +116,11 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
     #region Internal vs External Unified Playback State Synchronization
 
+    /// <summary>
+    /// Refresca completamente el estado de medios en la interfaz de usuario,
+    /// determinando la fuente activa (interna o externa) y actualizando el arte,
+    /// el color de acento y la barra de progreso.
+    /// </summary>
     public async Task RefreshMediaStateAsync()
     {
         if (_host is null || _viewModel is null)
@@ -114,6 +128,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             return;
         }
 
+        // Actualizar visibilidad de botones de cierre según configuración.
         _viewModel.UpdateCloseButtonVisibility(
             _settingsService.Current.MediaFlyoutAlwaysDisplay,
             _settingsService.Current.CompactLayout);
@@ -123,62 +138,72 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
         if (resolved.Kind == PlaybackSourceKind.Internal)
         {
-            var track = _playbackService.CurrentTrack;
-            if (track is not null)
-            {
-                string trackId = track.FilePath + track.Title;
-                if (!string.Equals(_lastTrackId, trackId, StringComparison.Ordinal))
-                {
-                    BitmapImage? artwork = _libraryService.GetAlbumArt(track, MediaArtworkSize.MainCover);
-                    _viewModel.SetCurrentArtwork(artwork);
-                    var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
-                        PlaybackSourceKind.Internal,
-                        "InternalPlayer",
-                        track.Title,
-                        track.Artist ?? string.Empty,
-                        null,
-                        artwork).ConfigureAwait(true);
-
-                    if (colorResult.IsCurrent)
-                    {
-                        _applyAccent(colorResult.AccentBrush, true);
-                    }
-                    _lastTrackId = trackId;
-                }
-
-                _viewModel.MediaSessionSupportsSeekbar = true;
-                _viewModel.ClearMediaIdentity();
-                return;
-            }
-
-            _lastTrackId = string.Empty;
-            _viewModel.SetCurrentArtwork(null);
-            _accentColorService.ClearAccentColor();
-            _applyAccent(null, true);
-            _viewModel.MediaSessionSupportsSeekbar = true;
-            _viewModel.ClearMediaIdentity();
+            await RefreshInternalMediaStateAsync(resolved);
             return;
         }
 
         if (resolved.Kind != PlaybackSourceKind.External || resolved.ExternalSession is null)
         {
+            // No hay fuente válida: limpiar estado.
             _lastTrackId = string.Empty;
             _viewModel.IsInternalPlayerActive = false;
             _viewModel.SetCurrentArtwork(null);
             _accentColorService.ClearAccentColor();
-            _applyAccent(null, true);
             _viewModel.ClearMediaIdentity();
             return;
         }
 
-        var session = resolved.ExternalSession;
+        await RefreshExternalMediaStateAsync(resolved.ExternalSession);
+    }
+
+    /// <summary>
+    /// Maneja el estado interno cuando el reproductor es la fuente activa.
+    /// </summary>
+    private async Task RefreshInternalMediaStateAsync(ResolvedPlaybackSource resolved)
+    {
+        var track = _playbackService.CurrentTrack;
+        if (track is not null)
+        {
+            string trackId = track.FilePath + track.Title;
+            if (!string.Equals(_lastTrackId, trackId, StringComparison.Ordinal))
+            {
+                BitmapImage? artwork = _libraryService.GetAlbumArt(track, MediaArtworkSize.MainCover);
+                _viewModel?.SetCurrentArtwork(artwork);
+                var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
+                    PlaybackSourceKind.Internal,
+                    "InternalPlayer",
+                    track.Title,
+                    track.Artist ?? string.Empty,
+                    null,
+                    artwork).ConfigureAwait(true);
+
+                _lastTrackId = trackId;
+            }
+
+            _viewModel!.MediaSessionSupportsSeekbar = true;
+            _viewModel.ClearMediaIdentity();
+            return;
+        }
+
+        // No hay pista actual en reproductor interno.
+        _lastTrackId = string.Empty;
+        _viewModel?.SetCurrentArtwork(null);
+        _accentColorService.ClearAccentColor();
+        _viewModel!.MediaSessionSupportsSeekbar = true;
+        _viewModel.ClearMediaIdentity();
+    }
+
+    /// <summary>
+    /// Maneja el estado externo cuando una sesión SMTC es la fuente activa.
+    /// </summary>
+    private async Task RefreshExternalMediaStateAsync(MediaSession session)
+    {
         var songInfo = await TryGetMediaPropertiesAsync(session.ControlSession);
         if (songInfo is null)
         {
             _lastTrackId = string.Empty;
-            _viewModel.SetCurrentArtwork(null);
+            _viewModel?.SetCurrentArtwork(null);
             _accentColorService.ClearAccentColor();
-            _applyAccent(null, true);
             return;
         }
 
@@ -193,7 +218,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
             if (thumbResult.Image is BitmapImage bmp)
             {
-                _viewModel.SetCurrentArtwork(bmp);
+                _viewModel?.SetCurrentArtwork(bmp);
             }
 
             var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
@@ -204,36 +229,24 @@ public sealed class PlaybackSessionCoordinator : IDisposable
                 songInfo.Thumbnail,
                 null).ConfigureAwait(true);
 
-            if (colorResult.IsCurrent)
-            {
-                _applyAccent(colorResult.AccentBrush, true);
-            }
             _lastTrackId = externalTrackId;
         }
 
-        if (_settingsService.Current.SeekbarEnabled)
+        var timeline = session.ControlSession.SafeGetTimelineProperties();
+        bool supportsSeekbar =
+            timeline is not null && timeline.MaxSeekTime.TotalSeconds >= 1;
+        if (_viewModel!.MediaSessionSupportsSeekbar != supportsSeekbar)
         {
-            var timeline = session.ControlSession.SafeGetTimelineProperties();
-            bool supportsSeekbar =
-                timeline is not null && timeline.MaxSeekTime.TotalSeconds >= 1;
-            if (_viewModel.MediaSessionSupportsSeekbar != supportsSeekbar)
+            _viewModel.MediaSessionSupportsSeekbar = supportsSeekbar;
+            if (_settingsService.Current.SeekbarEnabled)
             {
-                _viewModel.MediaSessionSupportsSeekbar = supportsSeekbar;
                 _ = _mediaFlyoutCoordinator.ShowAsync(forceShow: true);
             }
         }
 
-        if (_settingsService.Current.PlayerInfoEnabled &&
-            !_settingsService.Current.CompactLayout)
-        {
-            (string title, ImageSource? icon) =
-                MediaPlayerData.getMediaPlayerData(session.Id);
-            _viewModel.SetMediaIdentity(title, icon);
-        }
-        else
-        {
-            _viewModel.ClearMediaIdentity();
-        }
+        (string title, ImageSource? icon) =
+            MediaPlayerData.getMediaPlayerData(session.Id);
+        _viewModel.SetMediaIdentity(title, icon);
     }
 
     #endregion
@@ -251,8 +264,8 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         {
             _taskbarCoordinator.UpdateTaskbar();
             _nextUpCoordinator.CloseIfOpen();
-            // Start/stop timeline timer independently of flyout visibility
-            // so the taskbar progress bar always reflects the actual playback state.
+            // Iniciar/detener el temporizador de línea de tiempo independientemente de la visibilidad del flyout
+            // para que la barra de progreso de la barra de tareas siempre refleje el estado real.
             SetInternalPlaybackState();
             if (_host?.IsVisible == true)
             {
@@ -282,8 +295,8 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         Dispatch(async () =>
         {
             _taskbarCoordinator.UpdateTaskbar();
-            // Activate/deactivate timeline timer regardless of flyout visibility
-            // so the taskbar widget always tracks the current playback state.
+            // Activar/desactivar el temporizador de línea de tiempo independientemente de la visibilidad del flyout
+            // para que el widget de la barra de tareas siempre siga el estado de reproducción.
             SetInternalPlaybackState();
             if (_host?.IsVisible == true)
             {
@@ -353,8 +366,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             selectedPlaybackInfo?.PlaybackStatus ??
                 GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
 
-        // Activate/deactivate the timeline polling timer regardless of flyout visibility
-        // so the taskbar progress bar always reflects external session playback state.
+        // Activar/desactivar el temporizador de sondeo de línea de tiempo independientemente de la visibilidad del flyout.
         _timelineCoordinator.SetPlaybackState(selectedPlaybackInfo?.PlaybackStatus);
         if (_host?.IsVisible == true)
         {
@@ -436,8 +448,7 @@ public sealed class PlaybackSessionCoordinator : IDisposable
             playbackInfo.PlaybackStatus,
             allowPending: true);
 
-        // Sync timeline timer with actual playback state regardless of flyout visibility
-        // so the taskbar widget progress bar is always up to date.
+        // Sincronizar temporizador de línea de tiempo con el estado de reproducción real.
         _timelineCoordinator.SetPlaybackState(playbackInfo.PlaybackStatus);
         if (_host?.IsVisible == true)
         {
@@ -479,10 +490,16 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
     #region Session Arbitration, Multi-Session Concurrency & Filtering
 
+    /// <summary>
+    /// Determina si se debe manejar una sesión externa en función de la configuración.
+    /// </summary>
     private bool ShouldHandleExternalSession(MediaSession mediaSession) =>
         !_externalMediaService.IsInternalSession(mediaSession) &&
         _settingsService.Current.SystemMediaControlEnabled;
 
+    /// <summary>
+    /// Pausa otras sesiones si la configuración lo permite y la sesión actual está reproduciendo.
+    /// </summary>
     private void PauseOtherSessionsIfNeeded(MediaSession mediaSession)
     {
         if (_settingsService.Current.PauseOtherSessionsEnabled &&
@@ -493,6 +510,9 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         }
     }
 
+    /// <summary>
+    /// Establece el estado de reproducción del coordinador de línea de tiempo basado en el reproductor interno.
+    /// </summary>
     private void SetInternalPlaybackState()
     {
         _timelineCoordinator.SetPlaybackState(
@@ -505,6 +525,9 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
     #region Async Execution & Dispatcher Helpers
 
+    /// <summary>
+    /// Encola una acción asíncrona en el dispatcher de la ventana.
+    /// </summary>
     private void Dispatch(Func<Task> action)
     {
         if (_host is null)
@@ -514,6 +537,9 @@ public sealed class PlaybackSessionCoordinator : IDisposable
         _host.InvokeAsync(action);
     }
 
+    /// <summary>
+    /// Obtiene de forma segura las propiedades multimedia de una sesión SMTC.
+    /// </summary>
     private static async Task<GlobalSystemMediaTransportControlsSessionMediaProperties?>
         TryGetMediaPropertiesAsync(GlobalSystemMediaTransportControlsSession? controlSession)
     {
@@ -540,7 +566,6 @@ public sealed class PlaybackSessionCoordinator : IDisposable
 
         _host = null;
         _viewModel = null;
-        _applyAccent = static (_, _) => { };
     }
     #endregion
 }

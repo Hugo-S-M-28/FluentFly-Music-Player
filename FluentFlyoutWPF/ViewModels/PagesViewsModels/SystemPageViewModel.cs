@@ -28,9 +28,6 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
     [ObservableProperty]
     private LanguageOption? _selectedLanguage;
 
-    [ObservableProperty]
-    private Brush accentSwatchBrush = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-
     #endregion
 
     #region Constructor & Initialization
@@ -42,8 +39,6 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
     {
         PageModel = pageModel;
         ColorPicker = colorPicker;
-        Settings.PropertyChanged += OnSettingsPropertyChanged;
-        RefreshAccentSwatch();
     }
 
     #endregion
@@ -54,16 +49,6 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
     private void ToggleColorPicker()
     {
         IsColorPickerOpen = !IsColorPickerOpen;
-    }
-
-    private void RefreshAccentSwatch()
-    {
-        AccentSwatchBrush =
-            AccentColorResolver.TryParseCustomAccent(
-                Settings.CustomAccentColorHex,
-                out SolidColorBrush? brush) && brush != null
-                ? brush
-                : ThemeResourceHelper.GetSecondaryTextSolidBrush();
     }
 
     #endregion
@@ -77,26 +62,6 @@ public sealed partial class SystemPageViewModel : SettingsPageViewModel
     [RelayCommand]
     private void SelectExternalPlayback() =>
         Settings.PlaybackSourceMode = PlaybackSourceMode.ExternalMediaControl;
-
-    #endregion
-
-    #region Event Handlers & Disposal
-
-    private void OnSettingsPropertyChanged(
-        object? sender,
-        PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(UserSettings.CustomAccentColorHex))
-        {
-            RefreshAccentSwatch();
-        }
-    }
-
-    public override void Dispose()
-    {
-        Settings.PropertyChanged -= OnSettingsPropertyChanged;
-        base.Dispose();
-    }
 
     #endregion
 }

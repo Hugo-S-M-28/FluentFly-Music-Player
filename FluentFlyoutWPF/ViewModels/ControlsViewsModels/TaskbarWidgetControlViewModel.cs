@@ -29,22 +29,12 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
     private readonly ISettingsService _settingsService;
     private readonly IFlyoutAnimationService _animationService;
     private readonly IMessenger _messenger;
-    private readonly IUiDispatcher _uiDispatcher;
 
     public TaskbarWidgetControlModel ControlModel { get; }
 
     #endregion
 
     #region Public Observables
-
-    [ObservableProperty]
-    private Brush titleForeground = ThemeResourceHelper.GetPrimaryTextSolidBrush();
-
-    [ObservableProperty]
-    private Brush secondaryForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-
-    [ObservableProperty]
-    private Brush controlsForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
 
     [ObservableProperty]
     private string title = string.Empty;
@@ -124,18 +114,9 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
         _playbackSourceResolver = playbackSourceResolver;
         _settingsService = settingsService;
         _messenger = messenger;
-        _uiDispatcher = uiDispatcher;
         _animationService = animationService;
         ControlModel = controlModel;
         Settings.PropertyChanged += OnSettingsPropertyChanged;
-
-        UpdateAccentColors();
-
-        _messenger.Register<UpdateAccentColorMessage>(this, static (recipient, _) =>
-        {
-            var viewModel = (TaskbarWidgetControlViewModel)recipient;
-            viewModel._uiDispatcher.Invoke(viewModel.UpdateAccentColors);
-        });
     }
 
     #endregion
@@ -144,23 +125,7 @@ public partial class TaskbarWidgetControlViewModel : ObservableObject, IDisposab
 
     public void UpdateAccentColors()
     {
-        var palette =
-            AccentColorResolver.ResolvePalette(Settings);
-
-        TitleForeground =
-            palette.IsAccentActive
-                ? palette.ReadableAccentBrush
-                : palette.NeutralPrimaryBrush;
-
-        SecondaryForeground =
-            palette.IsAccentActive
-                ? palette.ReadableSecondaryBrush
-                : palette.NeutralSecondaryBrush;
-
-        ControlsForeground =
-            palette.IsAccentActive
-                ? palette.ReadableAccentBrush
-                : palette.NeutralSecondaryBrush;
+        // UI controls bind declaratively to DynamicResource tokens.
     }
 
     #endregion

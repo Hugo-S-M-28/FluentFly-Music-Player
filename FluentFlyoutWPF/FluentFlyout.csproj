@@ -12,7 +12,7 @@
     <AssemblyName>$(MSBuildProjectName)</AssemblyName>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
-    <Configurations>Debug;Release;GitHub Release</Configurations>
+    <Configurations>Debug;Release</Configurations>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Resources\FluentFlyout4.ico</ApplicationIcon>
@@ -25,9 +25,6 @@
       <_Parameter1>FluentFlyout.Tests</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
-  <PropertyGroup Condition="'$(Configuration)' == 'GitHub Release'">
-    <DefineConstants>GITHUB_RELEASE</DefineConstants>
-  </PropertyGroup>
   <ItemGroup>
     <None Remove="icon.ico" />
     <None Remove="NLog.config" />

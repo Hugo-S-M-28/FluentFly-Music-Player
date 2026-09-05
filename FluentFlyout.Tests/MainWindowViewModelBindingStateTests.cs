@@ -110,6 +110,116 @@ public class MainWindowViewModelBindingStateTests
         Assert.Null(viewModel.MediaIdIcon);
     }
 
+    [Theory]
+    [InlineData(false, false, System.Windows.HorizontalAlignment.Right, System.Windows.HorizontalAlignment.Left, System.Windows.TextAlignment.Left)]
+    [InlineData(false, true, System.Windows.HorizontalAlignment.Right, System.Windows.HorizontalAlignment.Stretch, System.Windows.TextAlignment.Center)]
+    [InlineData(true, false, System.Windows.HorizontalAlignment.Stretch, System.Windows.HorizontalAlignment.Left, System.Windows.TextAlignment.Left)]
+    [InlineData(true, true, System.Windows.HorizontalAlignment.Stretch, System.Windows.HorizontalAlignment.Stretch, System.Windows.TextAlignment.Center)]
+    public void MainWindowModel_CenterTitleArtist_UpdatesAlignments(
+        bool isCompact,
+        bool centerTitleArtist,
+        System.Windows.HorizontalAlignment expectedControlsAlign,
+        System.Windows.HorizontalAlignment expectedSongInfoAlign,
+        System.Windows.TextAlignment expectedSongInfoText)
+    {
+        var model = new MainWindowModel();
+        var layout = model.CalculateLayoutState(
+            isCompact: isCompact,
+            repeatEnabled: false,
+            shuffleEnabled: false,
+            playerInfoEnabled: false,
+            centerTitleArtist: centerTitleArtist,
+            seekbarEnabled: false,
+            mediaSessionSupportsSeekbar: false,
+            isInternalPlayerActive: false);
+
+        Assert.Equal(expectedControlsAlign, layout.ControlsHorizontalAlignment);
+        Assert.Equal(expectedSongInfoAlign, layout.SongInfoHorizontalAlignment);
+        Assert.Equal(expectedSongInfoText, layout.SongInfoTextAlignment);
+    }
+
+    [Fact]
+    public void MainWindowModel_AlwaysDisplay_AdjustsSongInfoMaxWidthForCloseButton()
+    {
+        var model = new MainWindowModel();
+        var withoutClose = model.CalculateLayoutState(
+            isCompact: false,
+            repeatEnabled: false,
+            shuffleEnabled: false,
+            playerInfoEnabled: false,
+            centerTitleArtist: true,
+            seekbarEnabled: false,
+            mediaSessionSupportsSeekbar: false,
+            isInternalPlayerActive: false,
+            alwaysDisplay: false);
+
+        var withClose = model.CalculateLayoutState(
+            isCompact: false,
+            repeatEnabled: false,
+            shuffleEnabled: false,
+            playerInfoEnabled: false,
+            centerTitleArtist: true,
+            seekbarEnabled: false,
+            mediaSessionSupportsSeekbar: false,
+            isInternalPlayerActive: false,
+            alwaysDisplay: true);
+
+        Assert.True(withClose.SongInfoMaxWidth < withoutClose.SongInfoMaxWidth);
+        Assert.Equal(28, withoutClose.SongInfoMaxWidth - withClose.SongInfoMaxWidth);
+    }
+
+    [Fact]
+    public void Settings_RepeatAndShuffleToggles_UpdateViewModelButtonVisibility()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.Settings.RepeatEnabled = false;
+        Assert.False(viewModel.IsRepeatButtonVisible);
+
+        viewModel.Settings.RepeatEnabled = true;
+        Assert.True(viewModel.IsRepeatButtonVisible);
+
+        viewModel.Settings.ShuffleEnabled = false;
+        Assert.False(viewModel.IsShuffleButtonVisible);
+
+        viewModel.Settings.ShuffleEnabled = true;
+        Assert.True(viewModel.IsShuffleButtonVisible);
+
+        var icon = new DrawingImage();
+        viewModel.SetMediaIdentity("Spotify", icon);
+        Assert.True(viewModel.IsMediaIdVisible);
+
+        viewModel.Settings.PlayerInfoEnabled = false;
+        Assert.False(viewModel.IsMediaIdVisible);
+
+        viewModel.Settings.PlayerInfoEnabled = true;
+        Assert.True(viewModel.IsMediaIdVisible);
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void MainWindowModel_SeekbarVisibility_RequiresSeekbarEnabledSetting(
+        bool seekbarEnabled,
+        bool isInternalPlayerActive,
+        bool expectedVisible)
+    {
+        var model = new MainWindowModel();
+        var layout = model.CalculateLayoutState(
+            isCompact: false,
+            repeatEnabled: false,
+            shuffleEnabled: false,
+            playerInfoEnabled: false,
+            centerTitleArtist: false,
+            seekbarEnabled: seekbarEnabled,
+            mediaSessionSupportsSeekbar: false,
+            isInternalPlayerActive: isInternalPlayerActive);
+
+        Assert.Equal(expectedVisible, layout.IsSeekbarVisible);
+    }
+
     private static MainWindowViewModel CreateViewModel()
     {
         var nowPlaying = (NowPlayingViewModel)RuntimeHelpers.GetUninitializedObject(typeof(NowPlayingViewModel));

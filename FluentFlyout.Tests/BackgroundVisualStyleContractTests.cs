@@ -200,7 +200,7 @@ public class BackgroundVisualStyleContractTests
             element => HasName(element, "ProgressLine"));
 
         Assert.Equal("Rectangle", progressLine.Name.LocalName);
-        AssertAttributeContains(progressLine, "Fill", "ProgressForeground");
+        AssertAttributeContains(progressLine, "Fill", "AccentTextFillColorPrimaryBrush");
         AssertAttributeContains(progressLine, "Visibility", "ProgressVisibility");
 
         XElement scaleTransform = Assert.Single(

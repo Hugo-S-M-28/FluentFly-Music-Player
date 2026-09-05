@@ -12,6 +12,10 @@ using FluentFlyoutWPF.Views.Controls;
 
 namespace FluentFlyoutWPF.Services.Coordinators;
 
+/// <summary>
+/// Coordina la integración con la barra de tareas, gestionando la ventana del widget,
+/// la actualización de la información de reproducción y la sincronización del color de acento.
+/// </summary>
 public class TaskbarIntegrationCoordinator : IDisposable
 {
     #region Taskbar Coordinator State & Dependencies
@@ -25,7 +29,6 @@ public class TaskbarIntegrationCoordinator : IDisposable
     private readonly IMediaArtworkService _mediaArtworkService;
     private readonly PlaybackAccentColorService _accentColorService;
     private ITaskbarWindowHost? _taskbarWindow;
-    private Action<SolidColorBrush?, bool> _applyAccent = static (_, _) => { };
 
     public ITaskbarWindowHost? TaskbarWindow => _taskbarWindow;
 
@@ -45,21 +48,22 @@ public class TaskbarIntegrationCoordinator : IDisposable
         _accentColorService = accentColorService;
     }
 
-    public void AttachAccentSink(Action<SolidColorBrush?, bool> applyAccent)
-    {
-        _applyAccent = applyAccent;
-    }
-
     #endregion
 
     #region Taskbar Window Lifecycle & Re-anchoring
 
+    /// <summary>
+    /// Inicializa el widget de la barra de tareas mostrando su ventana y actualizando la información.
+    /// </summary>
     public void Initialize()
     {
         _taskbarWindow = _windowManager.ShowTaskbarWindow();
         UpdateTaskbar();
     }
 
+    /// <summary>
+    /// Recrea la ventana del widget de la barra de tareas, cerrándola primero si existe.
+    /// </summary>
     public void RecreateTaskbarWindow()
     {
         try
@@ -94,6 +98,9 @@ public class TaskbarIntegrationCoordinator : IDisposable
 
     #region Explorer Restart State
 
+    /// <summary>
+    /// Establece el estado de reinicio del Explorador en la ventana del widget.
+    /// </summary>
     public void SetExplorerRestarting(bool isRestarting)
     {
         if (_taskbarWindow is not null)
@@ -106,11 +113,18 @@ public class TaskbarIntegrationCoordinator : IDisposable
 
     #region Playback Presentation & Accent Synchronization
 
+    /// <summary>
+    /// Solicita la actualización asíncrona de la información de reproducción en la barra de tareas.
+    /// </summary>
     public void UpdateTaskbar()
     {
         _ = UpdateTaskbarAsync();
     }
 
+    /// <summary>
+    /// Actualiza de forma asíncrona el widget de la barra de tareas, manejando
+    /// correctamente el cambio de hilo si es necesario.
+    /// </summary>
     public Task UpdateTaskbarAsync()
     {
         ITaskbarWindowHost? taskbarWindow = _taskbarWindow;
@@ -128,8 +142,13 @@ public class TaskbarIntegrationCoordinator : IDisposable
         return UpdateTaskbarOnUiThreadAsync(taskbarWindow);
     }
 
+    /// <summary>
+    /// Ejecuta la actualización en el hilo de la interfaz de usuario,
+    /// decidiendo la fuente de reproducción y delegando en el método adecuado.
+    /// </summary>
     private async Task UpdateTaskbarOnUiThreadAsync(ITaskbarWindowHost taskbarWindow)
     {
+        // Si la ventana ha cambiado desde que se inició la operación, no actualizar.
         if (!ReferenceEquals(_taskbarWindow, taskbarWindow))
         {
             return;
@@ -137,87 +156,114 @@ public class TaskbarIntegrationCoordinator : IDisposable
 
         var resolved = _playbackSourceResolver.Resolve();
 
-        if (resolved.Kind == PlaybackSourceKind.Internal)
+        switch (resolved.Kind)
         {
-            var track = _playbackService.CurrentTrack;
-            if (track != null)
-            {
-                var playbackStatus = _playbackService.IsPlaying ? 
-                    GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing : 
-                    GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused;
-                
-                BitmapImage? artwork = _libraryService.GetAlbumArt(track, FluentFlyoutWPF.Contracts.MediaArtworkSize.MainCover);
+            case PlaybackSourceKind.Internal:
+                await UpdateInternalTaskbarAsync(taskbarWindow);
+                break;
 
-                var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
-                    PlaybackSourceKind.Internal,
-                    "InternalPlayer",
-                    track.Title,
-                    track.Artist ?? string.Empty,
-                    null,
-                    artwork);
+            case PlaybackSourceKind.External when resolved.ExternalSession != null:
+                await UpdateExternalTaskbarAsync(taskbarWindow, resolved.ExternalSession);
+                break;
 
-                if (!colorResult.IsCurrent)
-                    return;
-
-                _applyAccent(colorResult.AccentBrush, true);
-                
-                await taskbarWindow.UpdatePlaybackAsync(
-                    track.Title,
-                    track.FullArtistDisplay,
-                    artwork,
-                    playbackStatus,
-                    null);
-                return;
-            }
+            default:
+                // Si no hay medios, limpiar el widget.
+                await ClearTaskbarWidgetAsync(taskbarWindow);
+                break;
         }
-        else if (resolved.Kind == PlaybackSourceKind.External && resolved.ExternalSession != null)
+    }
+    
+    /// <summary>
+    /// Actualiza el widget con la información del reproductor interno.
+    /// </summary>
+    private async Task UpdateInternalTaskbarAsync(ITaskbarWindowHost taskbarWindow)
+    {
+        var track = _playbackService.CurrentTrack;
+        if (track is null)
         {
-            var focusedSession = resolved.ExternalSession;
-            try
-            {
-                var songInfo = await focusedSession.ControlSession.SafeTryGetMediaPropertiesAsync();
-                if (songInfo is null)
-                {
-                    return;
-                }
-
-                var playbackInfo = focusedSession.ControlSession.SafeGetPlaybackInfo();
-                if (playbackInfo is null)
-                {
-                    return;
-                }
-
-                var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
-                    PlaybackSourceKind.External,
-                    focusedSession.Id,
-                    songInfo.Title,
-                    songInfo.Artist,
-                    songInfo.Thumbnail,
-                    null);
-
-                if (!colorResult.IsCurrent)
-                    return;
-
-                var thumbnail = (await _mediaArtworkService.LoadThumbnailAsync(
-                    songInfo.Thumbnail,
-                    400,
-                    CancellationToken.None)).Image;
-                _applyAccent(colorResult.AccentBrush, true);
-                await taskbarWindow.UpdatePlaybackAsync(
-                    songInfo.Title,
-                    songInfo.Artist,
-                    thumbnail,
-                    playbackInfo.PlaybackStatus,
-                    playbackInfo.Controls);
-                return;
-            }
-            catch (Exception ex) when (SmtcExtensions.IsTransientMediaSessionException(ex))
-            {
-                Logger.Debug(ex, "External media session ended during taskbar refresh.");
-            }
+            await ClearTaskbarWidgetAsync(taskbarWindow);
+            return;
         }
 
-        // If no media is found, clear the taskbar widget
+        var playbackStatus = _playbackService.IsPlaying
+            ? GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing
+            : GlobalSystemMediaTransportControlsSessionPlaybackStatus.Paused;
+
+        BitmapImage? artwork = _libraryService.GetAlbumArt(
+            track,
+            FluentFlyoutWPF.Contracts.MediaArtworkSize.MainCover);
+
+        var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
+            PlaybackSourceKind.Internal,
+            "InternalPlayer",
+            track.Title,
+            track.Artist ?? string.Empty,
+            null,
+            artwork);
+
+        // Si el resultado ya no es actual, no aplicar.
+        if (!colorResult.IsCurrent)
+            return;
+
+        await taskbarWindow.UpdatePlaybackAsync(
+            track.Title,
+            track.FullArtistDisplay,
+            artwork,
+            playbackStatus,
+            null);
+    }
+
+    /// <summary>
+    /// Actualiza el widget con la información de una sesión externa SMTC.
+    /// </summary>
+    private async Task UpdateExternalTaskbarAsync(
+        ITaskbarWindowHost taskbarWindow,
+        MediaSession focusedSession)
+    {
+        try
+        {
+            var songInfo = await focusedSession.ControlSession.SafeTryGetMediaPropertiesAsync();
+            if (songInfo is null)
+                return;
+
+            var playbackInfo = focusedSession.ControlSession.SafeGetPlaybackInfo();
+            if (playbackInfo is null)
+                return;
+
+            var colorResult = await _accentColorService.ProcessPlaybackAccentColorAsync(
+                PlaybackSourceKind.External,
+                focusedSession.Id,
+                songInfo.Title,
+                songInfo.Artist,
+                songInfo.Thumbnail,
+                null);
+
+            if (!colorResult.IsCurrent)
+                return;
+
+            var thumbnail = (await _mediaArtworkService.LoadThumbnailAsync(
+                songInfo.Thumbnail,
+                400,
+                CancellationToken.None)).Image;
+
+            await taskbarWindow.UpdatePlaybackAsync(
+                songInfo.Title,
+                songInfo.Artist,
+                thumbnail,
+                playbackInfo.PlaybackStatus,
+                playbackInfo.Controls);
+        }
+        catch (Exception ex) when (SmtcExtensions.IsTransientMediaSessionException(ex))
+        {
+            Logger.Debug(ex, "External media session ended during taskbar refresh.");
+        }
+    }
+
+    /// <summary>
+    /// Limpia la información mostrada en el widget de la barra de tareas.
+    /// </summary>
+    private async Task ClearTaskbarWidgetAsync(ITaskbarWindowHost taskbarWindow)
+    {
         await taskbarWindow.UpdatePlaybackAsync(
             "-",
             "-",

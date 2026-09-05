@@ -2,31 +2,65 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:converters="clr-namespace:FluentFlyoutWPF.Helpers.Converters">
 
-    <!-- XAML utility resources -->
-    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    <!-- Convertidores de visibilidad -->
+    <!-- Convertidor estándar de bool a visibilidad -->
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    <!-- Bool → Collapsed/Visible (true = Collapsed, false = Visible) -->
     <converters:BoolToVisibleCollapsedConverter x:Key="BoolToCollapsedVisibleConverter"
-                                           TrueValue="Collapsed"
-                                           FalseValue="Visible"/>
-    <converters:BoolToFullHalfOpacityConverter x:Key="BoolToFullHalfOpacityConverter"/>
-    <converters:BoolToVisibleCollapsedConverter x:Key="BoolToVisibleCollapsedConverter"/>
-    <converters:DoubleToCornerRadiusConverter x:Key="DoubleToCornerRadiusConverter"/>
-    <converters:DoubleToThicknessConverter x:Key="DoubleToThicknessConverter"/>
-    <converters:EqualityToBoolConverter x:Key="EqualityToBoolConverter"/>
-    <converters:NullToVisibilityConverter x:Key="NullToCollapsedConverter" NullValue="Collapsed" NotNullValue="Visible"/>
-    <converters:NullToVisibilityConverter x:Key="NullToVisibleConverter" NullValue="Visible" NotNullValue="Collapsed"/>
-    <converters:PeakLevelToGridLengthConverter x:Key="PeakLevelToGridLengthConverter"/>
-    <converters:ProportionalCornerRadiusConverter x:Key="ProportionalCornerRadiusConverter"/>
-    <converters:ResponsiveBannerTextWidthConverter x:Key="ResponsiveBannerTextWidthConverter"/>
-    <converters:ResponsiveColumnsConverter x:Key="ResponsiveColumnsConverter"/>
-    <converters:ResponsiveCompactVisibilityConverter x:Key="ResponsiveCompactVisibilityConverter"/>
-    <converters:ResponsiveCoverSizeConverter x:Key="ResponsiveCoverSizeConverter"/>
-    <converters:ResponsiveFontSizeConverter x:Key="ResponsiveFontSizeConverter"/>
-    <converters:ResponsiveInlineControlWidthConverter x:Key="ResponsiveInlineControlWidthConverter"/>
-    <converters:ResponsiveLineHeightConverter x:Key="ResponsiveLineHeightConverter"/>
-    <converters:ResponsiveLyricsContentWidthConverter x:Key="ResponsiveLyricsContentWidthConverter"/>
-    <converters:ResponsivePageContentMaxWidthConverter x:Key="ResponsivePageContentMaxWidthConverter"/>
-    <converters:ResponsivePageMarginConverter x:Key="ResponsivePageMarginConverter"/>
-    <converters:ResponsiveSearchWidthConverter x:Key="ResponsiveSearchWidthConverter"/>
-    <converters:SensitivityToGridLengthConverter x:Key="SensitivityToGridLengthConverter"/>
+                                                TrueValue="Collapsed"
+                                                FalseValue="Visible" />
+    <!-- Bool → Visible/Collapsed (comportamiento por defecto) -->
+    <converters:BoolToVisibleCollapsedConverter x:Key="BoolToVisibleCollapsedConverter" />
+    <!-- Null → Collapsed/Visible (null = Collapsed, no null = Visible) -->
+    <converters:NullToVisibilityConverter x:Key="NullToCollapsedConverter"
+                                          NullValue="Collapsed"
+                                          NotNullValue="Visible" />
+    <!-- Null → Visible/Collapsed (null = Visible, no null = Collapsed) -->
+    <converters:NullToVisibilityConverter x:Key="NullToVisibleConverter"
+                                          NullValue="Visible"
+                                          NotNullValue="Collapsed" />
 
+    <!-- Convertidores de opacidad -->
+    <!-- Bool → Opacidad completa (1.0) o media (0.5) -->
+    <converters:BoolToFullHalfOpacityConverter x:Key="BoolToFullHalfOpacityConverter" />
+
+    <!-- Convertidores de geometría y dimensiones -->
+    <!-- Double → CornerRadius uniforme -->
+    <converters:DoubleToCornerRadiusConverter x:Key="DoubleToCornerRadiusConverter" />
+    <!-- Double → Thickness uniforme -->
+    <converters:DoubleToThicknessConverter x:Key="DoubleToThicknessConverter" />
+    <!-- Proporción → CornerRadius (esquinas redondeadas proporcionales) -->
+    <converters:ProportionalCornerRadiusConverter x:Key="ProportionalCornerRadiusConverter" />
+    <!-- Tamaño de portada adaptable según contenedor -->
+    <converters:ResponsiveCoverSizeConverter x:Key="ResponsiveCoverSizeConverter" />
+    <!-- Margen adaptable de página -->
+    <converters:ResponsivePageMarginConverter x:Key="ResponsivePageMarginConverter" />
+    <!-- Tamaño de fuente adaptable -->
+    <converters:ResponsiveFontSizeConverter x:Key="ResponsiveFontSizeConverter" />
+    <!-- Altura de línea adaptable -->
+    <converters:ResponsiveLineHeightConverter x:Key="ResponsiveLineHeightConverter" />
+    <!-- Ancho de texto del banner adaptable -->
+    <converters:ResponsiveBannerTextWidthConverter x:Key="ResponsiveBannerTextWidthConverter" />
+    <!-- Número de columnas adaptable -->
+    <converters:ResponsiveColumnsConverter x:Key="ResponsiveColumnsConverter" />
+    <!-- Visibilidad compacta adaptable -->
+    <converters:ResponsiveCompactVisibilityConverter x:Key="ResponsiveCompactVisibilityConverter" />
+    <!-- Ancho de control en línea adaptable -->
+    <converters:ResponsiveInlineControlWidthConverter x:Key="ResponsiveInlineControlWidthConverter" />
+    <!-- Ancho del contenido de letras adaptable -->
+    <converters:ResponsiveLyricsContentWidthConverter x:Key="ResponsiveLyricsContentWidthConverter" />
+    <!-- Ancho máximo del contenido de página adaptable -->
+    <converters:ResponsivePageContentMaxWidthConverter x:Key="ResponsivePageContentMaxWidthConverter" />
+    <!-- Ancho del campo de búsqueda adaptable -->
+    <converters:ResponsiveSearchWidthConverter x:Key="ResponsiveSearchWidthConverter" />
+    <!-- Sensibilidad → GridLength (para barras de ajuste) -->
+    <converters:SensitivityToGridLengthConverter x:Key="SensitivityToGridLengthConverter" />
+    <!-- Nivel de pico → GridLength (para visualizador de audio) -->
+    <converters:PeakLevelToGridLengthConverter x:Key="PeakLevelToGridLengthConverter" />
+
+    <!-- Otros convertidores -->
+    <!-- Comparación de igualdad → Bool -->
+    <converters:EqualityToBoolConverter x:Key="EqualityToBoolConverter" />
+    <!-- Texto hexadecimal → SolidColorBrush -->
+    <converters:HexToSolidColorBrushConverter x:Key="HexToSolidColorBrushConverter" />
 </ResourceDictionary>

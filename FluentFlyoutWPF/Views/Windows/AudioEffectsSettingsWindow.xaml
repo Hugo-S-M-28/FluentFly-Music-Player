@@ -877,20 +877,18 @@
                                 </Grid.ColumnDefinitions>
 
                                 <Button Grid.Column="0"
-                                        DataContext="{Binding SpeedRow2Presets[0]}"
                                         Style="{StaticResource ChipButtonStyle}"
-                                        Command="{Binding DataContext.SetSpeedPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
-                                        CommandParameter="{Binding}">
-                                    <TextBlock Text="{Binding Label}"
+                                        Command="{Binding SetSpeedPresetCommand}"
+                                        CommandParameter="{Binding SpeedRow2Presets[0]}">
+                                    <TextBlock Text="{Binding SpeedRow2Presets[0].Label}"
                                             FontSize="13"
                                             FontWeight="SemiBold"/>
                                 </Button>
 
                                 <Button Grid.Column="1"
-                                        DataContext="{Binding SpeedRow2Presets[1]}"
                                         Style="{StaticResource ChipButtonStyle}"
-                                        Command="{Binding DataContext.SetSpeedPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
-                                        CommandParameter="{Binding}">
+                                        Command="{Binding SetSpeedPresetCommand}"
+                                        CommandParameter="{Binding SpeedRow2Presets[1]}">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Symbol="ArrowCounterclockwise24"
                                                 FontSize="14"
@@ -901,11 +899,10 @@
                                 </Button>
 
                                 <Button Grid.Column="2"
-                                        DataContext="{Binding SpeedRow2Presets[2]}"
                                         Style="{StaticResource ChipButtonStyle}"
-                                        Command="{Binding DataContext.SetSpeedPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
-                                        CommandParameter="{Binding}">
-                                    <TextBlock Text="{Binding Label}"
+                                        Command="{Binding SetSpeedPresetCommand}"
+                                        CommandParameter="{Binding SpeedRow2Presets[2]}">
+                                    <TextBlock Text="{Binding SpeedRow2Presets[2].Label}"
                                             FontSize="13"
                                             FontWeight="SemiBold"/>
                                 </Button>
@@ -1048,20 +1045,18 @@
                                 </Grid.ColumnDefinitions>
 
                                 <Button Grid.Column="0"
-                                        DataContext="{Binding PitchRow2Presets[0]}"
                                         Style="{StaticResource ChipButtonStyle}"
-                                        Command="{Binding DataContext.SetPitchPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
-                                        CommandParameter="{Binding}">
-                                    <TextBlock Text="{Binding Label}"
+                                        Command="{Binding SetPitchPresetCommand}"
+                                        CommandParameter="{Binding PitchRow2Presets[0]}">
+                                    <TextBlock Text="{Binding PitchRow2Presets[0].Label}"
                                             FontSize="13"
                                             FontWeight="SemiBold"/>
                                 </Button>
 
                                 <Button Grid.Column="1"
-                                        DataContext="{Binding PitchRow2Presets[1]}"
                                         Style="{StaticResource ChipButtonStyle}"
-                                        Command="{Binding DataContext.SetPitchPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
-                                        CommandParameter="{Binding}">
+                                        Command="{Binding SetPitchPresetCommand}"
+                                        CommandParameter="{Binding PitchRow2Presets[1]}">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Symbol="ArrowCounterclockwise24"
                                                 FontSize="14"
@@ -1072,11 +1067,10 @@
                                 </Button>
 
                                 <Button Grid.Column="2"
-                                        DataContext="{Binding PitchRow2Presets[2]}"
                                         Style="{StaticResource ChipButtonStyle}"
-                                        Command="{Binding DataContext.SetPitchPresetCommand, RelativeSource={RelativeSource AncestorType=TabItem}}"
-                                        CommandParameter="{Binding}">
-                                    <TextBlock Text="{Binding Label}"
+                                        Command="{Binding SetPitchPresetCommand}"
+                                        CommandParameter="{Binding PitchRow2Presets[2]}">
+                                    <TextBlock Text="{Binding PitchRow2Presets[2].Label}"
                                             FontSize="13"
                                             FontWeight="SemiBold"/>
                                 </Button>

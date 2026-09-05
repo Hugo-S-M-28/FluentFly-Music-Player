@@ -36,10 +36,8 @@
                     MouseLeftButtonUp="Grid_MouseLeftButtonUp">
                 <Grid>
                     <Border Name="TopBorder"
-                            BorderThickness="0,1.25,0,0"
-                            BorderBrush="Transparent"
-                            CornerRadius="5"
-                            Margin="0,0,0,1.25">
+                            BorderThickness="0"
+                            BorderBrush="Transparent">
                         <Image x:Name="VisualizerContainer"
                                Source="{Binding VisualizerSource}"
                                Margin="4,0"/>

@@ -143,7 +143,7 @@ public static class WindowBlurHelper
 
         foreach (Window window in Application.Current.Windows)
         {
-            if (window == null || !IsManagedBackdropWindow(window))
+            if (window == null || !IsManagedBackdropWindow(window) || !window.IsLoaded || !window.IsVisible)
             {
                 continue;
             }

@@ -23,9 +23,13 @@ public static class PageBackdropPositionService
     public static Stretch CenteredRenderedBackdropStretch => Stretch.Fill;
 
     private static readonly RadialGradientBrush CompactHomeOpacityMask =
-        BuildResponsiveHomePageOpacityMask(isCompact: true);
+        BuildResponsiveHomePageOpacityMask(isCompact: true, isLightMode: false);
     private static readonly RadialGradientBrush WideHomeOpacityMask =
-        BuildResponsiveHomePageOpacityMask(isCompact: false);
+        BuildResponsiveHomePageOpacityMask(isCompact: false, isLightMode: false);
+    private static readonly RadialGradientBrush CompactHomeLightOpacityMask =
+        BuildResponsiveHomePageOpacityMask(isCompact: true, isLightMode: true);
+    private static readonly RadialGradientBrush WideHomeLightOpacityMask =
+        BuildResponsiveHomePageOpacityMask(isCompact: false, isLightMode: true);
 
     #endregion
 
@@ -88,13 +92,15 @@ public static class PageBackdropPositionService
     /// Generates a responsive RadialGradientBrush opacity mask specifically tuned for page backgrounds,
     /// ensuring full-bleed coverage without truncating or cutting off the right side.
     /// </summary>
-    public static RadialGradientBrush CreateResponsiveHomePageOpacityMask(double targetWidth)
+    public static RadialGradientBrush CreateResponsiveHomePageOpacityMask(double targetWidth, bool isLightMode = false)
     {
         bool isCompact = IsCompactLayout(targetWidth);
-        return isCompact ? CompactHomeOpacityMask : WideHomeOpacityMask;
+        return isLightMode
+            ? (isCompact ? CompactHomeLightOpacityMask : WideHomeLightOpacityMask)
+            : (isCompact ? CompactHomeOpacityMask : WideHomeOpacityMask);
     }
 
-    private static RadialGradientBrush BuildResponsiveHomePageOpacityMask(bool isCompact)
+    private static RadialGradientBrush BuildResponsiveHomePageOpacityMask(bool isCompact, bool isLightMode = false)
     {
         double centerX = isCompact ? 0.50 : 0.30;
 
@@ -107,8 +113,8 @@ public static class PageBackdropPositionService
             GradientStops =
             {
                 new GradientStop(Colors.White, 0.0),
-                new GradientStop(Color.FromArgb(240, 255, 255, 255), 0.55),
-                new GradientStop(Color.FromArgb(190, 255, 255, 255), 1.0)
+                new GradientStop(isLightMode ? Colors.White : Color.FromArgb(240, 255, 255, 255), 0.55),
+                new GradientStop(isLightMode ? Colors.White : Color.FromArgb(190, 255, 255, 255), 1.0)
             }
         };
 

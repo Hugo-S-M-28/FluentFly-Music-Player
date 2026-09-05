@@ -54,15 +54,6 @@ public partial class NextUpWindowViewModel : ObservableObject
     [ObservableProperty]
     private Visibility placeholderVisibility = Visibility.Visible;
 
-    [ObservableProperty]
-    private Brush iconForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-
-    [ObservableProperty]
-    private Brush headerForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-
-    [ObservableProperty]
-    private Brush placeholderForeground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-
     #endregion
 
     #region Notification Presentation Configuration & Thumbnail Sync
@@ -76,7 +67,6 @@ public partial class NextUpWindowViewModel : ObservableObject
         Thumbnail = presentation.Thumbnail;
         PlaceholderVisibility = Thumbnail == null ? Visibility.Visible : Visibility.Collapsed;
         CalculateWindowWidth(HeaderText, Title, Artist);
-        ApplyAccentColor(presentation.AccentBrush);
     }
 
     public void UpdateThumbnail(BitmapImage? thumbnail)
@@ -96,21 +86,6 @@ public partial class NextUpWindowViewModel : ObservableObject
         double artistWidth = StringWidth.GetStringWidth(artist, 14);
         Layout = Model.CalculateLayout(upNextWidth, titleWidth, artistWidth);
         WindowWidth = Layout.WindowWidth;
-    }
-
-    private void ApplyAccentColor(SolidColorBrush? brush)
-    {
-        var palette = AccentColorResolver.ResolvePalette(
-            Settings,
-            brush,
-            hasReliableAlbumArt: brush is not null);
-
-        var foreground = palette.IsAccentActive
-            ? palette.ReadableAccentBrush
-            : palette.NeutralSecondaryBrush;
-        IconForeground = foreground;
-        HeaderForeground = foreground;
-        PlaceholderForeground = foreground;
     }
     #endregion
 }

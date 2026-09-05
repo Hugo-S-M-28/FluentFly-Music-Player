@@ -152,10 +152,6 @@ public partial class SettingsWindowViewModel : ObservableObject, IDisposable, IV
         {
             NavigateToSection(SettingsSection.Home);
         }
-        else if (e.PropertyName == nameof(UserSettings.AppTheme))
-        {
-            ThemeRefreshRequested?.Invoke(this, EventArgs.Empty);
-        }
     }
 
     public bool IsAcrylicSupported => _acrylicSupportService.IsSupported;

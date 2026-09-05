@@ -274,7 +274,7 @@
                                     Padding="0"
                                     BorderThickness="2"
                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                    Background="{Binding DataContext.AccentSwatchBrush, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    Background="{Binding DataContext.Settings.CustomAccentColorHex, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource HexToSolidColorBrushConverter}}"
                                     Margin="0,0,8,0"
                                     ToolTip="Abrir selector de color"
                                     Command="{Binding DataContext.ToggleColorPickerCommand, RelativeSource={RelativeSource AncestorType=Page}}">

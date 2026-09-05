@@ -273,9 +273,9 @@ public class MediaBackdropStyleServiceTests
     }
 
     [Theory]
-    [InlineData(1, 0.44)]
-    [InlineData(2, 0.40)]
-    [InlineData(3, 0.74)]
+    [InlineData(1, 0.85)]
+    [InlineData(2, 0.85)]
+    [InlineData(3, 0.85)]
     public void HomeArtworkStyles_UseContainedCoverWithoutZoomCrop(
         int optionIndex,
         double expectedOpacity)
@@ -458,6 +458,94 @@ public class MediaBackdropStyleServiceTests
             additionalBlurRadius: 12);
 
         Assert.Equal(0, radius);
+    }
+
+    [Theory]
+    [InlineData(0, MediaBackdropSurface.Home, false, 0.0)]
+    [InlineData(1, MediaBackdropSurface.Home, true, 0.88)]
+    [InlineData(1, MediaBackdropSurface.Flyout, true, 0.85)]
+    [InlineData(2, MediaBackdropSurface.Home, true, 0.88)]
+    [InlineData(2, MediaBackdropSurface.Flyout, true, 0.85)]
+    [InlineData(3, MediaBackdropSurface.Home, true, 0.88)]
+    [InlineData(3, MediaBackdropSurface.Flyout, true, 0.85)]
+    [InlineData(4, MediaBackdropSurface.Home, false, 0.0)]
+    [InlineData(4, MediaBackdropSurface.Flyout, false, 0.0)]
+    [InlineData(1, MediaBackdropSurface.Taskbar, false, 0.0)]
+    [InlineData(2, MediaBackdropSurface.Taskbar, false, 0.0)]
+    [InlineData(3, MediaBackdropSurface.Taskbar, false, 0.0)]
+    public void ResolveForegroundCoverPreset_AppliesCorrectVisibilityAndOpacity(
+        int optionIndex,
+        MediaBackdropSurface surface,
+        bool expectedVisible,
+        double expectedOpacity)
+    {
+        MediaForegroundCoverPreset preset =
+            MediaBackdropStyleService.ResolveForegroundCoverPreset(optionIndex, surface);
+
+        Assert.Equal(expectedVisible, preset.IsVisible);
+        Assert.Equal(expectedOpacity, preset.Opacity);
+    }
+
+    [Fact]
+    public void ApplyForegroundCoverPresetToImageStyle_AlchemyAndNoneCollapseTarget()
+    {
+        RunOnSTA(() =>
+        {
+            var image = new System.Windows.Controls.Image();
+            MediaBackdropStyleService.ApplyForegroundCoverPresetToImageStyle(image, 4, MediaBackdropSurface.Home);
+            Assert.Equal(System.Windows.Visibility.Collapsed, image.Visibility);
+            Assert.Equal(0.0, image.Opacity);
+            Assert.Null(image.Effect);
+
+            MediaBackdropStyleService.ApplyForegroundCoverPresetToImageStyle(image, 0, MediaBackdropSurface.Home);
+            Assert.Equal(System.Windows.Visibility.Collapsed, image.Visibility);
+            Assert.Equal(0.0, image.Opacity);
+            Assert.Null(image.Effect);
+        });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void ApplyForegroundCoverPresetToImageStyle_GlowAndSoftBlurProvideCrispCoverWithoutBlurEffect(int optionIndex)
+    {
+        RunOnSTA(() =>
+        {
+            var image = new System.Windows.Controls.Image();
+            MediaBackdropStyleService.ApplyForegroundCoverPresetToImageStyle(image, optionIndex, MediaBackdropSurface.Home);
+
+            Assert.Equal(System.Windows.Visibility.Visible, image.Visibility);
+            Assert.True(image.Opacity >= 0.80);
+            Assert.Null(image.Effect);
+            Assert.Equal(System.Windows.Media.Stretch.Uniform, image.Stretch);
+            Assert.Equal(System.Windows.HorizontalAlignment.Center, image.HorizontalAlignment);
+            Assert.Equal(System.Windows.VerticalAlignment.Center, image.VerticalAlignment);
+        });
+    }
+
+    private static void RunOnSTA(Action action)
+    {
+        Exception? caught = null;
+        var thread = new System.Threading.Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                caught = ex;
+            }
+        });
+        thread.SetApartmentState(System.Threading.ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        if (caught != null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(caught).Throw();
+        }
     }
 
     private static WriteableBitmap CreateSplitArtwork()

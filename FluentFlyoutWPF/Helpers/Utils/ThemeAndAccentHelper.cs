@@ -8,37 +8,69 @@ using Wpf.Ui.Appearance;
 
 namespace FluentFlyoutWPF.Helpers.Utils;
 
-#region Theme Resource Lookups & Contrast Calculations
+#region Utilidades de recursos de tema y cálculos de contraste
 
+/// <summary>
+/// Proporciona métodos para acceder a recursos de tema, calcular luminancia
+/// y obtener pinceles de contraste adecuados según el fondo.
+/// </summary>
 public static class ThemeResourceHelper
 {
+    /// <summary>
+    /// Indica si el tema actual de la aplicación es oscuro.
+    /// </summary>
     public static bool IsDarkTheme()
         => ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
 
+    /// <summary>
+    /// Obtiene el pincel de texto primario desde los recursos o un fallback del sistema.
+    /// </summary>
     public static Brush GetPrimaryTextBrush()
         => GetBrush("TextFillColorPrimaryBrush", SystemColors.ControlTextBrush);
 
+    /// <summary>
+    /// Obtiene el pincel sólido de texto primario desde los recursos o un fallback del sistema.
+    /// </summary>
     public static SolidColorBrush GetPrimaryTextSolidBrush()
         => GetSolidColorBrush("TextFillColorPrimaryBrush", SystemColors.ControlTextBrush);
 
+    /// <summary>
+    /// Obtiene el pincel sólido de texto secundario desde los recursos o un fallback del sistema.
+    /// </summary>
     public static SolidColorBrush GetSecondaryTextSolidBrush()
         => GetSolidColorBrush("TextFillColorSecondaryBrush", SystemColors.GrayTextBrush);
 
+    /// <summary>
+    /// Obtiene el pincel sólido de relleno de control secundario desde los recursos o un fallback.
+    /// </summary>
     public static SolidColorBrush GetControlFillSecondarySolidBrush()
         => GetSolidColorBrush("ControlFillColorSecondaryBrush", SystemColors.ControlLightBrush);
 
+    /// <summary>
+    /// Obtiene el pincel sólido de relleno de control terciario desde los recursos o un fallback.
+    /// </summary>
     public static SolidColorBrush GetControlFillTertiarySolidBrush()
         => GetSolidColorBrush("ControlFillColorTertiaryBrush", SystemColors.ControlBrush);
 
+    /// <summary>
+    /// Obtiene el pincel sólido de trazo de control desde los recursos o un fallback.
+    /// </summary>
     public static SolidColorBrush GetControlStrokeSolidBrush()
         => GetSolidColorBrush("ControlStrongStrokeColorDefaultBrush", SystemColors.ActiveBorderBrush);
 
+    /// <summary>
+    /// Obtiene el pincel sólido de acento predeterminado desde los recursos o un fallback.
+    /// </summary>
     public static SolidColorBrush GetAccentDefaultSolidBrush()
         => GetSolidColorBrush("AccentFillColorDefaultBrush", SystemColors.HighlightBrush);
 
+    // Pinceles de contraste predefinidos para texto sobre fondos claros/oscuros.
     public static readonly SolidColorBrush DarkContrastBrush = CreateFrozenBrush(Color.FromRgb(18, 18, 18));
     public static readonly SolidColorBrush LightContrastBrush = CreateFrozenBrush(Colors.White);
 
+    /// <summary>
+    /// Crea y congela un <see cref="SolidColorBrush"/> a partir de un color.
+    /// </summary>
     private static SolidColorBrush CreateFrozenBrush(Color color)
     {
         var brush = new SolidColorBrush(color);
@@ -46,12 +78,21 @@ public static class ThemeResourceHelper
         return brush;
     }
 
+    /// <summary>
+    /// Calcula la luminancia relativa de un color RGB (0.0 a 1.0).
+    /// </summary>
     public static double GetLuminance(Color color)
         => GetLuminance(color.R, color.G, color.B);
 
+    /// <summary>
+    /// Calcula la luminancia relativa a partir de componentes RGB (0-255).
+    /// </summary>
     public static double GetLuminance(byte r, byte g, byte b)
         => ((0.2126 * r) + (0.7152 * g) + (0.0722 * b)) / 255d;
 
+    /// <summary>
+    /// Analiza un color y devuelve su croma y luminosidad normalizadas (0-1).
+    /// </summary>
     public static (float Chroma, float Lightness) AnalyzeColor(byte rByte, byte gByte, byte bByte)
     {
         float r = rByte / 255f;
@@ -62,6 +103,9 @@ public static class ThemeResourceHelper
         return (max - min, (max + min) / 2f);
     }
 
+    /// <summary>
+    /// Devuelve un pincel de contraste (claro u oscuro) según la luminancia del color dado.
+    /// </summary>
     public static SolidColorBrush GetContrastBrush(Color color)
     {
         double luminance = GetLuminance(color);
@@ -70,9 +114,15 @@ public static class ThemeResourceHelper
             : LightContrastBrush;
     }
 
+    /// <summary>
+    /// Obtiene un <see cref="Brush"/> desde los recursos de la aplicación o devuelve un fallback.
+    /// </summary>
     private static Brush GetBrush(string key, Brush fallback)
         => Application.Current?.TryFindResource(key) as Brush ?? fallback;
 
+    /// <summary>
+    /// Obtiene un <see cref="SolidColorBrush"/> desde los recursos o devuelve un fallback.
+    /// </summary>
     private static SolidColorBrush GetSolidColorBrush(string key, Brush fallback)
     {
         if (Application.Current?.TryFindResource(key) is SolidColorBrush brush)
@@ -87,10 +137,17 @@ public static class ThemeResourceHelper
 
 #endregion
 
-#region Accent Palette Resolution & Color Adaptation
+#region Resolución de paleta de acento y adaptación de color
 
+/// <summary>
+/// Resuelve la paleta de colores de acento basada en la configuración del usuario,
+/// el color de la portada y el tema actual.
+/// </summary>
 public static class AccentColorResolver
 {
+    /// <summary>
+    /// Resuelve la paleta de acento usando la configuración y un pincel de portada opcional.
+    /// </summary>
     public static AccentColorPalette ResolvePalette(
         UserSettings settings,
         SolidColorBrush? albumArtBrush = null)
@@ -104,6 +161,9 @@ public static class AccentColorResolver
             AccentColorState.HasReliableAlbumArtAccent);
     }
 
+    /// <summary>
+    /// Resuelve la paleta de acento con parámetros explícitos.
+    /// </summary>
     public static AccentColorPalette ResolvePalette(
         UserSettings settings,
         SolidColorBrush? albumArtBrush,
@@ -120,6 +180,9 @@ public static class AccentColorResolver
             ThemeResourceHelper.GetSecondaryTextSolidBrush());
     }
 
+    /// <summary>
+    /// Resuelve la paleta de acento de forma completamente parametrizada.
+    /// </summary>
     public static AccentColorPalette ResolvePalette(
         bool useAlbumArtAsAccentColor,
         bool useCustomAccentColor,
@@ -130,6 +193,7 @@ public static class AccentColorResolver
         SolidColorBrush? neutralPrimaryBrush = null,
         SolidColorBrush? neutralSecondaryBrush = null)
     {
+        // Preparar pinceles neutrales (texto primario y secundario).
         var neutralPrimary = CloneFrozen(
             neutralPrimaryBrush ??
             (isDarkTheme
@@ -138,6 +202,7 @@ public static class AccentColorResolver
         var neutralSecondary = CloneFrozen(
             neutralSecondaryBrush ?? new SolidColorBrush(Colors.Gray));
 
+        // Determinar la fuente del color de acento.
         AccentColorSource source = ResolveAccentSource(
             useAlbumArtAsAccentColor,
             useCustomAccentColor,
@@ -145,6 +210,7 @@ public static class AccentColorResolver
             hasAlbumArt,
             albumArtBrush);
 
+        // Obtener el pincel de acento según la fuente.
         SolidColorBrush accent = source switch
         {
             AccentColorSource.AlbumArt when albumArtBrush is not null =>
@@ -157,7 +223,12 @@ public static class AccentColorResolver
         };
 
         bool isAccentActive = source != AccentColorSource.Neutral;
-        var readableAccent = EnsureReadableBrush(accent, isDarkTheme);
+        var readableAccent = isAccentActive
+            ? EnsureReadableBrush(accent, isDarkTheme)
+            : neutralPrimary;
+        var readableSecondary = isAccentActive
+            ? CreateVariant(readableAccent.Color, 0.78)
+            : neutralSecondary;
         var onAccent = CloneFrozen(
             ThemeResourceHelper.GetContrastBrush(accent.Color));
         var onReadableAccent = CloneFrozen(
@@ -182,11 +253,14 @@ public static class AccentColorResolver
             OnReadableAccentBrush: onReadableAccent,
             OnAccentSecondaryBrush: CreateVariant(onAccent.Color, 0.78),
             OnAccentDisabledBrush: CreateVariant(onAccent.Color, 0.55),
-            ReadableSecondaryBrush: CreateVariant(readableAccent.Color, 0.78),
+            ReadableSecondaryBrush: readableSecondary,
             NeutralPrimaryBrush: neutralPrimary,
             NeutralSecondaryBrush: neutralSecondary);
     }
-
+    
+    /// <summary>
+    /// Determina la fuente del color de acento según la configuración.
+    /// </summary>
     public static AccentColorSource ResolveAccentSource(
         UserSettings settings,
         SolidColorBrush? albumArtBrush = null)
@@ -202,6 +276,9 @@ public static class AccentColorResolver
             resolvedAlbumArtBrush);
     }
 
+    /// <summary>
+    /// Determina la fuente del color de acento con parámetros explícitos.
+    /// </summary>
     public static AccentColorSource ResolveAccentSource(
         bool useAlbumArtAsAccentColor,
         bool useCustomAccentColor,
@@ -222,11 +299,17 @@ public static class AccentColorResolver
         return AccentColorSource.Neutral;
     }
 
+    /// <summary>
+    /// Obtiene el pincel de acento resuelto para la configuración actual.
+    /// </summary>
     public static SolidColorBrush ResolveAccentBrush(
         UserSettings settings,
         SolidColorBrush? albumArtBrush = null)
         => ResolvePalette(settings, albumArtBrush).AccentBrush;
 
+    /// <summary>
+    /// Intenta parsear un color hexadecimal en formato #RRGGBB o #AARRGGBB.
+    /// </summary>
     public static bool TryParseCustomAccent(string? hex, out SolidColorBrush? brush)
     {
         brush = null;
@@ -241,6 +324,9 @@ public static class AccentColorResolver
         return true;
     }
 
+    /// <summary>
+    /// Resuelve un pincel de acento legible (con contraste adecuado) para un tema dado.
+    /// </summary>
     public static SolidColorBrush ResolveReadableAccentBrush(
         UserSettings settings,
         SolidColorBrush? brush,
@@ -255,12 +341,15 @@ public static class AccentColorResolver
             ThemeResourceHelper.GetPrimaryTextSolidBrush(),
             ThemeResourceHelper.GetSecondaryTextSolidBrush()).ReadableAccentBrush;
 
+    /// <summary>
+    /// Ajusta la luminancia del color de acento para asegurar legibilidad sobre el fondo.
+    /// </summary>
     private static SolidColorBrush EnsureReadableBrush(SolidColorBrush inputBrush, bool isDarkTheme)
     {
         var color = inputBrush.Color;
         double luminance = GetLuminance(color);
 
-        if (isDarkTheme && luminance < 0.16)
+        if (isDarkTheme && luminance < 0.12)
         {
             return CreateLuminanceAdjustedBrush(color, luminance, 0.32);
         }
@@ -273,6 +362,9 @@ public static class AccentColorResolver
         return CloneFrozen(inputBrush);
     }
 
+    /// <summary>
+    /// Crea un pincel ajustando la luminancia del color hacia un objetivo.
+    /// </summary>
     private static SolidColorBrush CreateLuminanceAdjustedBrush(
         Color color,
         double currentLuminance,
@@ -324,6 +416,9 @@ public static class AccentColorResolver
             byte.MinValue,
             byte.MaxValue);
 
+    /// <summary>
+    /// Crea una variante de un color con una opacidad específica.
+    /// </summary>
     private static SolidColorBrush CreateVariant(Color color, double opacity)
     {
         var brush = new SolidColorBrush(color)
@@ -334,6 +429,9 @@ public static class AccentColorResolver
         return brush;
     }
 
+    /// <summary>
+    /// Clona y congela un pincel sólido.
+    /// </summary>
     private static SolidColorBrush CloneFrozen(SolidColorBrush brush)
     {
         if (brush.IsFrozen)
@@ -349,10 +447,16 @@ public static class AccentColorResolver
 
 #endregion
 
-#region Application Accent Resource Synchronization
+#region Sincronización de recursos de acento de la aplicación
 
+/// <summary>
+/// Aplica los colores de acento resueltos a los recursos de la aplicación.
+/// </summary>
 internal static class AccentResourceHelper
 {
+    /// <summary>
+    /// Refresca los recursos de acento en la aplicación según la configuración.
+    /// </summary>
     public static void RefreshAccentResources(UserSettings settings)
     {
         if (Application.Current == null)
@@ -362,6 +466,9 @@ internal static class AccentResourceHelper
         ApplyPaletteResources(Application.Current.Resources, palette);
     }
 
+    /// <summary>
+    /// Aplica una paleta de acento personalizada a un diccionario de recursos.
+    /// </summary>
     internal static void ApplyAccentResources(
         ResourceDictionary resources,
         SolidColorBrush accentBrush,
@@ -379,6 +486,9 @@ internal static class AccentResourceHelper
         ApplyPaletteResources(resources, palette);
     }
 
+    /// <summary>
+    /// Asigna todos los colores de la paleta a las claves de recursos correspondientes.
+    /// </summary>
     internal static void ApplyPaletteResources(
         ResourceDictionary resources,
         AccentColorPalette palette)
@@ -392,7 +502,7 @@ internal static class AccentResourceHelper
             "AccentFillColorSelectedTextBackgroundBrush",
             palette.SecondaryAccentBrush);
         Set(resources, "AccentTextFillColorPrimaryBrush", palette.ReadableAccentBrush);
-        Set(resources, "AccentTextFillColorSecondaryBrush", palette.ReadableAccentBrush);
+        Set(resources, "AccentTextFillColorSecondaryBrush", palette.ReadableSecondaryBrush);
         Set(resources, "TextOnAccentFillColorPrimaryBrush", palette.OnAccentBrush);
         Set(
             resources,
@@ -417,6 +527,17 @@ internal static class AccentResourceHelper
             resources,
             "NavigationViewItemBackgroundSelectedLeftFluent",
             palette.TertiaryAccentBrush);
+        Set(resources, "AccentButtonBackground", palette.AccentBrush);
+        Set(resources, "AccentButtonBackgroundPointerOver", palette.SecondaryAccentBrush);
+        Set(resources, "AccentButtonBackgroundPressed", palette.TertiaryAccentBrush);
+        Set(resources, "AccentButtonBackgroundDisabled", palette.DisabledAccentBrush);
+        Set(resources, "AccentButtonForeground", palette.OnAccentBrush);
+        Set(resources, "AccentButtonForegroundPointerOver", palette.OnAccentSecondaryBrush);
+        Set(resources, "AccentButtonForegroundPressed", palette.OnAccentBrush);
+        Set(resources, "AccentButtonForegroundDisabled", palette.OnAccentDisabledBrush);
+        Set(resources, "AccentButtonBorderBrush", palette.SecondaryAccentBrush);
+        Set(resources, "AccentButtonBorderBrushPointerOver", palette.TertiaryAccentBrush);
+        Set(resources, "AccentButtonBorderBrushPressed", Brushes.Transparent);
     }
 
     private static void Set(ResourceDictionary resources, object key, object value)
@@ -427,89 +548,56 @@ internal static class AccentResourceHelper
 
 #endregion
 
-#region Fallback Resource Bootstrapping
+#region Arranque de recursos de respaldo
 
+/// <summary>
+/// Garantiza que los recursos de tema base estén disponibles.
+/// Actualmente es un no-op porque Wpf.Ui suministra estos recursos de forma nativa.
+/// </summary>
 internal static class ThemeResourceBootstrapper
 {
-    private static readonly (string Key, Color Fallback)[] RequiredBrushes =
-    [
-        ("TextFillColorPrimaryBrush", Color.FromRgb(26, 26, 26)),
-        ("TextFillColorSecondaryBrush", Color.FromRgb(95, 95, 95)),
-        ("TextFillColorTertiaryBrush", Color.FromRgb(112, 112, 112))
-    ];
-
+    /// <summary>
+    /// No realiza ninguna acción. Los recursos de texto los suministra nativamente
+    /// ThemesDictionary y SharedThemeResources; copiarlos aquí causaba sombreado
+    /// y rompía las transiciones de tema claro/oscuro.
+    /// </summary>
     public static void Refresh()
     {
-        ResourceDictionary? resources = Application.Current?.Resources;
-        if (resources is null)
-        {
-            return;
-        }
-
-        foreach ((string key, Color fallback) in RequiredBrushes)
-        {
-            if (TryFindMergedResource(resources, key, out object? value) &&
-                value is SolidColorBrush themeBrush)
-            {
-                resources[key] = themeBrush;
-            }
-            else if (resources[key] is not SolidColorBrush)
-            {
-                var brush = new SolidColorBrush(fallback);
-                brush.Freeze();
-                resources[key] = brush;
-            }
-        }
-    }
-
-    private static bool TryFindMergedResource(
-        ResourceDictionary dictionary,
-        object key,
-        out object? value)
-    {
-        for (int index = dictionary.MergedDictionaries.Count - 1; index >= 0; index--)
-        {
-            ResourceDictionary merged = dictionary.MergedDictionaries[index];
-            if (merged.Contains(key))
-            {
-                value = merged[key];
-                return true;
-            }
-
-            if (TryFindMergedResource(merged, key, out value))
-            {
-                return true;
-            }
-        }
-
-        value = null;
-        return false;
+        // No-op: Wpf.Ui ThemesDictionary and SharedThemeResources natively supply text fill brushes.
+        // Copying them into Application.Current.Resources caused Resource Shadowing which broke Dark/Light theme transitions.
     }
 }
 
 #endregion
 
-#region MainWindow Accent Dynamic Styler
+#region Aplicador dinámico de color de acento en MainWindow
 
+/// <summary>
+/// Aplica la paleta de colores de acento a los recursos de la aplicación
+/// desde la ventana principal, notificando opcionalmente a otros componentes.
+/// </summary>
 public class MainWindowAccentColorApplier
 {
     private readonly MainWindow _mainWindow;
     private readonly Action _notifyAccentChanged;
-    private readonly Action _updateNowPlayingForegrounds;
     private readonly UserSettings _settings;
 
     public MainWindowAccentColorApplier(
         MainWindow mainWindow,
         UserSettings settings,
         Action notifyAccentChanged,
-        Action updateNowPlayingForegrounds)
+        Action? updateNowPlayingForegrounds = null)
     {
         _mainWindow = mainWindow;
         _settings = settings;
         _notifyAccentChanged = notifyAccentChanged;
-        _updateNowPlayingForegrounds = updateNowPlayingForegrounds;
     }
 
+    /// <summary>
+    /// Aplica el color de acento a los recursos de la aplicación.
+    /// </summary>
+    /// <param name="brush">Pincel de acento (puede ser null para usar el neutral).</param>
+    /// <param name="notifyOthers">Si es true, notifica a otros componentes del cambio.</param>
     public void ApplyAccentColor(SolidColorBrush? brush, bool notifyOthers = false)
     {
         var palette = AccentColorResolver.ResolvePalette(
@@ -519,71 +607,9 @@ public class MainWindowAccentColorApplier
 
         Action action = () =>
         {
-            var primaryTextBrush = ThemeResourceHelper.GetPrimaryTextSolidBrush();
-            var secondaryControlBrush = ThemeResourceHelper.GetControlFillSecondarySolidBrush();
-            var tertiaryControlBrush = ThemeResourceHelper.GetControlFillTertiarySolidBrush();
-            var strokeBrush = ThemeResourceHelper.GetControlStrokeSolidBrush();
-            bool isDarkTheme = palette.IsDarkTheme;
-
-            if (palette.IsAccentActive)
+            if (Application.Current?.Resources != null)
             {
-                _mainWindow.ControlPlayPause.Background = palette.AccentBrush;
-                _mainWindow.ControlPlayPause.Foreground = palette.OnAccentBrush;
-                _mainWindow.ControlPlayPause.BorderThickness = new Thickness(0);
-                
-                _mainWindow.SymbolBack.Foreground = palette.ReadableAccentBrush;
-                _mainWindow.SymbolForward.Foreground = palette.ReadableAccentBrush;
-                _mainWindow.ControlBack.Foreground =
-                    _mainWindow.ControlForward.Foreground =
-                    _mainWindow.ControlRepeat.Foreground =
-                    _mainWindow.ControlShuffle.Foreground = palette.ReadableAccentBrush;
-
-                _mainWindow.ControlBack.Background = 
-                    _mainWindow.ControlForward.Background = 
-                    _mainWindow.ControlRepeat.Background = 
-                    _mainWindow.ControlShuffle.Background = palette.TertiaryAccentBrush;
-                _mainWindow.ControlBack.BorderBrush =
-                    _mainWindow.ControlForward.BorderBrush =
-                    _mainWindow.ControlRepeat.BorderBrush =
-                    _mainWindow.ControlShuffle.BorderBrush = palette.ReadableAccentBrush;
-                
-                _mainWindow.Seekbar.Foreground = palette.AccentBrush;
-                _mainWindow.SongImagePlaceholder.Foreground = palette.ReadableAccentBrush;
-
-                _updateNowPlayingForegrounds();
-            }
-            else
-            {
-                var neutralPrimaryButtonBrush = isDarkTheme
-                    ? tertiaryControlBrush
-                    : ThemeResourceHelper.GetPrimaryTextSolidBrush();
-                var neutralPrimaryButtonForeground = isDarkTheme
-                    ? primaryTextBrush
-                    : ThemeResourceHelper.GetContrastBrush(neutralPrimaryButtonBrush.Color);
-
-                _mainWindow.ControlPlayPause.Background = neutralPrimaryButtonBrush;
-                _mainWindow.ControlPlayPause.Foreground = neutralPrimaryButtonForeground;
-                _mainWindow.ControlPlayPause.BorderBrush = strokeBrush;
-                _mainWindow.ControlPlayPause.BorderThickness = isDarkTheme ? new Thickness(1) : new Thickness(0);
-
-                _mainWindow.ControlBack.Background =
-                    _mainWindow.ControlForward.Background =
-                    _mainWindow.ControlRepeat.Background =
-                    _mainWindow.ControlShuffle.Background = secondaryControlBrush;
-                _mainWindow.ControlBack.BorderBrush =
-                    _mainWindow.ControlForward.BorderBrush =
-                    _mainWindow.ControlRepeat.BorderBrush =
-                    _mainWindow.ControlShuffle.BorderBrush = strokeBrush;
-                
-                _mainWindow.SymbolBack.Foreground = primaryTextBrush;
-                _mainWindow.SymbolForward.Foreground = primaryTextBrush;
-                _mainWindow.ControlBack.Foreground =
-                    _mainWindow.ControlForward.Foreground =
-                    _mainWindow.ControlRepeat.Foreground =
-                    _mainWindow.ControlShuffle.Foreground = primaryTextBrush;
-                
-                _mainWindow.Seekbar.Foreground = ThemeResourceHelper.GetSecondaryTextSolidBrush();
-                _mainWindow.SongImagePlaceholder.Foreground = primaryTextBrush;
+                AccentResourceHelper.ApplyPaletteResources(Application.Current.Resources, palette);
             }
 
             if (notifyOthers)
@@ -605,8 +631,12 @@ public class MainWindowAccentColorApplier
 
 #endregion
 
-#region Public Facade API
+#region API pública de fachada
 
+/// <summary>
+/// Proporciona una interfaz simplificada para acceder a las funcionalidades
+/// de tema y acento desde otras partes de la aplicación.
+/// </summary>
 public static class ThemeAndAccentHelper
 {
     public static bool IsDarkTheme() => ThemeResourceHelper.IsDarkTheme();

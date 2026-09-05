@@ -178,7 +178,11 @@ public partial class TaskbarWindow : Window, ITaskbarWindowHost
         object? sender,
         EventArgs e)
     {
-        Dispatcher.Invoke(RefreshTaskbarBackdrops);
+        Dispatcher.Invoke(() =>
+        {
+            FluentFlyoutWPF.Helpers.Utils.AccentResourceHelper.RefreshAccentResources(ViewModel.Settings);
+            RefreshTaskbarBackdrops();
+        });
     }
 
     private void ViewModelOnPlaybackVisualRefreshRequested(

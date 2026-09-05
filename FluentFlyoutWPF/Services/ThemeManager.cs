@@ -4,6 +4,7 @@ using MicaWPF.Core.Helpers;
 using MicaWPF.Core.Services;
 using System.Windows;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 using CommunityToolkit.Mvvm.Messaging;
 using FluentFlyoutWPF.Models.Messages;
 using FluentFlyoutWPF.Services;
@@ -13,7 +14,7 @@ using IThemeService = FluentFlyoutWPF.Contracts.IThemeService;
 namespace FluentFlyoutWPF.Services;
 
 /// <summary>
-/// Manages the application theme settings and applies the selected theme.
+/// Gestiona la configuración del tema de la aplicación y aplica el tema seleccionado.
 /// </summary>
 internal sealed class ThemeManager : IThemeService, IDisposable
 {
@@ -34,11 +35,15 @@ internal sealed class ThemeManager : IThemeService, IDisposable
 
     #region Application Theme Change Event & Coordination
 
+    /// <summary>
+    /// Maneja el evento de cambio de tema de la aplicación.
+    /// </summary>
     private void OnApplicationThemeChanged(ApplicationTheme currentApplicationTheme, System.Windows.Media.Color systemAccent)
     {
+        // 1. Sincronizar recursos de tema personalizados.
         SyncThemeResources(currentApplicationTheme);
 
-        // 1. Sync MicaWPF theme
+        // 2. Sincronizar tema de MicaWPF.
         var micaTheme = currentApplicationTheme switch
         {
             ApplicationTheme.Light => WindowsTheme.Light,
@@ -47,20 +52,22 @@ internal sealed class ThemeManager : IThemeService, IDisposable
         };
         MicaWPFServiceUtility.ThemeService.ChangeTheme(micaTheme);
 
-        // 2. Refresh accent color to its counterpart after theme changes
+        // 3. Refrescar colores de acento tras el cambio de tema.
         MicaWPFServiceUtility.AccentColorService.RefreshAccentsColors();
 
-        // 3. Refresh window backdrops (Acrylic/Mica tints)
+        // 4. Refrescar recursos de paleta de acento para el nuevo tema.
+        AccentResourceHelper.RefreshAccentResources(_settingsService.Current);
+
+        // 5. Refrescar backdrops de las ventanas (Acrylic/Mica).
         WindowBlurHelper.RefreshAllWindowBackdrops(_settingsService.Current);
 
-        // 4. Update taskbar widget theme
+        // 6. Actualizar widget de la barra de tareas.
         RefreshTaskbarWidget();
 
-        // 5. Update tray icon
+        // 7. Recrear icono de la bandeja del sistema.
         _messenger.Send(new RecreateTrayIconMessage());
 
-        // 6. Notify all subscribers that the theme has changed so they can
-        //    refresh any hardcoded/cached brushes (e.g. ShuffleForeground).
+        // 8. Notificar a todos los suscriptores del cambio de tema.
         _messenger.Send(new ThemeChangedMessage());
     }
 
@@ -68,41 +75,75 @@ internal sealed class ThemeManager : IThemeService, IDisposable
 
     #region Resource Dictionary & Dynamic Turntable Colors
 
+    // Pinceles estáticos congelados para el brazo, aguja y overlay del tocadiscos.
+    private static readonly System.Windows.Media.SolidColorBrush DarkTonearmBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(0xD7, 0xD7, 0xD7));
+    private static readonly System.Windows.Media.SolidColorBrush LightTonearmBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(0x4A, 0x4A, 0x4A));
+
+    private static readonly System.Windows.Media.SolidColorBrush DarkNeedleBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(0x4A, 0x4A, 0x4A));
+    private static readonly System.Windows.Media.SolidColorBrush LightNeedleBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(0x8C, 0x8C, 0x8C));
+
+    private static readonly System.Windows.Media.SolidColorBrush DarkOverlayBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromArgb(0x19, 0x00, 0x00, 0x00));
+    private static readonly System.Windows.Media.SolidColorBrush LightOverlayBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromArgb(0x0D, 0x00, 0x00, 0x00));
+
+    private static System.Windows.Media.SolidColorBrush CreateFrozenBrush(System.Windows.Media.Color color)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static ApplicationTheme? _lastSyncedTheme;
+
+    /// <summary>
+    /// Sincroniza los recursos de tema personalizados (pinceles del tocadiscos).
+    /// Solo actualiza los diccionarios de temas cuando el tema ha cambiado.
+    /// </summary>
     private static void SyncThemeResources(ApplicationTheme theme)
     {
         if (Application.Current == null)
             return;
 
-        ApplyThemeToDictionary(Application.Current.Resources, theme);
-        ThemeResourceBootstrapper.Refresh();
+        if (_lastSyncedTheme != theme)
+        {
+            _lastSyncedTheme = theme;
+            UpdateThemesDictionary(Application.Current.Resources, theme);
+        }
 
-        // Sincronizar colores del tocadiscos dinámicamente según el tema
-        var tonearmColor = theme == ApplicationTheme.Dark ? "#D7D7D7" : "#4A4A4A";
-        var needleColor = theme == ApplicationTheme.Dark ? "#4A4A4A" : "#8C8C8C";
-        var overlayColor = theme == ApplicationTheme.Dark ? "#19000000" : "#0D000000";
-
-        var converter = new System.Windows.Media.BrushConverter();
-        if (converter.ConvertFromString(tonearmColor) is System.Windows.Media.Brush tonearmBrush)
-            Application.Current.Resources["PlayerTurntableTonearmBrush"] = tonearmBrush;
-        if (converter.ConvertFromString(needleColor) is System.Windows.Media.Brush needleBrush)
-            Application.Current.Resources["PlayerTurntableNeedleBrush"] = needleBrush;
-        if (converter.ConvertFromString(overlayColor) is System.Windows.Media.Brush overlayBrush)
-            Application.Current.Resources["PlayerTurntableOverlayBrush"] = overlayBrush;
+        bool isDark = theme == ApplicationTheme.Dark;
+        Application.Current.Resources["PlayerTurntableTonearmBrush"] =
+            isDark ? DarkTonearmBrush : LightTonearmBrush;
+        Application.Current.Resources["PlayerTurntableNeedleBrush"] =
+            isDark ? DarkNeedleBrush : LightNeedleBrush;
+        Application.Current.Resources["PlayerTurntableOverlayBrush"] =
+            isDark ? DarkOverlayBrush : LightOverlayBrush;
     }
 
-    private static void ApplyThemeToDictionary(ResourceDictionary dictionary, ApplicationTheme theme)
+    /// <summary>
+    /// Actualiza recursivamente los diccionarios de temas (Wpf.Ui.Markup.ThemesDictionary).
+    /// </summary>
+    private static void UpdateThemesDictionary(ResourceDictionary dictionary, ApplicationTheme theme)
     {
-        foreach (var mergedDictionary in dictionary.MergedDictionaries)
+        foreach (ResourceDictionary merged in dictionary.MergedDictionaries)
         {
-            if (mergedDictionary.GetType().Name == "ThemesDictionary")
+            if (merged is Wpf.Ui.Markup.ThemesDictionary themesDict)
             {
-                var themeProperty = mergedDictionary.GetType().GetProperty("Theme");
-                themeProperty?.SetValue(mergedDictionary, theme);
+                themesDict.Theme = theme;
+            }
+            else if (merged.GetType().Name == "ThemesDictionary")
+            {
+                var prop = merged.GetType().GetProperty("Theme");
+                prop?.SetValue(merged, theme);
             }
 
-            if (mergedDictionary.MergedDictionaries.Count > 0)
+            if (merged.MergedDictionaries.Count > 0)
             {
-                ApplyThemeToDictionary(mergedDictionary, theme);
+                UpdateThemesDictionary(merged, theme);
             }
         }
     }
@@ -112,44 +153,50 @@ internal sealed class ThemeManager : IThemeService, IDisposable
     #region Theme Application & System Watcher
 
     /// <summary>
-    /// Applies the theme saved in the application settings. Used at application startup.
+    /// Aplica el tema guardado en la configuración de la aplicación. Se usa en el arranque.
     /// </summary>
     /// <inheritdoc cref="ApplyTheme"/>
     /// <summary>
-    /// Applies the specified theme.
+    /// Aplica el tema especificado.
     /// </summary>
-    /// <param name="theme">The theme to apply. 1 for Light, 2 for Dark, 0 or any other value for System Default.</param>
+    /// <param name="theme">El tema a aplicar. 1 para Claro, 2 para Oscuro, 0 u otro valor para Sistema.</param>
     public void ApplyTheme(int theme)
     {
         switch (theme)
         {
             case 1:
                 UnWatchThemeChanges();
-                ApplicationThemeManager.Apply(ApplicationTheme.Light);
+                ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.None);
+                SyncThemeResources(ApplicationTheme.Light);
                 break;
             case 2:
                 UnWatchThemeChanges();
-                ApplicationThemeManager.Apply(ApplicationTheme.Dark);
+                ApplicationThemeManager.Apply(ApplicationTheme.Dark, WindowBackdropType.None);
+                SyncThemeResources(ApplicationTheme.Dark);
                 break;
             default:
                 WatchThemeChanges();
                 ApplicationThemeManager.ApplySystemTheme();
+                SyncThemeResources(ApplicationThemeManager.GetAppTheme());
                 break;
         }
     }
 
     private static void WatchThemeChanges()
     {
-        SystemThemeWatcher.Watch(Application.Current.MainWindow/*, WindowBackdropType.Mica, true*/);
+        if (Application.Current?.MainWindow != null)
+        {
+            SystemThemeWatcher.Watch(Application.Current.MainWindow, WindowBackdropType.None, false);
+        }
     }
 
     /// <summary>
-    /// Stops watching for system theme changes. (just a wrapper for <see cref="SystemThemeWatcher.UnWatch"/>)
+    /// Deja de observar los cambios de tema del sistema. (Envoltorio de <see cref="SystemThemeWatcher.UnWatch"/>)
     /// </summary>
-    /// <remarks>This function was not necessary because the theme was managed by MicaWPF.</remarks>
+    /// <remarks>Esta función no era necesaria porque el tema era gestionado por MicaWPF.</remarks>
     private static void UnWatchThemeChanges()
     {
-        // check if window is loaded
+        // Comprobar si la ventana está cargada.
         if (Application.Current.MainWindow?.IsLoaded != true) return;
 
         SystemThemeWatcher.UnWatch(Application.Current.MainWindow);
@@ -160,10 +207,7 @@ internal sealed class ThemeManager : IThemeService, IDisposable
     #region Taskbar Refresh & Disposal
 
     /// <summary>
-    /// Changes the tray icon according to the specified app theme and setting.
-    /// </summary>
-    /// <summary>
-    /// Updates the taskbar widget theme to match the current Windows theme.
+    /// Actualiza el tema del widget de la barra de tareas para que coincida con el tema actual de Windows.
     /// </summary>
     public void RefreshTaskbarWidget()
     {
